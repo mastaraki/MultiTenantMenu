@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36401.2
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MultiTenantMenu", "MultiTenantMenu\MultiTenantMenu.csproj", "{5654C4F0-3448-4569-8910-589E9A262FEA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5654C4F0-3448-4569-8910-589E9A262FEA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5654C4F0-3448-4569-8910-589E9A262FEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5654C4F0-3448-4569-8910-589E9A262FEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5654C4F0-3448-4569-8910-589E9A262FEA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {3E93023F-1125-4467-8351-C2B562C0A262}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,43 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.Settings.IndexModel
+
+<h2>تنظیمات رستوران</h2>
+
+<form method="post" enctype="multipart/form-data">
+
+    <label>نام رستوران</label>
+    <input name="Name" value="@Model.Tenant.Name" required />
+
+    <label>شماره تماس</label>
+    <input name="Phone" value="@Model.Tenant.Phone" />
+
+    <label>آدرس</label>
+    <input name="Address" value="@Model.Tenant.Address" />
+
+    <label>توضیحات کوتاه</label>
+    <textarea name="ShortDescription">@Model.Tenant.Description</textarea>
+
+   
+    <label>زبان پیش‌فرض</label>
+    <select name="DefaultLanguage">
+        <option value="fa" selected="@(Model.Tenant.DefaultLanguage == "fa")">فارسی</option>
+        <option value="en" selected="@(Model.Tenant.DefaultLanguage == "en")">انگلیسی</option>
+    </select>
+
+    <label>لوگو فعلی</label>
+    @if (!string.IsNullOrEmpty(Model.Tenant.ImagePath))
+    {
+        <img src="@Model.Tenant.ImagePath" width="120" />
+    }
+
+    <label>لوگو جدید (اختیاری)</label>
+    <input type="file" name="Logo" />
+
+    <button type="submit">ذخیره</button>
+</form>
+
+<hr />
+
+<a href="/Panel/Settings/WorkingHours">تنظیم ساعات کاری</a>
+<br />
+<a href="/Panel/Settings/QRCode">ساخت QR Code</a>

@@ -1,0 +1,85 @@
+﻿@page
+@model MultiTenantMenu.Pages.Admin.TenantThemeSettings.IndexModel
+@{
+    ViewData["Title"] = "مدیریت ظاهر رستوران‌ها";
+}
+
+<div class="admin-card">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4>تنظیمات ظاهری رستوران‌ها</h4>
+        <a asp-page="./Create" class="btn btn-primary btn-modern">
+            <i class="bi bi-palette"></i> تنظیم تم جدید
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-modern">
+            <thead>
+                <tr>
+                    <th>رستوران</th>
+                    <th>تم پایه</th>
+                    <th>پالت رنگی</th>
+                    <th>بک‌گراند</th>
+                    <th>حالت تاریک</th>
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Settings)
+                {
+                    <tr>
+                        <td><strong>@item.TenantName</strong></td>
+                        <td><span class="badge bg-secondary">@item.ThemeName</span></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <span class="color-dot" style="background:@item.PrimaryColor" title="اصلی"></span>
+                                <span class="color-dot" style="background:@item.SecondaryColor" title="ثانویه"></span>
+                                <span class="color-dot" style="background:@item.BackgroundColor" title="پس‌زمینه"></span>
+                            </div>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(item.BackgroundImage))
+                            {
+                                <i class="bi bi-image text-success"></i>
+                            }
+                            else
+                            {
+                                <i class="bi bi-x-circle text-muted"></i>
+                            }
+                        </td>
+                        <td>@(item.DarkMode ? "فعال" : "غیرفعال")</td>
+                        <td>
+                            <div class="btn-group">
+                                <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                                <a asp-page="./Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap justify-content-center">
+                                <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
+                                    جزئیات
+                                </a>
+                                <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="ویرایش">
+                                    ویرایش
+                                </a>
+                                                             
+                               
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .color-dot {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        border: 1px solid #ddd;
+        display: inline-block;
+    }
+</style>

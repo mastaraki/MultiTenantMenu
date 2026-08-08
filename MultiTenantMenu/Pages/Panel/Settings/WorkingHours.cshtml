@@ -1,0 +1,22 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.Settings.WorkingHoursModel
+
+<h2>ساعات کاری</h2>
+
+<form method="post">
+
+    <label>ساعات کاری (JSON)</label>
+    <textarea name="WorkingHours" rows="10">@Model.WorkingHours</textarea>
+
+    <p>نمونه فرمت:</p>
+    <pre>
+{
+  "sat": "09:00-23:00",
+  "sun": "09:00-23:00",
+  "mon": "09:00-23:00"
+}
+    </pre>
+
+    <button type="submit">ذخیره</button>
+
+</form>

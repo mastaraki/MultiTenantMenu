@@ -1,0 +1,29 @@
+﻿@page
+@model MultiTenantMenu.Pages.Admin.TenantUsers.CreateModel
+
+<h2>افزودن کاربر Tenant</h2>
+
+<form method="post">
+
+    <label>Tenant:</label>
+    <select asp-for="TenantId">
+        @foreach (var t in Model.Tenants)
+        {
+            <option value="@t.Id">@t.Name</option>
+        }
+    </select>
+
+    <br />
+
+    <label>Username:</label>
+    <input type="text" asp-for="Username" required />
+
+    <br />
+
+    <label>Password:</label>
+    <input type="password" asp-for="Password" required />
+
+    <br />
+
+    <button type="submit">ثبت</button>
+</form>

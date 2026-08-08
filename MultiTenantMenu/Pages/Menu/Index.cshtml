@@ -1,0 +1,14 @@
+﻿@page "/menu/{slug?}"
+@model MultiTenantMenu.Pages.Menu.IndexModel
+
+@{
+    Layout = null;
+
+    var themeName = Model?.ViewModel?.Theme?.Name
+                    ?? Model?.Tenant?.Theme?.Name
+                    ?? "Default";
+
+    var themeViewPath = $"~/Themes/{themeName}/Index.cshtml";
+}
+
+<partial name="@themeViewPath" model="Model.ViewModel" />

@@ -1,0 +1,26 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.MenuCategories.IndexModel
+@{
+}
+
+
+
+<h2>مدیریت دسته‌بندی‌ها</h2>
+
+<a href="/Panel/Categories/Create">+ افزودن دسته جدید</a>
+
+<hr />
+
+@if (Model.Tree.Any())
+{
+    <ul>
+        @foreach (var cat in Model.Tree)
+        {
+            @Html.Raw(Model.RenderCategoryTree(cat))
+        }
+    </ul>
+}
+else
+{
+    <p>هنوز هیچ دسته‌ای ایجاد نشده است.</p>
+}

@@ -1,0 +1,15 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.Settings.QRCodeModel
+
+<h2>ساخت QR Code</h2>
+
+<p>بارکد زیر مشتری را به منوی آنلاین هدایت می‌کند:</p>
+
+@if (!string.IsNullOrEmpty(Model.QRPath))
+{
+    <img src="@Model.QRPath" width="250" />
+}
+
+<form method="post">
+    <button type="submit">ساخت / بروزرسانی QR Code</button>
+</form>

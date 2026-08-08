@@ -1,0 +1,32 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.MenuCategories.CreateModel
+@{
+}
+
+
+<h2>افزودن دسته جدید</h2>
+
+<form method="post">
+
+    <label>نام دسته</label>
+    <input name="Title" />
+
+    <label>دسته والد (اختیاری)</label>
+    <select name="ParentId">
+        <option value="">— بدون والد —</option>
+        @foreach (var category in Model.AllCategories)
+        {
+            <option value="@category.Id">@category.Title</option>
+        }
+    </select>
+
+    <label>فعال؟ </label>
+
+    <input type="checkbox" name="IsActive"/>
+
+    <label>ترتیب نمایش </label>
+
+    <input type="number" name="SortOrder" />
+
+    <button type="submit">ثبت</button>
+</form>

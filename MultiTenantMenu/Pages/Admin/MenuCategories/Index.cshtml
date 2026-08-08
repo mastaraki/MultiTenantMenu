@@ -1,0 +1,97 @@
+﻿@page "{tenantId:int}"
+@model MultiTenantMenu.Pages.Admin.MenuCategories.IndexModel
+
+@{
+    ViewData["Title"] = "مدیریت دسته‌بندی منو";
+}
+
+<div class="admin-card">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">دسته‌بندی‌های منو</h4>
+
+        <a asp-page="./Create"
+           asp-route-tenantId="@Model.TenantId"
+           class="btn btn-primary btn-modern">
+            <i class="bi bi-plus-lg"></i>
+            ایجاد دسته جدید
+        </a>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <form method="get">
+                <label class="form-label">انتخاب رستوران</label>
+
+                <select name="TenantId"
+                        class="form-select"
+                        onchange="this.form.submit()">
+                    @foreach (var t in Model.Tenants)
+                    {
+                        <option value="@t.Id" selected="@(t.Id == Model.TenantId)">
+                            @t.Name
+                        </option>
+                    }
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive-mobile">
+        <table class="table-modern">
+            <thead>
+                <tr>
+                    <th style="width:70px">ID</th>
+                    <th>عنوان دسته</th>
+                    <th>ترتیب</th>
+                    <th class="text-center">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Categories)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>
+                            @* ایجاد تورفتگی بر اساس Level *@
+                            <div style="padding-right: @(item.Level * 30)px;">
+                                @if (item.Level > 0)
+                                {
+                                    <i class="bi bi-arrow-return-left text-muted me-2" style="transform: scaleX(-1); display: inline-block;"></i>
+                                    <span class="text-secondary">@item.Title</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-folder2-open text-primary me-2"></i>
+                                    <strong>@item.Title</strong>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @item.SortOrder
+                        </td>
+                        <td class="text-center">
+                           
+                            <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
+                                جزئیات
+                            </a>
+                            <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="ویرایش">
+                                ویرایش
+                            </a>
+
+                            <a asp-page="./Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger" title="ویرایش">
+                                حذف
+                            </a>
+                            @* دکمه حذف و جزئیات *@
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="~/Pages/Shared/_Pagination.cshtml"
+             model="Model.Categories" />
+
+</div>

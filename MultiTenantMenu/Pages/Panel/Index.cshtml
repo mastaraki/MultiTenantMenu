@@ -1,0 +1,18 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.IndexModel
+
+
+
+<h2>داشبورد رستوران: @Model.Tenant.Name</h2>
+
+<ul>
+    <li><a href="/Panel/Categories">مدیریت دسته‌بندی</a></li>
+    <li><a href="/Panel/MenuItems">مدیریت آیتم‌ها</a></li>
+    <li><a href="/Panel/Settings">تنظیمات</a></li>
+    <li><a href="/Panel/Users">مدیریت کاربران</a></li>
+    <li><a href="/Panel/QRCode">QR Code</a></li>
+</ul>
+
+<p>بازدید امروز: @Model.TodayViews</p>
+<p>بازدید ۷ روز اخیر: @Model.Last7Days</p>
+<p>بازدید ۳۰ روز اخیر: @Model.Last30Days</p>

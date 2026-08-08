@@ -1,0 +1,79 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.MenuCategories.DeleteModel
+
+@{
+    ViewData["Title"] = "حذف دسته منو";
+}
+
+<div class="admin-card">
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h4 class="mb-1 text-danger">حذف دسته منو</h4>
+            <p class="text-muted mb-0">آیا از حذف این دسته مطمئن هستید؟ این عملیات قابل بازگشت نیست.</p>
+        </div>
+    </div>
+
+    <div class="row align-items-center">
+
+        <div class="col-md-8">
+            <div class="row">
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">عنوان دسته</label>
+                    <div class="detail-value">@Model.Category.Title</div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">رستوران</label>
+                    <div class="detail-value">@Model.Category.TenantName</div>
+                </div>
+
+            </div>
+
+            <form method="post" class="mt-4">
+                <button type="submit" class="btn btn-danger btn-modern">
+                    حذف نهایی
+                </button>
+
+                <a asp-page="Index"
+                   asp-route-tenantId="@Model.Category.TenantId"
+                   class="btn btn-light btn-modern">
+                    انصراف
+                </a>
+            </form>
+        </div>
+
+        <div class="col-md-4 text-center">
+            @if (!string.IsNullOrEmpty(Model.Category.ImagePath))
+            {
+                <div class="mb-2">
+                    <label class="form-label">تصویر دسته</label>
+                </div>
+
+                <img src="@Model.Category.ImagePath"
+                     class="img-thumbnail shadow-sm"
+                     style="max-width: 220px; max-height: 220px; object-fit: cover;" />
+            }
+            else
+            {
+                <div class="text-muted border rounded p-4">
+                    تصویری برای این دسته ثبت نشده است
+                </div>
+            }
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .detail-value {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: 500;
+        }
+    </style>
+}

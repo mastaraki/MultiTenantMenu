@@ -1,0 +1,15 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.MenuCategories.DeleteModel
+@{
+}
+
+
+<h2>حذف دسته</h2>
+
+<p>آیا از حذف دسته "@Model.Category.Title" مطمئن هستید؟</p>
+
+<form method="post">
+    <input type="hidden" name="Id" value="@Model.Category.Id" />
+    <button type="submit">حذف</button>
+    <a href="/Panel/Categories">لغو</a>
+</form>

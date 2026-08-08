@@ -1,0 +1,227 @@
+﻿@using MultiTenantMenu.ViewModels
+@model MenuPageViewModel
+
+@{
+    var themeName = Model?.Theme?.Name ?? "Default";
+    Layout = $"~/Themes/{themeName}/_Layout.cshtml";
+
+    var tenant = Model?.Tenant;
+    var setting = Model?.ThemeSetting;
+
+    var tenantName = string.IsNullOrWhiteSpace(tenant?.Name) ? "رستوران" : tenant.Name;
+    var tenantDescription = tenant?.Description;
+    var tenantPhone = tenant?.Phone;
+    var tenantAddress = tenant?.Address;
+    var tenantWebSite = tenant?.WebSite;
+    var tenantInstagram = tenant?.Instagram;
+    var tenantTelegram = tenant?.Telegram;
+    var tenantImagePath = tenant?.ImagePath;
+    var workingHours = tenant?.WorkingTimesJson;
+
+    var heroImage = !string.IsNullOrWhiteSpace(setting?.BackgroundImage)
+        ? setting.BackgroundImage
+        : tenantImagePath;
+
+    var showLogo = !string.IsNullOrWhiteSpace(tenantImagePath);
+    var firstLetter = !string.IsNullOrWhiteSpace(tenantName)
+        ? tenantName.Substring(0, 1)
+        : "?";
+
+    var categories = Model?.Categories ?? new List<MultiTenantMenu.Data.Entities.MenuCategory>();
+    var items = Model?.Items ?? new List<MultiTenantMenu.Data.Entities.MenuItem>();
+}
+
+<section class="menu-page">
+    <header class="hero @(string.IsNullOrWhiteSpace(heroImage) ? "hero--no-image" : "")"
+            style="@(string.IsNullOrWhiteSpace(heroImage) ? "" : $"background-image: url('{heroImage}');")">
+        <div class="hero__overlay"></div>
+
+        <div class="hero__content">
+            <div class="hero__brand">
+                @if (showLogo)
+                {
+                    <img class="hero__logo" src="@tenantImagePath" alt="@tenantName" />
+                }
+                else
+                {
+                    <div class="hero__logo hero__logo--placeholder">@firstLetter</div>
+                }
+
+                <div class="hero__brand-text">
+                    <h1 class="hero__title">@tenantName</h1>
+
+                    @if (!string.IsNullOrWhiteSpace(tenantDescription))
+                    {
+                        <p class="hero__subtitle">@tenantDescription</p>
+                    }
+                </div>
+            </div>
+
+            <div class="hero__meta">
+                @if (!string.IsNullOrWhiteSpace(workingHours))
+                {
+                    <a class="chip chip--action">
+                        تایم کاری: @workingHours
+                    </a>
+                }
+
+               
+            </div>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(tenantDescription) )
+    {
+        <section class="info-bar">
+           
+                <div class="info-bar__item">
+                    <span class="info-bar__value">@tenantDescription</span>
+                </div>
+            
+
+         
+        </section>
+    }
+
+
+    <nav class="category-nav" aria-label="دسته‌بندی‌ها">
+        <a class="category-nav__item category-nav__item--active" href="#all">همه</a>
+
+        @foreach (var cat in categories)
+        {
+            <a class="category-nav__item" href="#cat-@cat.Id">@cat.Title</a>
+        }
+    </nav>
+
+    <main class="menu-content" id="all">
+        @foreach (var cat in categories)
+        {
+            var categoryItems = items
+            .Where(x => x.MenuCategoryId == cat.Id)
+            .ToList();
+
+            <section class="category-section" id="cat-@cat.Id">
+                <div class="section-head">
+                    <h2 class="section-title">@cat.Title</h2>
+                    <span class="section-count">@categoryItems.Count آیتم</span>
+                </div>
+
+                
+
+                <div class="items-grid">
+                    @foreach (var item in categoryItems)
+                    {
+                        var itemImagePath = item?.ImagePath;
+                        var itemName = string.IsNullOrWhiteSpace(item?.Name) ? "نامشخص" : item.Name;
+
+                        <article class="menu-card">
+                            <div class="menu-card__media">
+                                @if (!string.IsNullOrWhiteSpace(itemImagePath))
+                                {
+                                    <img src="@itemImagePath" alt="@itemName" />
+                                }
+                                else
+                                {
+                                    <div class="menu-card__media-placeholder">
+                                        <span>🍽</span>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="menu-card__body">
+                                <div class="menu-card__top">
+                                    <h3 class="menu-card__title">@itemName</h3>
+                                    <div class="menu-card__price">
+                                        @item.Price.ToString("N0") تومان
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item?.Description))
+                                {
+                                    <p class="menu-card__desc">@item.Description</p>
+                                }
+
+                                <div class="menu-card__footer">
+                                   
+
+                                    @* نسخه‌ی واقعی اگر خواستی بعدا فعال شود *@
+                                    
+                                    @if (item.IsAvalable)
+                                    {
+                                        <span class="badge badge--success">موجود</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--danger">ناموجود</span>
+                                    }
+
+                                    @if (item.Tag is not null)
+                                    {
+                                        <span class="badge badge--warning">@item.Tag</span>
+                                    }
+                                    
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    </main>
+
+    <footer class="footer">
+        <div class="footer__grid">
+            <div class="footer__block">
+                <h3 class="footer__title">درباره ما</h3>
+                <p class="footer__text">
+                    @(!string.IsNullOrWhiteSpace(tenantDescription) ? tenantDescription : "منوی دیجیتال رستوران")
+                 </p>
+            </div>
+
+            <div class="footer__block">
+                <h3 class="footer__title">ارتباط با ما</h3>
+
+                @if (!string.IsNullOrWhiteSpace(tenantPhone))
+                {
+                    <p class="footer__text">
+                        تلفن: <a href="tel:@tenantPhone">@tenantPhone</a>
+                    </p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(tenantAddress))
+                {
+                    <p class="footer__text">
+                        آدرس:@tenantAddress
+                    </p>
+                }
+            </div>
+
+           
+
+            <div class="footer__block">
+                <h3 class="footer__title">شبکه‌های اجتماعی</h3>
+
+                <div class="footer__links">
+                    @if (!string.IsNullOrWhiteSpace(tenantInstagram))
+                    {
+                        <a href="@tenantInstagram" target="_blank" rel="noopener">Instagram</a>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(tenantTelegram))
+                    {
+                        <a href="@tenantTelegram" target="_blank" rel="noopener">Telegram</a>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(tenantWebSite))
+                    {
+                        <a href="@tenantWebSite" target="_blank" rel="noopener">Website</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="footer__bottom">
+            <span>© @DateTime.Now.Year @tenantName</span>
+        </div>
+    </footer>
+</section>

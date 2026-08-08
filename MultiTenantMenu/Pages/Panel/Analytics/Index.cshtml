@@ -1,0 +1,32 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.Analytics.IndexModel
+
+
+<h2>آمار بازدید منو</h2>
+
+<div class="stats">
+    <div>امروز: @Model.Stats.Today</div>
+    <div>۷ روز گذشته: @Model.Stats.Last7Days</div>
+    <div>۳۰ روز گذشته: @Model.Stats.Last30Days</div>
+</div>
+
+<h3>بازدیدهای اخیر</h3>
+
+<table>
+    <tr>
+        <th>تاریخ</th>
+        <th>IP</th>
+        <th>مرورگر</th>
+        <th>QR؟</th>
+    </tr>
+
+    @foreach (var v in Model.Stats.Recent)
+    {
+        <tr>
+            <td>@v.ViewedAt.ToLocalTime()</td>
+            <td>@v.IpAddress</td>
+            <td>@v.UserAgent</td>
+            <td>@(v.FromQr ? "بله" : "خیر")</td>
+        </tr>
+    }
+</table>

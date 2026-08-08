@@ -1,0 +1,220 @@
+﻿@using MultiTenantMenu.ViewModels
+@model MenuPageViewModel
+@{
+    //Layout = $"~/Views/Themes/{Model.Theme.Name}/_Layout.cshtml";
+    var themeName = Model?.Theme?.Name ?? "Default";
+
+    Layout = $"~/Themes/{themeName}/_Layout.cshtml";
+
+
+    var tenant = Model.Tenant;
+    var setting = Model.ThemeSetting;
+
+    var coverImage = !string.IsNullOrWhiteSpace(setting?.BackgroundImage)
+        ? setting.BackgroundImage
+        : tenant.ImagePath;
+
+    var workingHours = tenant.WorkingTimesJson;
+}
+<div class="classic-menu">
+
+    <header class="classic-header">
+        <div class="classic-header__inner">
+            <div class="classic-header__branding">
+                @if (!string.IsNullOrWhiteSpace(tenant.ImagePath))
+                {
+                    <img class="classic-header__logo" src="@tenant.ImagePath" alt="@tenant.Name" />
+                }
+                else
+                {
+                    <div class="classic-header__logo classic-header__logo--placeholder">
+                        @tenant.Name.Substring(0, 1)
+                    </div>
+                }
+
+                <div class="classic-header__text">
+                    <p class="classic-header__eyebrow">منوی رستوران</p>
+                    <h1 class="classic-header__title">@tenant.Name</h1>
+
+                    @if (!string.IsNullOrWhiteSpace(tenant.Description))
+                    {
+                        <p class="classic-header__desc">@tenant.Description</p>
+                    }
+                </div>
+            </div>
+
+            <div class="classic-header__contact">
+                @if (!string.IsNullOrWhiteSpace(tenant.Phone))
+                {
+                    <a href="tel:@tenant.Phone" class="classic-btn">تماس با رستوران</a>
+                }
+            </div>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(coverImage))
+    {
+        <section class="classic-cover">
+            <img src="@coverImage" alt="@tenant.Name" />
+        </section>
+    }
+
+    <section class="classic-info">
+        <div class="classic-info__grid">
+            @if (!string.IsNullOrWhiteSpace(tenant.Address))
+            {
+                <div class="classic-info__item">
+                    <span class="classic-info__label">آدرس</span>
+                    <span class="classic-info__value">@tenant.Address</span>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(workingHours))
+            {
+                <div class="classic-info__item">
+                    <span class="classic-info__label">ساعات کاری</span>
+                    <span class="classic-info__value">@workingHours</span>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(tenant.Phone))
+            {
+                <div class="classic-info__item">
+                    <span class="classic-info__label">تلفن</span>
+                    <span class="classic-info__value">@tenant.Phone</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <nav class="classic-nav" aria-label="دسته‌بندی‌ها">
+        <a class="classic-nav__item classic-nav__item--active" href="#all">همه</a>
+        @foreach (var cat in Model.Categories)
+        {
+            <a class="classic-nav__item" href="#cat-@cat.Id">@cat.Title</a>
+        }
+    </nav>
+
+    <main class="classic-content" id="all">
+        @foreach (var cat in Model.Categories)
+        {
+            var items = Model.Items.Where(x => x.MenuCategoryId == cat.Id).ToList();
+
+            <section class="classic-section" id="cat-@cat.Id">
+                <div class="classic-section__header">
+                    <h2 class="classic-section__title">@cat.Title</h2>
+                    <div class="classic-section__line"></div>
+                </div>
+
+               
+
+                @if (items.Any())
+                {
+                    <div class="classic-list">
+                        @foreach (var item in items)
+                        {
+                            <article class="classic-item">
+                                <div class="classic-item__content">
+                                    <div class="classic-item__top">
+                                        <h3 class="classic-item__name">@item.Name</h3>
+                                        <div class="classic-item__price">@item.Price.ToString("N0") تومان</div>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.Description))
+                                    {
+                                        <p class="classic-item__desc">@item.Description</p>
+                                    }
+
+                                    <div class="classic-item__meta">
+                                        @if (item.IsAvalable)
+                                        {
+                                            <span class="classic-badge classic-badge--success">موجود</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="classic-badge classic-badge--danger">ناموجود</span>
+                                        }
+
+                                        @if (item.Tag is not null)
+                                        {
+                                            <span class="classic-badge classic-badge--warning">@item.Tag</span>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="classic-item__media">
+                                    @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                                    {
+                                        <img src="@item.ImagePath" alt="@item.Name" />
+                                    }
+                                    else
+                                    {
+                                        <div class="classic-item__placeholder">🍴</div>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="classic-empty">
+                        آیتمی در این دسته‌بندی ثبت نشده است.
+                    </div>
+                }
+            </section>
+        }
+    </main>
+
+    <footer class="classic-footer">
+        <div class="classic-footer__grid">
+            <div class="classic-footer__block">
+                <h3 class="classic-footer__title">درباره رستوران</h3>
+                <p class="classic-footer__text">
+                    @(!string.IsNullOrWhiteSpace(tenant.Description) ? tenant.Description : "منوی دیجیتال رستوران")
+                </p>
+            </div>
+
+            <div class="classic-footer__block">
+                <h3 class="classic-footer__title">اطلاعات تماس</h3>
+
+                @if (!string.IsNullOrWhiteSpace(tenant.Phone))
+                {
+                    <p class="classic-footer__text">
+                        تلفن:
+                        <a href="tel:@tenant.Phone">@tenant.Phone</a>
+                    </p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(tenant.Address))
+                {
+                    <p class="classic-footer__text">@tenant.Address</p>
+                }
+            </div>
+
+            <div class="classic-footer__block">
+                <h3 class="classic-footer__title">راه‌های ارتباطی</h3>
+                <div class="classic-footer__links">
+                    @if (!string.IsNullOrWhiteSpace(tenant.Instagram))
+                    {
+                        <a href="@tenant.Instagram" target="_blank" rel="noopener">Instagram</a>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(tenant.Telegram))
+                    {
+                        <a href="@tenant.Telegram" target="_blank" rel="noopener">Telegram</a>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(tenant.WebSite))
+                    {
+                        <a href="@tenant.WebSite" target="_blank" rel="noopener">Website</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="classic-footer__bottom">
+            © @DateTime.Now.Year @tenant.Name
+        </div>
+    </footer>
+</div>

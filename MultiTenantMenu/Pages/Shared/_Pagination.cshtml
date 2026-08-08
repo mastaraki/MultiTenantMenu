@@ -1,0 +1,34 @@
+﻿@model dynamic
+
+@if (Model.TotalPages > 1)
+{
+    <div class="d-flex justify-content-between align-items-center mt-4">
+        <p class="text-muted small mb-0">
+            صفحه @Model.PageIndex از @Model.TotalPages
+        </p>
+
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+
+                @* دکمه قبلی *@
+                <li class="page-item @(!Model.HasPreviousPage ? "disabled" : "")">
+                    <a class="page-link" asp-page="./Index" asp-route-p="@(Model.PageIndex - 1)">قبلی</a>
+                </li>
+
+                @* شماره صفحات *@
+                @for (int i = 1; i <= Model.TotalPages; i++)
+                {
+                    <li class="page-item @(i == Model.PageIndex ? "active" : "")">
+                        @* استفاده از p به عنوان پارامتر *@
+                        <a class="page-link" asp-page="./Index" asp-route-p="@i">@i</a>
+                    </li>
+                }
+
+                @* دکمه بعدی *@
+                <li class="page-item @(!Model.HasNextPage ? "disabled" : "")">
+                    <a class="page-link" asp-page="./Index" asp-route-p="@(Model.PageIndex + 1)">بعدی</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}

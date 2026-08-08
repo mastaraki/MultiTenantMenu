@@ -1,0 +1,102 @@
+﻿@page
+@model MultiTenantMenu.Pages.Admin.Tenants.IndexModel
+
+@{
+    ViewData["Title"] = "مدیریت رستوران‌ها";
+}
+
+<div class="admin-card">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">لیست رستوران‌ها</h4>
+        <a asp-page="./Create" class="btn btn-primary btn-modern">
+            <i class="bi bi-plus-lg"></i> افزودن رستوران جدید
+        </a>
+    </div>
+
+    <div class="table-responsive-mobile">
+        <table class="table-modern">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">ID</th>
+                    <th style="width: 70px;">لوگو</th> 
+                    <th>نام رستوران</th>
+                    <th>ساب‌دامنه</th>
+                    <th>تم</th>
+                    <th>وضعیت</th>
+                    <th class="text-center">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.TenantDto)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(item.ImagePath))
+                            {
+                                <img src="@item.ImagePath" class="rounded-circle border"
+                                     style="width: 45px; height: 45px; object-fit: cover;" alt="Logo" />
+                            }
+                            else
+                            {
+                                <div class="rounded-circle bg-light d-flex align-items-center justify-content-center border"
+                                     style="width: 45px; height: 45px;">
+                                    <i class="bi bi-shop text-muted"></i>
+                                </div>
+                            }
+                        </td>
+                        <td><strong>@item.Name</strong></td>
+                        <td><code class="text-primary">@item.Subdomain</code></td>
+                        <td><span class="badge bg-light text-dark border">@item.Theme</span></td>
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">فعال</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">غیرفعال</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap justify-content-center">
+                                <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
+                                    جزئیات
+                                </a>
+                                <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="ویرایش">
+                                    ویرایش
+                                </a>
+
+
+                                <a asp-page="/Admin/MenuCategories/Index" asp-route-tenantId="@item.Id" class="btn btn-sm btn-outline-secondary">
+                                    دسته‌بندی‌ها
+                                </a>
+                                <a asp-page="/Admin/MenuItems/Index" asp-route-tenantId="@item.Id" class="btn btn-sm btn-outline-secondary">
+                                    آیتم‌ها
+                                </a>
+
+                                @if (!item.HasQrCode)
+                                {
+                                    <a asp-page="./GenerateQr" asp-route-tenantId="@item.Id" class="btn btn-sm btn-primary">
+                                        ساخت QR
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-page="./QrImage" asp-route-tenentId="@item.Id" target="_blank" class="btn btn-sm btn-success">
+                                        مشاهده QR
+                                    </a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- بخش Paging -->
+    <partial name="_Pagination" model="Model.TenantDto" />
+
+</div>

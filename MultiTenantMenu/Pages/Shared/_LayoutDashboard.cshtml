@@ -1,0 +1,161 @@
+﻿
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>@ViewData["Title"] - پنل مدیریت</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/toastnotification.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/validation.css" asp-append-version="true" />
+
+
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <button class="mobile-menu-btn d-md-none" id="menuToggle">
+        ☰
+    </button>
+
+    <div class="admin-wrapper">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+
+            <div class="brand">
+                ☕ مدیریت منو
+            </div>
+
+            <nav class="menu">
+
+                <a href="/Admin">
+                    داشبورد
+                </a>
+
+                <a href="/Admin/Tenants">
+                    رستوران‌ها
+                </a>
+                <a href="/Admin/Themes">
+                    تم ها
+                </a>
+                <a href="/Admin/TenantThemeSettings">
+                    تنظیمات تم
+                </a>
+                <a href="/Admin/Users">
+                    کاربران
+                </a>
+                <a href="/Admin/Themes">
+                    مدیریت تم ها
+                </a>
+
+                <a href="/Admin/MenuCategories">
+                    دسته‌بندی‌ها
+                </a>
+
+                <a href="/Admin/MenuItems">
+                    آیتم‌های منو
+                </a>
+
+                <a href="/Admin/Settings">
+                    تنظیمات
+                </a>
+
+                <a href="/Admin/Logout" class="text-danger">
+                    خروج
+                </a>
+
+            </nav>
+
+        </aside>
+
+        <!-- Content -->
+        <main class="main-content">
+
+            <div class="topbar">
+
+                <div>
+                    <h5 class="page-title mb-0">
+                        @ViewData["Title"]
+                    </h5>
+                </div>
+
+                <div class="topbar-actions">
+                    <a href="/Admin/Profile" class="btn btn-light btn-sm">
+                        پروفایل
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="page-content">
+                @RenderBody()
+            </div>
+
+        </main>
+
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Toast Container -->
+    <div class="toast-container-custom" id="toastContainer"></div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            @if (TempData["Success"] != null)
+            {
+                            <text>
+                                showToast(
+                                    'success',
+                                    'موفق',
+                                    '@TempData["Success"]'
+                                );
+                            </text>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                            <text>
+                                showToast(
+                                    'error',
+                                    'خطا',
+                                    '@TempData["Error"]'
+                                );
+                            </text>
+            }
+
+            @if (TempData["Info"] != null)
+            {
+                            <text>
+                                showToast(
+                                    'info',
+                                    'اطلاعیه',
+                                    '@TempData["Info"]'
+                                );
+                            </text>
+            }
+
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+
+
+
+</body>
+
+</html>
+

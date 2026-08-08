@@ -1,0 +1,47 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.MenuItems.EditModel
+
+<h2>ویرایش آیتم</h2>
+
+<form method="post" enctype="multipart/form-data">
+
+    <input type="hidden" name="Id" value="@Model.Item.Id" />
+
+    <label>نام</label>
+    <input name="Name" value="@Model.Item.Name" required />
+
+    <label>توضیحات</label>
+    <textarea name="Description">@Model.Item.Description</textarea>
+
+    <label>قیمت</label>
+    <input name="Price" type="number" step="0.01" value="@Model.Item.Price" required />
+
+    <label>دسته</label>
+    <select name="CategoryId">
+        @foreach (var category in Model.Categories)
+        {
+            <option value="@category.Id" selected="@(category.Id == Model.Item.MenuCategoryId)">
+                @category.Title
+            </option>
+        }
+    </select>
+
+    <label>عکس فعلی:</label>
+    @if (!string.IsNullOrEmpty(Model.Item.ImagePath))
+    {
+        <img src="@Model.Item.ImagePath" width="100" />
+    }
+
+    <label>عکس جدید (اختیاری)</label>
+    <input type="file" name="ImageFile" />
+
+    <label>فعال؟</label>
+    <input type="checkbox" name="IsActive" @(Model.Item.IsActive ? "checked" : "") />
+
+
+    <label>ترتیب نمایش</label>
+    <type="number" name="SortOrder" value=@Model.Item.SortOrder />
+
+    <button type="submit">ثبت تغییرات</button>
+
+</form>

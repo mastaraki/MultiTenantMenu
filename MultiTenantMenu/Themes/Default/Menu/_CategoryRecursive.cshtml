@@ -1,0 +1,48 @@
+﻿@model MultiTenantMenu.Data.Entities.MenuCategory
+
+<section id="cat-@Model.Id" class="category-section">
+    <h3 class="category-title">@Model.Title</h3>
+
+    @* نمایش آیتم‌های این دسته *@
+    @if (Model.Items != null && Model.Items.Any())
+    {
+        <div class="row">
+            @foreach (var item in Model.Items.Where(i => i.IsActive).OrderBy(i => i.SortOrder))
+            {
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="menu-item-card">
+                        @if (!string.IsNullOrEmpty(item.ImagePath))
+                        {
+                            <img src="@item.ImagePath" alt="@item.Name" class="item-image" loading="lazy">
+                        }
+                        else
+                        {
+                            <div class="item-image d-flex align-items-center justify-content-center bg-light">
+                                <span class="text-muted small">بدون تصویر</span>
+                            </div>
+                        }
+                        <div class="p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="mb-0 fw-bold" style="font-size: 1.1rem;">@item.Name</h5>
+                                <div class="price-text text-nowrap ms-2">@item.Price.ToString("N0") <small>تومان</small></div>
+                            </div>
+                            <p class="text-muted small" style="min-height: 40px;">@item.Description</p>
+                            <button class="btn btn-outline-dark btn-sm w-100 rounded-pill mt-2">جزئیات و سفارش</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @* نمایش زیردسته‌ها به صورت بازگشتی با تورفتگی *@
+    @if (Model.Children != null && Model.Children.Any())
+    {
+        <div class="indent-section">
+            @foreach (var child in Model.Children.Where(c => c.IsActive).OrderBy(c => c.SortOrder))
+            {
+                <partial name="_CategoryRecursive" model="child" />
+            }
+        </div>
+    }
+</section>

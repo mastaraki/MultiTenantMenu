@@ -1,0 +1,175 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.Tenants.EditModel
+@{
+    ViewData["Title"] = "ویرایش رستوران";
+}
+
+<div class="admin-card">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">ویرایش رستوران: <span class="text-primary">@Model.TenantDto.Name</span></h4>
+        <a asp-page="./Index" class="btn btn-outline-secondary btn-modern">
+            <i class="bi bi-arrow-right"></i> بازگشت به لیست
+        </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <input type="hidden" asp-for="TenantDto.Id" />
+        <input type="hidden" asp-for="TenantDto.CurrentImage" />
+
+        <div class="row g-3">
+            <!-- بخش تصویر -->
+            <div class="col-md-12 mb-4">
+                <div class="card bg-light border-0">
+                    <div class="card-body text-center">
+                        <label class="d-block fw-bold mb-3">لوگو / تصویر فعلی رستوران</label>
+                        @if (!string.IsNullOrEmpty(Model.TenantDto.CurrentImage))
+                        {
+                            <img src="@Model.TenantDto.CurrentImage" class="img-thumbnail shadow-sm mb-3" style="max-height: 150px; border-radius: 10px;" alt="Logo" />
+                        }
+                        else
+                        {
+                            <div class="p-4 border bg-white text-muted d-inline-block rounded-3 mb-3">
+                                <i class="bi bi-image" style="font-size: 2rem;"></i>
+                                <p class="mb-0">تصویری آپلود نشده است</p>
+                            </div>
+                        }
+                        <div class="col-md-6 mx-auto">
+                            <input type="file" asp-for="TenantDto.Image" class="form-control" accept="image/*" />
+                            <small class="text-muted">در صورت تمایل به تغییر، فایل جدید را انتخاب کنید.</small>
+                            <span asp-validation-for="TenantDto.Image" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- اطلاعات اصلی -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Name" class="form-label fw-bold">نام رستوران</label>
+                    <input asp-for="TenantDto.Name" class="form-control" />
+                    <span asp-validation-for="TenantDto.Name" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Slug" class="form-label fw-bold">اسلاگ (Slug)</label>
+                    <input asp-for="TenantDto.Slug" class="form-control text-start" dir="ltr" />
+                    <span asp-validation-for="TenantDto.Slug" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- دامنه و ساب‌دامنه -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Subdomain" class="form-label fw-bold">ساب‌دامنه</label>
+                    <div class="input-group" dir="ltr">
+                        <span class="input-group-text">.yourdomain.com</span>
+                        <input asp-for="TenantDto.Subdomain" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="TenantDto.CustomDomain" class="form-label fw-bold">دامنه اختصاصی</label>
+                    <input asp-for="TenantDto.CustomDomain" class="form-control text-start" dir="ltr" placeholder="example.com" />
+                </div>
+            </div>
+
+            <hr class="my-4 text-muted" />
+
+            <!-- ارتباطات -->
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Phone" class="form-label fw-bold">شماره تماس</label>
+                    <input asp-for="TenantDto.Phone" class="form-control" />
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Website" class="form-label fw-bold">وب‌سایت</label>
+                    <input asp-for="TenantDto.Website" class="form-control text-start" dir="ltr" />
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Instagram" class="form-label fw-bold">اینستاگرام</label>
+                    <div class="input-group" dir="ltr">
+                        <span class="input-group-text">@@</span>
+                        <input asp-for="TenantDto.Instagram" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Telegram" class="form-label fw-bold">تلگرام (آیدی)</label>
+                    <input asp-for="TenantDto.Telegram" class="form-control text-start" dir="ltr" />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label asp-for="TenantDto.WhatsApp" class="form-label fw-bold"> </label>
+                    <input asp-for="TenantDto.WhatsApp" class="form-control text-start" dir="ltr" />
+                </div>
+            </div>
+
+            <div class="col-md-12">
+                <div class="form-group">
+                    <label asp-for="TenantDto.WorkingTimesJson" class="form-label fw-bold"></label>
+                    <textarea asp-for="TenantDto.WorkingTimesJson" class="form-control" rows="4"></textarea>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Address" class="form-label fw-bold">آدرس دقیق</label>
+                    <input asp-for="TenantDto.Address" class="form-control" />
+                </div>
+            </div>
+
+            <hr class="my-4 text-muted" />
+
+          
+
+            <div class="col-md-6">
+                <div class="form-group">
+
+                    <label class="form-label">تم پایه</label>
+                    <select asp-for="TenantDto.ThemeId" asp-items="Model.ThemeList" class="form-select"></select>
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex align-items-center">
+                <div class="form-check form-switch mt-4">
+                    <input asp-for="TenantDto.IsActive" class="form-check-input" type="checkbox" id="flexSwitchCheckDefault">
+                    <label class="form-check-label fw-bold ms-2" for="flexSwitchCheckDefault">وضعیت فعالیت</label>
+                </div>
+            </div>
+          
+
+            <div class="col-md-12">
+                <div class="form-group">
+                    <label asp-for="TenantDto.Description" class="form-label fw-bold">توضیحات رستوران</label>
+                    <textarea asp-for="TenantDto.Description" class="form-control" rows="4"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5 border-top pt-4">
+            <button type="submit" class="btn btn-primary btn-modern px-5 shadow-sm">
+                <i class="bi bi-save"></i> ذخیره تغییرات نهایی
+            </button>
+            <a asp-page="./Index" class="btn btn-light btn-modern px-4 ms-2">انصراف</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

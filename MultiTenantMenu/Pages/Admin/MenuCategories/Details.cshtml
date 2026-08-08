@@ -1,0 +1,108 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.MenuCategories.DetailsModel
+@using MultiTenantMenu.Data.Dtos.MenuCategories // برای استفاده از MenuCategoryDetailDto
+
+@{
+    ViewData["Title"] = "جزئیات دسته منو";
+}
+
+<div class="admin-card">
+
+    <h4 class="mb-4">
+        <i class="bi bi-info-circle me-2"></i>
+        جزئیات دسته: <strong>@Model.CategoryDetail.Title</strong>
+    </h4>
+
+    <div class="row">
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">عنوان دسته</label>
+                <div class="detail-value">@Model.CategoryDetail.Title</div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">رستوران</label>
+                <div class="detail-value">@Model.CategoryDetail.TenantName</div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">دسته والد</label>
+                <div class="detail-value">@Model.CategoryDetail.ParentTitle</div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">ترتیب نمایش</label>
+                <div class="detail-value">@Model.CategoryDetail.SortOrder</div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">وضعیت</label>
+                <div class="detail-value">
+                    @if (Model.CategoryDetail.IsActive)
+                    {
+                        <span class="badge bg-success-subtle text-success border">فعال</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger-subtle text-danger border">غیرفعال</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">تاریخ ایجاد</label>
+                <div class="detail-value">@Model.CategoryDetail.CreatedDate.ToString("yyyy-MM-dd HH:mm")</div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.CategoryDetail.ImagePath))
+        {
+            <div class="col-md-4">
+                <div class="mb-3">
+                    <label class="form-label">تصویر</label>
+                    <div>
+                        <img src="@Model.CategoryDetail.ImagePath"
+                             class="img-thumbnail w-100"
+                             style="max-height: 150px; object-fit: cover;" />
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <a asp-page="./Edit"
+           asp-route-id="@Model.CategoryDetail.Id"
+           class="btn btn-primary btn-modern">
+            <i class="bi bi-pencil"></i>
+            ویرایش
+        </a>
+        <a asp-page="./Index"
+           class="btn btn-light btn-modern">
+            <i class="bi bi-arrow-left"></i>
+            بازگشت به لیست
+        </a>
+    </div>
+
+</div>
+
+@section Scripts {
+    <style>
+        .detail-value {
+            font-weight: 500;
+            color: #333; /* یا رنگ دلخواه دیگر */
+        }
+    </style>
+}

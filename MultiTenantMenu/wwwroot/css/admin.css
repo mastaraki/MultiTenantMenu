@@ -1,0 +1,290 @@
+﻿/* ---------------------------------------------------------
+   Base Layout
+--------------------------------------------------------- */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Vazirmatn', sans-serif;
+    background: #f4f7fb;
+    color: #1e293b;
+    overflow-x: hidden;
+}
+
+a {
+    text-decoration: none;
+}
+
+.admin-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ---------------------------------------------------------
+   Sidebar (Desktop Default)
+--------------------------------------------------------- */
+
+.sidebar {
+    width: 260px;
+    background: #ffffff;
+    border-left: 1px solid #e5e7eb;
+    padding: 24px 16px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow-y: auto;
+    z-index: 200;
+    transition: .3s;
+}
+
+.brand {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 35px;
+    text-align: center;
+    transition: .3s;
+}
+
+/* Menu */
+
+.menu a {
+    display: flex;
+    align-items: center;
+    padding: 13px 16px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    color: #475569;
+    font-size: 15px;
+    transition: .2s;
+}
+
+    .menu a:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+
+    .menu a.active {
+        background: #2563eb;
+        color: white;
+    }
+
+/* ---------------------------------------------------------
+   Main Content
+--------------------------------------------------------- */
+
+.main-content {
+    flex: 1;
+    margin-right: 260px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    transition: .3s;
+}
+
+/* Topbar */
+
+.topbar {
+    height: 72px;
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 150;
+}
+
+.page-title {
+    font-weight: 700;
+}
+
+.page-content {
+    padding: 24px;
+}
+
+/* ---------------------------------------------------------
+   Admin Cards
+--------------------------------------------------------- */
+
+.admin-card {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    border: 1px solid #eef2f7;
+}
+
+/* ---------------------------------------------------------
+   Modern Table
+--------------------------------------------------------- */
+
+.table-modern {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .table-modern thead {
+        background: #f8fafc;
+    }
+
+    .table-modern th {
+        padding: 14px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #334155;
+    }
+
+    .table-modern td {
+        padding: 16px 14px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 14px;
+    }
+
+    .table-modern tr:hover {
+        background: #fafafa;
+    }
+
+/* ---------------------------------------------------------
+   Buttons
+--------------------------------------------------------- */
+
+.btn-modern {
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* ---------------------------------------------------------
+   Form
+--------------------------------------------------------- */
+
+.form-control,
+.form-select {
+    border-radius: 14px;
+    min-height: 48px;
+    border: 1px solid #dbe2ea;
+    box-shadow: none !important;
+    transition: .25s;
+}
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #2563eb;
+    }
+
+label {
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+/* ---------------------------------------------------------
+   Mobile Toggle Button
+--------------------------------------------------------- */
+
+.mobile-menu-btn {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 500;
+    border: none;
+    background: #2563eb;
+    color: white;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: none;
+    cursor: pointer;
+    transition: .3s;
+}
+
+    .mobile-menu-btn:hover {
+        background: #1d4ed8;
+    }
+
+/* ---------------------------------------------------------
+   Overlay (Mobile)
+--------------------------------------------------------- */
+
+.sidebar-overlay {
+    display: none;
+}
+
+/* ---------------------------------------------------------
+   Responsive (Mobile Drawer)
+--------------------------------------------------------- */
+
+@media(max-width: 991px) {
+
+    .mobile-menu-btn {
+        display: block;
+    }
+
+    .sidebar {
+        transform: translateX(100%);
+    }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+    .sidebar-overlay.active {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.4);
+        z-index: 150;
+    }
+
+    .main-content {
+        margin-right: 0;
+    }
+
+    .page-content {
+        padding: 16px;
+    }
+
+    .topbar {
+        padding-right: 70px;
+    }
+
+    .table-responsive-mobile {
+        overflow-x: auto;
+    }
+}
+
+/* ---------------------------------------------------------
+   Collapse (Desktop Only)
+--------------------------------------------------------- */
+
+@media(min-width: 992px) {
+
+    body.sidebar-collapsed .sidebar {
+        width: 70px;
+    }
+
+    body.sidebar-collapsed .main-content {
+        margin-right: 70px;
+    }
+
+    /* Hide menu text */
+    body.sidebar-collapsed .menu a {
+        justify-content: center;
+        font-size: 0;
+    }
+
+    /* Hide brand */
+    body.sidebar-collapsed .brand {
+        font-size: 0;
+    }
+}

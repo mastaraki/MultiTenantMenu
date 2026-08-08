@@ -1,0 +1,38 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.TenantUsers.EditModel
+
+<h2>ویرایش کاربر Tenant</h2>
+
+<form method="post">
+
+    <input type="hidden" asp-for="UserItem.Id" />
+
+    <label>Tenant:</label>
+    <select asp-for="UserItem.TenantId">
+        @foreach (var t in Model.Tenants)
+        {
+            <option value="@t.Id" selected="@(t.Id == Model.UserItem.TenantId)">
+                @t.Name
+            </option>
+        }
+    </select>
+
+    <br />
+
+    <label>Username:</label>
+    <input type="text" asp-for="UserItem.Username" required />
+
+    <br />
+
+    <label>Active:</label>
+    <input type="checkbox" asp-for="UserItem.IsActive" />
+
+    <br />
+
+    <label>New Password (optional):</label>
+    <input type="password" asp-for="NewPassword" />
+
+    <br /><br />
+
+    <button type="submit">ذخیره</button>
+</form>

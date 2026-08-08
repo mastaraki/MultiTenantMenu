@@ -1,0 +1,12 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.MenuItems.DeleteModel
+
+<h2>حذف آیتم</h2>
+
+<p>آیا از حذف "@Model.Item.Name" مطمئن هستید؟</p>
+
+<form method="post">
+    <input type="hidden" name="Id" value="@Model.Item.Id" />
+    <button type="submit">حذف</button>
+    <a href="/Panel/MenuItems">لغو</a>
+</form>

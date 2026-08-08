@@ -1,0 +1,39 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.MenuItems.CreateModel
+@{
+    Layout = null;
+}
+
+<h2>افزودن آیتم جدید</h2>
+
+<form method="post" enctype="multipart/form-data">
+
+    <label>نام</label>
+    <input name="Name" required />
+
+    <label>توضیحات</label>
+    <textarea name="Description"></textarea>
+
+    <label>قیمت</label>
+    <input name="Price" type="number" step="0.01" required />
+
+    <label>دسته</label>
+    <select name="CategoryId" required>
+        @foreach (var category in Model.Categories)
+        {
+            <option value="@category.Id">@category.Title</option>
+        }
+    </select>
+
+    <label>عکس (اختیاری)</label>
+    <input type="file" name="ImageFile" />
+
+    <label>فعال باشد؟</label>
+    <input type="checkbox" name="IsActive" checked />
+
+    <label>ترتیب نمایش</label>
+    <input type="number" name="SortOrder" />
+
+    <button type="submit">ثبت</button>
+
+</form>

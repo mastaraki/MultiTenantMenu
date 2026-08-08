@@ -1,0 +1,20 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.LoginModel
+
+<h2>ورود مدیر رستوران</h2>
+
+<form method="post">
+
+    <label>نام کاربری</label>
+    <input name="Username" />
+
+    <label>رمز عبور</label>
+    <input type="password" name="Password" />
+
+    <button type="submit">ورود</button>
+
+    @if (Model.Error != null)
+    {
+        <p style="color:red">@Model.Error</p>
+    }
+</form>

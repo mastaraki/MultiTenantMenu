@@ -1,0 +1,14 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.TenantUsers.DeleteModel
+
+<h2>حذف کاربر Tenant</h2>
+
+<p>آیا مطمئن هستید که می‌خواهید این کاربر را حذف کنید؟</p>
+
+<p><strong>Username:</strong> @Model.UserItem.Username</p>
+<p><strong>Tenant:</strong> @Model.UserItem.Tenant?.Name</p>
+
+<form method="post">
+    <button type="submit">حذف</button>
+    <a asp-page="Index">انصراف</a>
+</form>

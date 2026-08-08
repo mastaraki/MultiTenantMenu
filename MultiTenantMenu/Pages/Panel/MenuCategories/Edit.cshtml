@@ -1,0 +1,38 @@
+﻿@page
+@model MultiTenantMenu.Pages.Panel.MenuCategories.EditModel
+@{
+}
+
+
+<h2>ویرایش دسته</h2>
+
+<form method="post">
+
+    <input type="hidden" name="Id" value="@Model.Category.Id" />
+
+    <label>نام دسته</label>
+    <input name="Title" value="@Model.Category.Title" />
+
+    <label>دسته والد</label>
+    <select name="ParentId">
+        <option value="">بدون والد</option>
+
+        @foreach (var category in Model.AllCategories)
+        {
+            <option value="@category.Id"
+                    selected="@(category.Id == Model.Category.ParentId)">
+                @category.Title
+            </option>
+        }
+    </select>
+
+    <label>فعال؟ </label>
+
+    <input type="checkbox" name="IsActive" value="@Model.Category.IsActive" />
+
+    <label>ترتیب نمایش </label>
+
+    <input type="number" name="SortOrder" value="@Model.Category.SortOrder" />
+
+    <button type="submit">ذخیره</button>
+</form>

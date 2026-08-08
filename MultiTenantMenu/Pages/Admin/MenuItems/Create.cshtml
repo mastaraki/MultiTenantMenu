@@ -1,0 +1,126 @@
+﻿@page "{tenantId:int}"
+@model MultiTenantMenu.Pages.Admin.MenuItems.CreateModel
+
+@{
+    ViewData["Title"] = "افزودن آیتم جدید";
+}
+
+<div class="admin-card">
+
+    <h4 class="mb-1">افزودن آیتم جدید</h4>
+    <p class="text-muted mb-3">اطلاعات آیتم منو را وارد کنید</p>
+
+    <form method="post" enctype="multipart/form-data">
+
+        <input type="hidden" asp-for="Input.TenantId" />
+
+        <div class="row">
+
+            <!-- دسته -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.MenuCategoryId">دسته</label>
+                    <select class="form-select"
+                            asp-for="Input.MenuCategoryId"
+                            asp-items="@(new SelectList(Model.Categories, "Id", "Title"))">
+                        <option value="">انتخاب کنید</option>
+                    </select>
+                    <span asp-validation-for="Input.MenuCategoryId"></span>
+                </div>
+            </div>
+
+            <!-- عنوان -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.Name">عنوان</label>
+                    <input class="form-control" asp-for="Input.Name" />
+                    <span asp-validation-for="Input.Name"></span>
+                </div>
+            </div>
+
+            <!-- قیمت -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.Price">قیمت</label>
+                    <input class="form-control" asp-for="Input.Price" />
+                    <span asp-validation-for="Input.Price"></span>
+                </div>
+            </div>
+
+            <!-- ترتیب -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.SortOrder">ترتیب نمایش</label>
+                    <input class="form-control" asp-for="Input.SortOrder" />
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex align-items-center">
+                <div class="form-check mt-4">
+                    <input asp-for="Input.IsActive" class="form-check-input" />
+                    <label asp-for="Input.IsActive" class="form-check-label">
+                        فعال باشد
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex align-items-center">
+                <div class="form-check mt-4">
+                    <input asp-for="Input.IsAvalable" class="form-check-input" />
+                    <label asp-for="Input.IsAvalable" class="form-check-label">
+                        موجود می باشد
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.Tag"></label>
+                    <input class="form-control" asp-for="Input.Tag" />
+                    <span asp-validation-for="Input.Tag"></span>
+                </div>
+            </div>
+            <!-- تصویر -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.Image">تصویر</label>
+                    <input type="file"
+                           class="form-control"
+                           asp-for="Input.Image" />
+                </div>
+            </div>
+
+            <!-- توضیحات -->
+            <div class="col-md-12">
+                <div class="form-group">
+                    <label asp-for="Input.Description">توضیحات</label>
+                    <textarea asp-for="Input.Description"
+                              class="form-control"
+                              rows="4"
+                              placeholder="توضیحات آیتم را وارد کنید">
+                    </textarea>
+                    <span asp-validation-for="Input.Description"></span>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary btn-modern">
+                ثبت آیتم
+            </button>
+
+            <a asp-page="Index"
+               asp-route-tenantId="@Model.Input.TenantId"
+               class="btn btn-light btn-modern">
+                بازگشت
+            </a>
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

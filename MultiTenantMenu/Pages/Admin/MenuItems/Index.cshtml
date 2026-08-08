@@ -1,0 +1,105 @@
+﻿@page "{tenantId:int}"
+@model MultiTenantMenu.Pages.Admin.MenuItems.IndexModel
+
+<div class="admin-card">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">مدیریت آیتم‌های منو</h4>
+            <small class="text-muted">Tenant ID : @Model.TenantId</small>
+        </div>
+
+        <a asp-page="Create"
+           asp-route-tenantId="@Model.TenantId"
+           class="btn btn-primary btn-modern">
+            افزودن آیتم جدید
+        </a>
+    </div>
+
+    <div class="table-responsive-mobile">
+
+        <table class="table-modern">
+
+            <thead >
+                <tr>
+                    <th>تصویر</th>
+                    <th>عنوان</th>
+                    <th>دسته</th>
+                    <th>قیمت</th>
+                    <th>موجود؟</th>
+                    <th>وضعیت</th>
+
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in Model.ItemsDto)
+                {
+                    <tr>
+
+                        <td style="width:70px">
+                            @if (!string.IsNullOrEmpty(item.ImagePath))
+                            {
+                                <img src="@item.ImagePath"
+                                     style="width:55px;height:55px;object-fit:cover"
+                                     class="rounded shadow-sm" />
+                            }
+                        </td>
+
+                        <td><strong>@item.Name</strong></td>
+
+                        <td>@item.CategoryTitle</td>
+
+                        <td>@item.Price.ToString("N0") تومان</td>
+                        <td>
+                            @if (item.IsAvaiable)
+                            {
+                                <span class="badge bg-success-subtle text-success border">موجود</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger border">نا موجود</span>
+                            }
+                        </td>
+
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success border">فعال</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger border">غیرفعال</span>
+                            }
+                        </td>
+
+                        <td>
+                            <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
+                                جزئیات
+                            </a>
+                            <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="ویرایش">
+                                ویرایش
+                            </a>
+
+                            <a asp-page="./Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger" title="حذف">
+                                حذف
+                            </a>
+                            
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- بخش Paging -->
+    <partial name="_Pagination" model="Model.ItemsDto" />
+
+</div>

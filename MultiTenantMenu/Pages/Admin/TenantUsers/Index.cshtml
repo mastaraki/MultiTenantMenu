@@ -1,0 +1,44 @@
+﻿@page
+@model MultiTenantMenu.Pages.Admin.TenantUsers.IndexModel
+
+<h2>مدیریت کاربران تمام Tenantها</h2>
+
+<form method="get">
+    <label>فیلتر بر اساس Tenant:</label>
+    <select name="FilterTenantId" onchange="this.form.submit()">
+        <option value="">همه</option>
+        @foreach (var t in Model.Tenants)
+        {
+            <option value="@t.Id" selected="@(Model.FilterTenantId == t.Id)">
+                @t.Name
+            </option>
+        }
+    </select>
+</form>
+
+<br />
+
+<a asp-page="Create">افزودن کاربر جدید</a>
+
+<table border="1" style="margin-top:20px">
+    <tr>
+        <th>Username</th>
+        <th>Tenant</th>
+        <th>Active</th>
+        <th>Actions</th>
+    </tr>
+
+    @foreach (var u in Model.TenantUsers)
+    {
+        <tr>
+            <td>@u.Username</td>
+            <td>@u.Tenant?.Name</td>
+            <td>@u.IsActive</td>
+            <td>
+                <a asp-page="Edit" asp-route-id="@u.Id">ویرایش</a> |
+                <a asp-page="Details" asp-route-id="@u.Id">جزئیات</a> |
+                <a asp-page="Delete" asp-route-id="@u.Id">حذف</a>
+            </td>
+        </tr>
+    }
+</table>

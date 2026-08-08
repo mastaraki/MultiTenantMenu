@@ -1,0 +1,37 @@
+﻿/* =========================
+   Validation
+========================= */
+
+.input-validation-error {
+    border-color: #ef4444 !important;
+    background: #fff5f5;
+}
+
+.field-validation-error {
+    color: #ef4444;
+    font-size: 13px;
+    margin-top: 6px;
+    display: block;
+    font-weight: 500;
+}
+
+.validation-summary-errors {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    color: #be123c;
+    padding: 16px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+}
+
+    .validation-summary-errors ul {
+        margin: 0;
+        padding-right: 18px;
+    }
+
+/* Success Input */
+
+.valid-input {
+    border-color: #22c55e !important;
+    background: #f0fdf4;
+}

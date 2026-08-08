@@ -1,0 +1,58 @@
+﻿@using MultiTenantMenu.ViewModels
+@model MenuPageViewModel
+@{
+    var tenant = Model.Tenant;
+    var theme = Model.Theme;
+    var setting = Model.ThemeSetting;
+
+    var primary = string.IsNullOrWhiteSpace(setting?.PrimaryColor) ? "#8B4513" : setting.PrimaryColor;
+    var secondary = string.IsNullOrWhiteSpace(setting?.SecondaryColor) ? "#5C3B1E" : setting.SecondaryColor;
+    var background = string.IsNullOrWhiteSpace(setting?.BackgroundColor) ? "#F7F1E8" : setting.BackgroundColor;
+    var card = string.IsNullOrWhiteSpace(setting?.CardColor) ? "#FFFDF9" : setting.CardColor;
+    var font = string.IsNullOrWhiteSpace(setting?.FontFamily) ? "Vazirmatn, sans-serif" : setting.FontFamily;
+    var isDark = setting?.DarkMode == true || theme.IsDark;
+
+    var textColor = isDark ? "#F8F5F0" : "#2B2118";
+    var mutedColor = isDark ? "#D6C7B8" : "#6B5B4D";
+    var borderColor = isDark ? "#4A3B2F" : "#D8C7B3";
+    var surfaceColor = isDark ? "#2A211A" : "#FFFDF9";
+    var headerBg = isDark ? "#33271E" : "#F2E6D8";
+}
+
+<!DOCTYPE html>
+<html lang="@tenant.DefaultLanguage" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="@primary" />
+    <title>@tenant.Name | منوی رستوران</title>
+
+    <link rel="stylesheet" href="~/themes/classic/style.css" asp-append-version="true" />
+
+    <style>
+        :root {
+            --primary-color: @primary;
+            --secondary-color: @secondary;
+            --background-color: @background;
+            --card-color: @card;
+            --surface-color: @surfaceColor;
+            --header-bg: @headerBg;
+            --text-color: @textColor;
+            --muted-color: @mutedColor;
+            --border-color: @borderColor;
+            --font-family: '@font';
+            --shadow-soft: 0 10px 30px rgba(43, 33, 24, 0.08);
+            --shadow-card: 0 8px 20px rgba(43, 33, 24, 0.06);
+        }
+
+        @Html.Raw(setting?.CustomCss)
+    </style>
+
+    @RenderSection("Head", required: false)
+</head>
+<body class="@(isDark ? "theme-dark" : "theme-light")">
+    @RenderBody()
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

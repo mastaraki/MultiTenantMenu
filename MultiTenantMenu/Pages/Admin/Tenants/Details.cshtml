@@ -1,0 +1,128 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.Tenants.DetailsModel
+@{
+    ViewData["Title"] = "جزئیات رستوران";
+}
+
+<div class="admin-card">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+        <div>
+            <h4 class="mb-1">@Model.Tenant.Name</h4>
+            <p class="text-muted mb-0">اطلاعات کامل رستوران</p>
+        </div>
+        <a asp-page="./Index" class="btn btn-light btn-modern">← بازگشت</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- اطلاعات اصلی و تصویر -->
+        <div class="col-md-6">
+            <div class="info-card shadow-sm p-4 rounded-4 bg-white h-100">
+
+                <!-- بخش نمایش لوگو -->
+                <div class="text-center mb-4 pb-3 border-bottom">
+                    <h6 class="text-muted mb-3 text-start"><i class="bi bi-image ms-1"></i> لوگوی رستوران</h6>
+                    @if (!string.IsNullOrEmpty(Model.Tenant.ImagePath))
+                    {
+                        <img src="@Model.Tenant.ImagePath" class="img-thumbnail shadow-sm"
+                             style="max-height: 120px; border-radius: 15px;" alt="Logo" />
+                    }
+                    else
+                    {
+                        <div class="p-3 border bg-light text-muted d-inline-block rounded-3">
+                            <i class="bi bi-shop fs-1"></i>
+                            <p class="small mb-0">بدون لوگو</p>
+                        </div>
+                    }
+                </div>
+
+                <h5 class="fw-bold mb-4">
+                    <i class="bi bi-info-circle ms-1"></i>
+                    مشخصات فنی و عمومی
+                </h5>
+
+                <div class="detail-row mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="detail-label fw-bold text-muted">دامنه:</span>
+                    <span class="detail-value text-primary">
+                        @(string.IsNullOrWhiteSpace(Model.Tenant.CustomDomain)
+                                                ? Model.Tenant.Subdomain
+                                                : Model.Tenant.CustomDomain)
+                    </span>
+                </div>
+
+                <div class="detail-row mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="detail-label fw-bold text-muted">اسلاگ:</span>
+                    <span class="detail-value">@Model.Tenant.Slug</span>
+                </div>
+
+                <div class="detail-row mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="detail-label fw-bold text-muted">تم انتخابی:</span>
+                    <span class="badge bg-primary">@Model.Tenant.Theme</span>
+                </div>
+
+                <div class="detail-row mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="detail-label fw-bold text-muted">تلفن:</span>
+                    <span class="detail-value">@Model.Tenant.Phone</span>
+                </div>
+
+                <div class="detail-row mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="detail-label fw-bold text-muted">آدرس:</span>
+                    <span class="detail-value text-end">@Model.Tenant.Address</span>
+                </div>
+
+                <div class="detail-row mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="detail-label fw-bold text-muted">وضعیت:</span>
+                    @if (Model.Tenant.IsActive)
+                    {
+                        <span class="badge bg-success">فعال</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">غیرفعال</span>
+                    }
+                </div>
+
+                <div class="detail-row mt-3">
+                    <label class="fw-bold text-muted d-block mb-1">توضیحات:</label>
+                    <p class="text-secondary small">@Model.Tenant.Description</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Code -->
+        <div class="col-md-6">
+            <div class="qr-card shadow-sm p-4 rounded-4 bg-white text-center h-100">
+                <h5 class="fw-bold mb-4">
+                    <i class="bi bi-qr-code ms-1"></i>
+                    QR Code منو
+                </h5>
+
+                @if (Model.Tenant.QrCodeImage == null)
+                {
+                    <div class="py-5">
+                        <p class="text-muted mb-3">QR Code هنوز ساخته نشده است</p>
+                        <a asp-page="./GenerateQr" asp-route-tenantId="@Model.Tenant.Id" class="btn btn-primary btn-modern">
+                            ساخت QR Code
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <img src="/Admin/Tenants/QrImage?id=@Model.Tenant.Id"
+                         class="img-fluid rounded-4 border p-2 mb-3 shadow-sm"
+                         style="max-width:220px;" />
+
+                    <div class="d-flex justify-content-center gap-3 flex-wrap">
+                        <a asp-page-handler="DownloadQr" asp-route-tenentId="@Model.Tenant.Id"
+                           class="btn btn-success btn-modern px-4">
+                            <i class="bi bi-download ms-1"></i> دانلود QR
+                        </a>
+
+                        <a href="@Model.MenuUrl" target="_blank" class="btn btn-outline-primary btn-modern px-4">
+                            <i class="bi bi-eye ms-1"></i> مشاهده منو
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

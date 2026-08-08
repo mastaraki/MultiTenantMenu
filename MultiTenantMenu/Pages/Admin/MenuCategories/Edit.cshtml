@@ -1,0 +1,178 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.MenuCategories.EditModel
+
+<div class="admin-card">
+
+    <h4 class="mb-1">ویرایش دسته‌بندی منو</h4>
+
+    <form method="post" enctype="multipart/form-data">
+
+        <input asp-for="EditMenuCategoryDto.Id" type="hidden" />
+        <input asp-for="EditMenuCategoryDto.TenantId" type="hidden" />
+
+        <div class="row">
+
+            <div class="col-md-6">
+                <div class="form-group">
+
+                    <label asp-for="EditMenuCategoryDto.Title">نام دسته</label>
+
+                    <input asp-for="EditMenuCategoryDto.Title"
+                           class="form-control" />
+
+                    <span asp-validation-for="EditMenuCategoryDto.Title"></span>
+
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+
+                    <label>رستوران</label>
+
+                    <select asp-for="EditMenuCategoryDto.TenantId"
+                            class="form-select"
+                            disabled>
+
+                        @foreach (var t in Model.Tenants)
+                        {
+                            <option value="@t.Id"
+                                    selected="@(t.Id == Model.EditMenuCategoryDto.TenantId)">
+                                @t.Name
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+
+                    <label asp-for="EditMenuCategoryDto.ParentId">
+                        دسته والد
+                    </label>
+
+                    <select asp-for="EditMenuCategoryDto.ParentId"
+                            class="form-select">
+
+                        <option value="">-- بدون والد --</option>
+
+                        @foreach (var p in Model.ParentOptions)
+                        {
+                            <option value="@p.Id"
+                                    selected="@(p.Id == Model.EditMenuCategoryDto.ParentId)">
+                                @p.Title
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+
+                    <label asp-for="EditMenuCategoryDto.SortOrder">
+                        ترتیب نمایش
+                    </label>
+
+                    <input asp-for="EditMenuCategoryDto.SortOrder"
+                           class="form-control" />
+
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex align-items-center">
+
+                <div class="form-check mt-4">
+
+                    <input asp-for="EditMenuCategoryDto.IsActive"
+                           class="form-check-input" />
+
+                    <label asp-for="EditMenuCategoryDto.IsActive"
+                           class="form-check-label">
+                        فعال
+                    </label>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <hr class="my-4" />
+
+        <h6 class="mb-3">تصویر دسته</h6>
+
+        <div class="row">
+
+            @if (!string.IsNullOrEmpty(Model.EditMenuCategoryDto.CurrentImagePath))
+            {
+                <div class="col-md-3">
+
+                    <div class="mb-3">
+
+                        <label class="form-label">تصویر فعلی</label>
+
+                        <div>
+                            <img src="@Model.EditMenuCategoryDto.CurrentImagePath"
+                                 class="img-thumbnail"
+                                 style="max-height:120px" />
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+            <div class="col-md-6">
+
+                <div class="form-group">
+
+                    <label asp-for="EditMenuCategoryDto.Image">
+                        تغییر تصویر
+                    </label>
+
+                    <input type="file"
+                           asp-for="EditMenuCategoryDto.Image"
+                           class="form-control" />
+
+                    <small class="text-muted">
+                        در صورت انتخاب تصویر جدید، تصویر قبلی جایگزین می‌شود
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+
+            <button type="submit"
+                    class="btn btn-primary btn-modern">
+
+                ذخیره تغییرات
+
+            </button>
+
+            <a asp-page="./Index"
+               asp-route-tenantId="@Model.EditMenuCategoryDto.TenantId"
+               class="btn btn-light btn-modern">
+
+                بازگشت
+
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

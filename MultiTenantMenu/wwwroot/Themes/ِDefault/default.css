@@ -1,0 +1,55 @@
+﻿body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #ffffff;
+    color: #333;
+    margin: 0;
+}
+
+.menu-container {
+    max-width: 900px;
+    margin: auto;
+    padding: 30px 20px;
+}
+
+.menu-title {
+    text-align: center;
+    font-size: 32px;
+    margin-bottom: 40px;
+}
+
+.category {
+    margin-bottom: 35px;
+}
+
+.category-title {
+    font-size: 22px;
+    font-weight: bold;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+}
+
+.menu-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+}
+
+.menu-item-name {
+    font-weight: 600;
+}
+
+.menu-item-price {
+    color: #444;
+}
+
+.menu-item-description {
+    font-size: 14px;
+    color: #777;
+    margin-top: 3px;
+}
+
+.sub-category {
+    margin-left: 20px;
+    margin-top: 15px;
+}
