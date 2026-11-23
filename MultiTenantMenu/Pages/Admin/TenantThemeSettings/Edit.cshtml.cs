@@ -106,6 +106,48 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
 
             return RedirectToPage("./Index");
         }
+
+
+        public async Task<IActionResult> OnPostResetToThemeDefaultAsync(int id)
+        {
+            var tenantThemeSetting = await _db.TenantThemeSettings
+                .Include(x => x.Tenant)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (tenantThemeSetting is null)
+            {
+                return NotFound();
+            }
+
+            var defaultSetting = await _db.ThemeDefaultSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ThemeId == tenantThemeSetting.Tenant.ThemeId);
+
+            if (defaultSetting is null)
+            {
+                TempData["ErrorMessage"] = "برای تم انتخاب‌شده، تنظیمات پیش‌فرضی پیدا نشد.";
+                return RedirectToPage(new { id });
+            }
+
+            tenantThemeSetting.PrimaryColor = defaultSetting.PrimaryColor;
+            tenantThemeSetting.SecondaryColor = defaultSetting.SecondaryColor;
+            tenantThemeSetting.BackgroundColor = defaultSetting.BackgroundColor;
+            tenantThemeSetting.CardColor = defaultSetting.CardColor;
+            tenantThemeSetting.FontFamily = defaultSetting.FontFamily;
+            tenantThemeSetting.DarkMode = defaultSetting.DarkMode;
+
+            // تصویر پس‌زمینه فعلی عمداً حفظ می‌شود.
+            // اگر در ThemeDefaultSetting پراپرتی BackgroundImage دارید و می‌خواهید
+            // تصویر هم ریست شود، خط زیر را فعال و نام پراپرتی را مطابق Entity خودتان تنظیم کنید:
+            // tenantThemeSetting.BackgroundImage = defaultSetting.BackgroundImage;
+
+            await _db.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "تنظیمات تم با مقادیر پیش‌فرض تم پایه جایگزین شد.";
+
+            return RedirectToPage(new { id });
+        }
+
     }
 
 }

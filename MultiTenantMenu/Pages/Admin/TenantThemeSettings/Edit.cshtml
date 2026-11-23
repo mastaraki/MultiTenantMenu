@@ -1,259 +1,539 @@
 ﻿@page "{id:int}"
 @model MultiTenantMenu.Pages.Admin.TenantThemeSettings.EditModel
+
 @{
-    ViewData["Title"] = "ویرایش تم اختصاصی";
+    ViewData["Title"] = "ویرایش تنظیمات تم";
 }
 
-<!-- استایل تم Pickr -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@simonwep/pickr/dist/themes/nano.min.css" />
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@@simonwep/pickr/dist/themes/nano.min.css" />
 
-<div class="row">
-    <!-- ستون تنظیمات -->
-    <div class="col-lg-7">
-        <div class="card shadow-sm border-0 p-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h5 class="mb-0 fw-bold">ویرایش استایل و رنگ‌بندی</h5>
-                <a asp-page="./Index" class="btn btn-outline-secondary btn-sm">بازگشت به لیست</a>
-            </div>
+<div class="admin-card">
 
-            <form method="post" enctype="multipart/form-data" id="themeForm">
-                <input type="hidden" asp-for="Input.Id" />
-                <input type="hidden" asp-for="Input.ExistingBackgroundImage" />
-
-                <div class="row">
-                    <div class="col-md-12 mb-3">
-                        <label class="form-label fw-bold small">رستوران</label>
-                        <select asp-for="Input.TenantId" asp-items="Model.TenantList" class="form-select" disabled></select>
-                        <input type="hidden" asp-for="Input.TenantId" />
-                    </div>
-                </div>
-
-                <div class="row mt-2 g-3">
-                    <div class="col-md-3 col-6 text-center">
-                        <label class="d-block small mb-2 text-muted fw-bold">رنگ اصلی</label>
-                        <div class="color-picker-container">
-                            <div id="picker-primary"></div>
-                        </div>
-                        <input type="hidden" asp-for="Input.PrimaryColor" id="PrimaryColor" />
-                    </div>
-
-                    <div class="col-md-3 col-6 text-center">
-                        <label class="d-block small mb-2 text-muted fw-bold">رنگ ثانویه</label>
-                        <div class="color-picker-container">
-                            <div id="picker-secondary"></div>
-                        </div>
-                        <input type="hidden" asp-for="Input.SecondaryColor" id="SecondaryColor" />
-                    </div>
-
-                    <div class="col-md-3 col-6 text-center">
-                        <label class="d-block small mb-2 text-muted fw-bold">پس‌زمینه</label>
-                        <div class="color-picker-container">
-                            <div id="picker-bg"></div>
-                        </div>
-                        <input type="hidden" asp-for="Input.BackgroundColor" id="BackgroundColor" />
-                    </div>
-
-                    <div class="col-md-3 col-6 text-center">
-                        <label class="d-block small mb-2 text-muted fw-bold">رنگ کارت</label>
-                        <div class="color-picker-container">
-                            <div id="picker-card"></div>
-                        </div>
-                        <input type="hidden" asp-for="Input.CardColor" id="CardColor" />
-                    </div>
-                </div>
-
-                <hr class="my-4" />
-
-                <div class="mb-3">
-                    <label class="form-label fw-bold small">تصویر پس‌زمینه جدید (اختیاری)</label>
-                    <input asp-for="Input.BackgroundImageFile" type="file" class="form-control" id="bgUpload" accept="image/*" />
-                </div>
-
-                @if (!string.IsNullOrEmpty(Model.Input.ExistingBackgroundImage))
-                {
-                    <div class="mb-3">
-                        <label class="form-label d-block fw-bold small">تصویر فعلی</label>
-                        <div class="d-inline-block border rounded p-1">
-                            <img src="@Model.Input.ExistingBackgroundImage" class="rounded" style="max-height: 100px; max-width: 100%; object-fit: cover;" />
-                        </div>
-                    </div>
-                }
-
-                <div class="mb-3">
-                    <label class="form-label fw-bold small">نام فونت</label>
-                    <input asp-for="Input.FontFamily" id="FontFamilyInput" class="form-control" placeholder="مثلاً Vazirmatn یا B Titr" />
-                </div>
-
-                <div class="form-check form-switch mb-4">
-                    <input asp-for="Input.DarkMode" class="form-check-input" type="checkbox" id="DarkModeSwitch">
-                    <label class="form-check-label small" for="DarkModeSwitch">حالت پیش‌فرض تاریک (Dark Mode)</label>
-                </div>
-
-                <button type="submit" class="btn btn-warning w-100 py-2 fw-bold shadow-sm">
-                    ذخیره تغییرات استایل
-                </button>
-            </form>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">ویرایش تنظیمات تم</h4>
+            <p class="text-muted small mb-0">
+                رنگ‌بندی، فونت و ظاهر منوی اختصاصی رستوران را مدیریت کنید.
+            </p>
         </div>
+
+        <a asp-page="./Index"
+           asp-route-tenantId="@Model.Input.TenantId"
+           class="btn btn-outline-secondary btn-modern">
+            <i class="bi bi-arrow-right"></i>
+            بازگشت به لیست
+        </a>
     </div>
 
-    <!-- ستون پیش‌نمایش زنده -->
-    <div class="col-lg-5">
-        <div class="sticky-top" style="top: 20px;">
-            <div class="preview-mobile-frame shadow-lg">
-                <div class="preview-screen" id="live-preview">
-                    <div class="preview-nav" id="preview-header">
-                        <div class="preview-dot"></div>
-                        <small class="fw-bold">منوی رستوران</small>
+    @if (TempData["SuccessMessage"] is not null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-1"></i>
+            @TempData["SuccessMessage"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is not null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            @TempData["ErrorMessage"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <form method="post"
+          enctype="multipart/form-data"
+          id="themeForm">
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <input type="hidden" asp-for="Input.Id" />
+        <input type="hidden" asp-for="Input.TenantId" />
+        <input type="hidden" asp-for="Input.ExistingBackgroundImage" />
+
+        <div class="row g-4">
+
+            <!-- تنظیمات فرم -->
+            <div class="col-lg-7">
+
+                <div class="card bg-light border-0 mb-4">
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0 fw-bold">
+                                <i class="bi bi-shop me-1"></i>
+                                اطلاعات رستوران
+                            </h6>
+
+                            <span class="badge bg-light text-dark border">
+                                شناسه: @Model.Input.TenantId
+                            </span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label fw-bold">رستوران</label>
+
+                            <select asp-for="Input.TenantId"
+                                    asp-items="Model.TenantList"
+                                    class="form-select"
+                                    disabled>
+                            </select>
+
+                            <small class="text-muted">
+                                رستوران این تنظیمات از این صفحه قابل تغییر نیست.
+                            </small>
+                        </div>
                     </div>
-                    <div class="p-3">
-                        <div class="preview-banner mb-3 d-flex align-items-center justify-content-center text-muted small">بنر تبلیغاتی</div>
-                        <div class="preview-item mb-2" id="preview-card-1">
-                            <div class="preview-img"></div>
-                            <div class="preview-text w-100">
-                                <div class="line w-75"></div>
-                                <div class="line w-50"></div>
+                </div>
+
+                <div class="card bg-light border-0 mb-4">
+                    <div class="card-body">
+
+                        <h6 class="fw-bold mb-4">
+                            <i class="bi bi-palette me-1"></i>
+                            رنگ‌بندی منو
+                        </h6>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رنگ اصلی</label>
+
+                                <div class="picker-field">
+                                    <div id="picker-primary"></div>
+
+                                    <div>
+                                        <div class="small text-muted mb-1">
+                                            رنگ هدر و دکمه‌ها
+                                        </div>
+
+                                        <code id="primary-color-value">#14B8A6</code>
+                                    </div>
+                                </div>
+
+                                <input type="hidden"
+                                       asp-for="Input.PrimaryColor"
+                                       id="PrimaryColor" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رنگ ثانویه</label>
+
+                                <div class="picker-field">
+                                    <div id="picker-secondary"></div>
+
+                                    <div>
+                                        <div class="small text-muted mb-1">
+                                            رنگ متن و جزئیات
+                                        </div>
+
+                                        <code id="secondary-color-value">#0F172A</code>
+                                    </div>
+                                </div>
+
+                                <input type="hidden"
+                                       asp-for="Input.SecondaryColor"
+                                       id="SecondaryColor" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رنگ پس‌زمینه</label>
+
+                                <div class="picker-field">
+                                    <div id="picker-bg"></div>
+
+                                    <div>
+                                        <div class="small text-muted mb-1">
+                                            زمینه اصلی صفحه منو
+                                        </div>
+
+                                        <code id="background-color-value">#F8FAFC</code>
+                                    </div>
+                                </div>
+
+                                <input type="hidden"
+                                       asp-for="Input.BackgroundColor"
+                                       id="BackgroundColor" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رنگ کارت</label>
+
+                                <div class="picker-field">
+                                    <div id="picker-card"></div>
+
+                                    <div>
+                                        <div class="small text-muted mb-1">
+                                            زمینه کارت آیتم‌های منو
+                                        </div>
+
+                                        <code id="card-color-value">#FFFFFF</code>
+                                    </div>
+                                </div>
+
+                                <input type="hidden"
+                                       asp-for="Input.CardColor"
+                                       id="CardColor" />
                             </div>
                         </div>
-                        <div class="preview-btn shadow-sm" id="preview-btn">ثبت سفارش آنلاین</div>
+                    </div>
+                </div>
+
+                <div class="card bg-light border-0 mb-4">
+                    <div class="card-body">
+
+                        <h6 class="fw-bold mb-4">
+                            <i class="bi bi-sliders me-1"></i>
+                            تنظیمات تکمیلی
+                        </h6>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label asp-for="Input.FontFamily"
+                                           class="form-label fw-bold">
+                                        نام فونت
+                                    </label>
+
+                                    <input asp-for="Input.FontFamily"
+                                           id="FontFamilyInput"
+                                           class="form-control"
+                                           placeholder="برای مثال: Vazirmatn یا B Titr" />
+
+                                    <small class="text-muted">
+                                        فونت باید قبلاً در پروژه یا مرورگر کاربر در دسترس باشد.
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label asp-for="Input.BackgroundImageFile"
+                                           class="form-label fw-bold">
+                                        تصویر پس‌زمینه جدید
+                                    </label>
+
+                                    <input asp-for="Input.BackgroundImageFile"
+                                           type="file"
+                                           class="form-control"
+                                           id="bgUpload"
+                                           accept="image/*" />
+
+                                    <small class="text-muted">
+                                        انتخاب فایل جدید، تصویر قبلی را جایگزین می‌کند.
+                                    </small>
+
+                                    <span asp-validation-for="Input.BackgroundImageFile"
+                                          class="text-danger">
+                                    </span>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(Model.Input.ExistingBackgroundImage))
+                            {
+                                <div class="col-md-12">
+                                    <label class="form-label fw-bold">
+                                        تصویر پس‌زمینه فعلی
+                                    </label>
+
+                                    <div class="current-background-wrapper">
+                                        <img src="@Model.Input.ExistingBackgroundImage"
+                                             class="current-background-image"
+                                             alt="تصویر پس‌زمینه فعلی" />
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="col-md-12">
+                                <div class="form-check form-switch mt-2">
+                                    <input asp-for="Input.DarkMode"
+                                           class="form-check-input"
+                                           type="checkbox"
+                                           id="DarkModeSwitch" />
+
+                                    <label class="form-check-label fw-bold ms-2"
+                                           for="DarkModeSwitch">
+                                        استفاده از حالت تاریک به‌صورت پیش‌فرض
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 border-top pt-4">
+
+                    <button type="submit"
+                            class="btn btn-primary btn-modern px-4">
+                        <i class="bi bi-save"></i>
+                        ذخیره تغییرات
+                    </button>
+
+                    <button type="submit"
+                            asp-page-handler="ResetToThemeDefault"
+                            asp-route-id="@Model.Input.Id"
+                            formnovalidate
+                            class="btn btn-outline-warning btn-modern px-4"
+                            onclick="return confirm('آیا از بازگردانی رنگ‌ها، فونت و حالت نمایش به تنظیمات پیش‌فرض تم پایه مطمئن هستید؟');">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        بازگردانی به پیش‌فرض تم
+                    </button>
+
+                    <a asp-page="./Index"
+                       asp-route-tenantId="@Model.Input.TenantId"
+                       class="btn btn-light btn-modern px-4">
+                        انصراف
+                    </a>
+                </div>
+
+                <div class="small text-muted mt-3">
+                    <i class="bi bi-info-circle me-1"></i>
+                    بازگردانی، تصویر پس‌زمینه فعلی را حفظ می‌کند و فقط رنگ‌ها، فونت و حالت تاریک را تغییر می‌دهد.
+                </div>
+            </div>
+
+            <!-- پیش‌نمایش -->
+            <div class="col-lg-5">
+                <div class="sticky-top" style="top: 20px;">
+
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white">
+                            <h6 class="mb-0 fw-bold">
+                                <i class="bi bi-phone me-1"></i>
+                                پیش‌نمایش زنده منو
+                            </h6>
+                        </div>
+
+                        <div class="card-body py-4">
+                            <div class="preview-mobile-frame shadow-sm">
+                                <div class="preview-screen" id="live-preview">
+
+                                    <div class="preview-nav" id="preview-header">
+                                        <div class="preview-dot"></div>
+                                        <small class="fw-bold">منوی رستوران</small>
+                                    </div>
+
+                                    <div class="p-3">
+                                        <div class="preview-banner mb-3">
+                                            <i class="bi bi-image me-1"></i>
+                                            بنر تبلیغاتی
+                                        </div>
+
+                                        <div class="preview-item mb-2" id="preview-card-1">
+                                            <div class="preview-img">
+                                                <i class="bi bi-cup-hot"></i>
+                                            </div>
+
+                                            <div class="preview-text w-100">
+                                                <div class="line w-75"></div>
+                                                <div class="line w-50"></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="preview-btn shadow-sm" id="preview-btn">
+                                            ثبت سفارش آنلاین
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="text-center mt-3 mb-0 text-muted small">
+                                تغییر رنگ‌ها و فونت به‌صورت زنده نمایش داده می‌شود.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
-            <p class="text-center mt-3 text-muted small">پیش‌نمایش زنده و تعاملی (نسخه موبایل)</p>
         </div>
-    </div>
+    </form>
 </div>
 
 <style>
-    /* تنظیمات بصری دکمه انتخاب رنگ */
-    .color-picker-container {
+    .picker-field {
         display: flex;
-        justify-content: center;
         align-items: center;
+        gap: 14px;
+        min-height: 56px;
+        padding: 10px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        background: #fff;
     }
 
     .pcr-button {
-        width: 48px !important;
-        height: 48px !important;
-        border-radius: 12px !important;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.15) !important;
+        width: 42px !important;
+        height: 42px !important;
         border: 2px solid #e2e8f0 !important;
-        transition: transform 0.2s;
+        border-radius: 8px !important;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, .15) !important;
     }
 
-        .pcr-button:hover {
-            transform: scale(1.05);
-        }
+    .current-background-wrapper {
+        overflow: hidden;
+        max-width: 280px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        background: #fff;
+        padding: 4px;
+    }
 
-    /* قالب پیش‌نمایش گوشی موبایل */
+    .current-background-image {
+        display: block;
+        width: 100%;
+        max-height: 160px;
+        object-fit: cover;
+        border-radius: 5px;
+    }
+
     .preview-mobile-frame {
         width: 280px;
         height: 520px;
-        border: 12px solid #212529;
-        border-radius: 36px;
         margin: 0 auto;
         overflow: hidden;
+        border: 12px solid #212529;
+        border-radius: 36px;
         background: #fff;
     }
 
     .preview-screen {
         height: 100%;
-        transition: all 0.3s ease;
         overflow-y: auto;
+        transition: background-color .25s ease, font-family .25s ease;
     }
 
     .preview-nav {
-        height: 50px;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #ffffff;
-        transition: background-color 0.3s;
+        height: 50px;
+        color: #fff;
+        transition: background-color .25s ease;
     }
 
     .preview-dot {
         width: 8px;
         height: 8px;
-        border-radius: 50%;
-        background-color: rgba(255,255,255,0.7);
         margin-inline-end: 8px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, .70);
     }
 
     .preview-banner {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         height: 100px;
-        background: rgba(0,0,0,0.04);
+        border: 1px dashed rgba(0, 0, 0, .14);
         border-radius: 12px;
-        border: 1px dashed rgba(0,0,0,0.1);
+        background: rgba(255, 255, 255, .45);
+        color: #6c757d;
+        font-size: .8rem;
     }
 
     .preview-item {
         display: flex;
         gap: 12px;
         padding: 12px;
-        border-radius: 14px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        transition: background-color 0.3s;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+        transition: background-color .25s ease;
     }
 
     .preview-img {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 50px;
         height: 50px;
-        background: rgba(0,0,0,0.08);
-        border-radius: 10px;
         flex-shrink: 0;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, .08);
+        color: #6c757d;
     }
 
     .preview-text .line {
         height: 10px;
         margin-bottom: 8px;
-        border-radius: 5px;
-        transition: background-color 0.3s;
+        border-radius: 6px;
+        transition: background-color .25s ease;
     }
 
     .preview-btn {
-        padding: 12px;
-        text-align: center;
-        border-radius: 12px;
-        color: #ffffff;
         margin-top: 25px;
-        font-weight: bold;
-        font-size: 0.9rem;
-        cursor: pointer;
-        transition: background-color 0.3s;
+        padding: 12px;
+        border-radius: 10px;
+        color: #fff;
+        font-size: .9rem;
+        font-weight: 700;
+        text-align: center;
+        transition: background-color .25s ease;
     }
 </style>
 
 @section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
     <script src="https://cdn.jsdelivr.net/npm/@@simonwep/pickr/dist/pickr.min.js"></script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const primaryInput = document.getElementById('PrimaryColor');
+            const secondaryInput = document.getElementById('SecondaryColor');
+            const backgroundInput = document.getElementById('BackgroundColor');
+            const cardInput = document.getElementById('CardColor');
+            const fontInput = document.getElementById('FontFamilyInput');
+
+            function updateColorText() {
+                document.getElementById('primary-color-value').textContent =
+                    primaryInput.value || '#14B8A6';
+
+                document.getElementById('secondary-color-value').textContent =
+                    secondaryInput.value || '#0F172A';
+
+                document.getElementById('background-color-value').textContent =
+                    backgroundInput.value || '#F8FAFC';
+
+                document.getElementById('card-color-value').textContent =
+                    cardInput.value || '#FFFFFF';
+            }
 
             function updatePreview() {
-                const primary = document.getElementById('PrimaryColor').value || '#14B8A6';
-                const secondary = document.getElementById('SecondaryColor').value || '#0F172A';
-                const bg = document.getElementById('BackgroundColor').value || '#F8FAFC';
-                const card = document.getElementById('CardColor').value || '#FFFFFF';
-                const font = document.getElementById('FontFamilyInput').value || 'inherit';
+                const primary = primaryInput.value || '#14B8A6';
+                const secondary = secondaryInput.value || '#0F172A';
+                const background = backgroundInput.value || '#F8FAFC';
+                const card = cardInput.value || '#FFFFFF';
+                const font = fontInput.value || 'inherit';
 
                 document.getElementById('preview-header').style.backgroundColor = primary;
                 document.getElementById('preview-btn').style.backgroundColor = primary;
-                document.getElementById('live-preview').style.backgroundColor = bg;
+                document.getElementById('live-preview').style.backgroundColor = background;
                 document.getElementById('preview-card-1').style.backgroundColor = card;
-
-                const lines = document.querySelectorAll('.preview-text .line');
-                lines.forEach(line => line.style.backgroundColor = secondary);
-
                 document.getElementById('live-preview').style.fontFamily = font;
+
+                document.querySelectorAll('.preview-text .line')
+                    .forEach(line => line.style.backgroundColor = secondary);
+
+                updateColorText();
             }
 
-            function setupColorPicker(elementSelector, targetInputId, fallbackColor) {
-                const targetInput = document.getElementById(targetInputId);
-                const initialColor = (targetInput && targetInput.value && targetInput.value.trim() !== '')
-                    ? targetInput.value.trim()
-                    : fallbackColor;
+            function setupColorPicker(elementSelector, targetInput, fallbackColor) {
+                const initialColor = targetInput.value?.trim() || fallbackColor;
 
-                if (targetInput) {
-                    targetInput.value = initialColor;
-                }
+                targetInput.value = initialColor;
 
                 const pickr = Pickr.create({
                     el: elementSelector,
@@ -274,41 +554,36 @@
                     }
                 });
 
-                // اطمینان از تنظیم دقیق رنگ اولیه در پالت
                 pickr.on('init', instance => {
                     instance.setColor(initialColor);
                 });
 
-                // تغییر زنده هنگام کشیدن اسلایدر رنگ
-                pickr.on('change', (color) => {
-                    if (color) {
-                        const hex = color.toHEXA().toString();
-                        targetInput.value = hex;
-                        updatePreview();
+                pickr.on('change', color => {
+                    if (!color) {
+                        return;
                     }
+
+                    targetInput.value = color.toHEXA().toString();
+                    updatePreview();
                 });
 
-                // تایید با دکمه ذخیره پالت
-                pickr.on('save', (color) => {
+                pickr.on('save', color => {
                     if (color) {
-                        const hex = color.toHEXA().toString();
-                        targetInput.value = hex;
+                        targetInput.value = color.toHEXA().toString();
                         updatePreview();
                     }
+
                     pickr.hide();
                 });
             }
 
-            // راه‌اندازی چهار پیکر با مقادیر مدل
-            setupColorPicker('#picker-primary', 'PrimaryColor', '#14B8A6');
-            setupColorPicker('#picker-secondary', 'SecondaryColor', '#0F172A');
-            setupColorPicker('#picker-bg', 'BackgroundColor', '#F8FAFC');
-            setupColorPicker('#picker-card', 'CardColor', '#FFFFFF');
+            setupColorPicker('#picker-primary', primaryInput, '#14B8A6');
+            setupColorPicker('#picker-secondary', secondaryInput, '#0F172A');
+            setupColorPicker('#picker-bg', backgroundInput, '#F8FAFC');
+            setupColorPicker('#picker-card', cardInput, '#FFFFFF');
 
-            // رویداد تغییر فونت
-            document.getElementById('FontFamilyInput').addEventListener('input', updatePreview);
+            fontInput.addEventListener('input', updatePreview);
 
-            // اجرای اولیه جهت مقداردهی پیش‌نمایش
             updatePreview();
         });
     </script>
