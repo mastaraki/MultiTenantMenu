@@ -75,6 +75,12 @@
                                 <a asp-page="/Admin/MenuItems/Index" asp-route-tenantId="@item.Id" class="btn btn-sm btn-outline-secondary">
                                     آیتم‌ها
                                 </a>
+                                <a asp-page="/Admin/TenantThemeSettings/Index"
+                                   asp-route-tenantId="@item.Id"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    تنظیمات تم
+                                </a>
+                                TenantThemeSettings
 
                                 @if (!item.HasQrCode)
                                 {

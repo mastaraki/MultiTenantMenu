@@ -12,8 +12,8 @@ using MultiTenantMenu.Data;
 namespace MultiTenantMenu.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260430121008_adsda")]
-    partial class adsda
+    [Migration("20261123064221_ssdqdw")]
+    partial class ssdqdw
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -143,6 +143,9 @@ namespace MultiTenantMenu.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsAvalable")
+                        .HasColumnType("bit");
+
                     b.Property<int>("MenuCategoryId")
                         .HasColumnType("int");
 
@@ -155,6 +158,9 @@ namespace MultiTenantMenu.Migrations
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
+
+                    b.Property<string>("Tag")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -189,14 +195,14 @@ namespace MultiTenantMenu.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ImagePath")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Instagram")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
-
-                    b.Property<string>("LogoPath")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -218,22 +224,66 @@ namespace MultiTenantMenu.Migrations
                     b.Property<string>("Telegram")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Theme")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ThemeColor")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("ThemeId")
+                        .HasColumnType("int");
 
                     b.Property<string>("WebSite")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("WorkingHoursJson")
+                    b.Property<string>("WhatsApp")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WorkingTimesJson")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ThemeId");
+
                     b.ToTable("Tenants");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantThemeSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BackgroundColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BackgroundImage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CardColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CustomCss")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("DarkMode")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FontFamily")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrimaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecondaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique();
+
+                    b.ToTable("TenantThemeSettings");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUser", b =>
@@ -265,6 +315,112 @@ namespace MultiTenantMenu.Migrations
                     b.ToTable("TenantUsers");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Theme", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDark")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Themes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            IsActive = true,
+                            IsDark = false,
+                            Name = "classic"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            IsActive = true,
+                            IsDark = false,
+                            Name = "Modern"
+                        });
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.ThemeDefaultSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BackgroundColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BackgroundImage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CardColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CustomCss")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("DarkMode")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FontFamily")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrimaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecondaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ThemeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThemeId")
+                        .IsUnique();
+
+                    b.ToTable("ThemeDefaultSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BackgroundColor = "#F7F1E8",
+                            CardColor = "#FFFDF9",
+                            DarkMode = false,
+                            FontFamily = "Vazirmatn, sans-serif",
+                            PrimaryColor = "#8B4513",
+                            SecondaryColor = "#5C3B1E",
+                            ThemeId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            BackgroundColor = "#F8FAFC",
+                            CardColor = "#FFFFFF",
+                            DarkMode = false,
+                            FontFamily = "B Titr",
+                            PrimaryColor = "#14B8A6",
+                            SecondaryColor = "#0F172A",
+                            ThemeId = 2
+                        });
+                });
+
             modelBuilder.Entity("MenuViewLog", b =>
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
@@ -281,7 +437,7 @@ namespace MultiTenantMenu.Migrations
                     b.HasOne("MultiTenantMenu.Data.Entities.MenuCategory", "Parent")
                         .WithMany("Children")
                         .HasForeignKey("ParentId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
                         .WithMany("Categories")
@@ -313,6 +469,28 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Tenant", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Theme", "Theme")
+                        .WithMany("Tenants")
+                        .HasForeignKey("ThemeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Theme");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantThemeSetting", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
+                        .WithOne("ThemeSetting")
+                        .HasForeignKey("MultiTenantMenu.Data.Entities.TenantThemeSetting", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUser", b =>
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
@@ -322,6 +500,17 @@ namespace MultiTenantMenu.Migrations
                         .IsRequired();
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.ThemeDefaultSetting", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Theme", "Theme")
+                        .WithOne("DefaultSetting")
+                        .HasForeignKey("MultiTenantMenu.Data.Entities.ThemeDefaultSetting", "ThemeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Theme");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuCategory", b =>
@@ -340,6 +529,16 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("MenuViewLogs");
 
                     b.Navigation("TenantUsers");
+
+                    b.Navigation("ThemeSetting");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Theme", b =>
+                {
+                    b.Navigation("DefaultSetting")
+                        .IsRequired();
+
+                    b.Navigation("Tenants");
                 });
 #pragma warning restore 612, 618
         }

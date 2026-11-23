@@ -33,18 +33,11 @@ namespace MultiTenantMenu.Pages.Admin.Themes
                 return Page();
             }
 
-            // بررسی اینکه آیا نام فایل CSS از قبل تکراری نباشد
-            var exists = await _db.Themes.AnyAsync(t => t.CssFile.ToLower() == Input.CssFile.ToLower());
-            if (exists)
-            {
-                ModelState.AddModelError("Input.CssFile", "یک تم با این نام فایل CSS قبلاً ثبت شده است.");
-                return Page();
-            }
+          
 
             var theme = new Theme
             {
                 Name = Input.Name,
-                CssFile = Input.CssFile.ToLower(),
                 IsDark = Input.IsDark,
                 IsActive = Input.IsActive
             };

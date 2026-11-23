@@ -1,85 +1,139 @@
 ﻿@page
 @model MultiTenantMenu.Pages.Admin.TenantThemeSettings.IndexModel
 @{
-    ViewData["Title"] = "مدیریت ظاهر رستوران‌ها";
+    ViewData["Title"] = "تنظیمات تم رستوران‌ها";
 }
 
-<div class="admin-card">
+<div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4>تنظیمات ظاهری رستوران‌ها</h4>
-        <a asp-page="./Create" class="btn btn-primary btn-modern">
-            <i class="bi bi-palette"></i> تنظیم تم جدید
-        </a>
+        <div>
+            <h4 class="mb-1">مدیریت تنظیمات تم رستوران‌ها</h4>
+            <p class="text-muted small mb-0">نمایش و مدیریت استایل‌های اختصاصی هر تننت بر اساس تم انتخابی</p>
+        </div>
+        @if (Request.Query.ContainsKey("tenantId"))
+        {
+            <a asp-page="./Index" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-x-circle me-1"></i> مشاهده همه رستوران‌ها
+            </a>
+        }
     </div>
 
-    <div class="table-responsive">
-        <table class="table table-modern">
-            <thead>
-                <tr>
-                    <th>رستوران</th>
-                    <th>تم پایه</th>
-                    <th>پالت رنگی</th>
-                    <th>بک‌گراند</th>
-                    <th>حالت تاریک</th>
-                    <th>عملیات</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Settings)
-                {
-                    <tr>
-                        <td><strong>@item.TenantName</strong></td>
-                        <td><span class="badge bg-secondary">@item.ThemeName</span></td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <span class="color-dot" style="background:@item.PrimaryColor" title="اصلی"></span>
-                                <span class="color-dot" style="background:@item.SecondaryColor" title="ثانویه"></span>
-                                <span class="color-dot" style="background:@item.BackgroundColor" title="پس‌زمینه"></span>
-                            </div>
-                        </td>
-                        <td>
-                            @if (!string.IsNullOrEmpty(item.BackgroundImage))
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 60px;">#</th>
+                            <th>نام رستوران</th>
+                            <th>تم پایه</th>
+                            <th>پالت رنگی</th>
+                            <th>فونت</th>
+                            <th class="text-center">تصویر زمینه</th>
+                            <th class="text-center">حالت پیش‌فرض</th>
+                            <th class="text-center" style="width: 140px;">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Settings != null && Model.Settings.Any())
+                        {
+                            var rowNumber = 1;
+                            foreach (var item in Model.Settings)
                             {
-                                <i class="bi bi-image text-success"></i>
+                                <tr>
+                                    <td class="text-center text-muted">@rowNumber</td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@item.TenantName</div>
+                                        <small class="text-muted">شناسه تننت: @item.TenantId</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border">
+                                            @item.ThemeName
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <!-- رنگ اصلی -->
+                                            <div class="color-swatch"
+                                                 style="background-color: @(string.IsNullOrWhiteSpace(item.PrimaryColor) ? "#ccc" : item.PrimaryColor);"
+                                                 title="رنگ اصلی: @item.PrimaryColor">
+                                            </div>
+                                            <!-- رنگ ثانویه -->
+                                            <div class="color-swatch"
+                                                 style="background-color: @(string.IsNullOrWhiteSpace(item.SecondaryColor) ? "#ccc" : item.SecondaryColor);"
+                                                 title="رنگ ثانویه: @item.SecondaryColor">
+                                            </div>
+                                            <!-- رنگ پس‌زمینه -->
+                                            <div class="color-swatch border"
+                                                 style="background-color: @(string.IsNullOrWhiteSpace(item.BackgroundColor) ? "#fff" : item.BackgroundColor);"
+                                                 title="پس‌زمینه: @item.BackgroundColor">
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(item.FontFamily))
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">@item.FontFamily</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">پیش‌فرض سیستم</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (!string.IsNullOrEmpty(item.BackgroundImage))
+                                        {
+                                            <img src="@item.BackgroundImage" alt="Background" class="rounded border" style="width: 40px; height: 40px; object-fit: cover;" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (item.DarkMode)
+                                        {
+                                            <span class="badge bg-dark">دارک مود</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-secondary border">لایت مود</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <!-- ارجاع به صفحه ویرایش با شناسه خود رکورد تنظیمات (item.Id) -->
+                                        <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm">
+                                            <i class="bi bi-pencil-square me-1"></i> ویرایش استایل
+                                        </a>
+                                    </td>
+                                </tr>
+                                rowNumber++;
                             }
-                            else
-                            {
-                                <i class="bi bi-x-circle text-muted"></i>
-                            }
-                        </td>
-                        <td>@(item.DarkMode ? "فعال" : "غیرفعال")</td>
-                        <td>
-                            <div class="btn-group">
-                                <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                                <a asp-page="./Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
-                            </div>
-                        </td>
-
-                        <td>
-                            <div class="d-flex gap-2 flex-wrap justify-content-center">
-                                <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
-                                    جزئیات
-                                </a>
-                                <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="ویرایش">
-                                    ویرایش
-                                </a>
-                                                             
-                               
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-palette display-6 d-block mb-2"></i>
+                                        هیچ تنظیمات تمی یافت نشد.
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
 
 <style>
-    .color-dot {
-        width: 15px;
-        height: 15px;
+    .color-swatch {
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
-        border: 1px solid #ddd;
         display: inline-block;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
 </style>

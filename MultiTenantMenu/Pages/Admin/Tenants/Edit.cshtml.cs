@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.Tanents;
-using MultiTenantMenu.Helpers;
 
 namespace MultiTenantMenu.Pages.Admin.Tenants;
 
@@ -21,78 +20,152 @@ public class EditModel : PageModel
 
     [BindProperty]
     public TenantEditDto TenantDto { get; set; } = new();
-    public SelectList ThemeList { get; set; }
+
+    public SelectList ThemeList { get; set; } = default!;
 
     public async Task<IActionResult> OnGetAsync(int id)
     {
-        var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        if (tenant == null) 
+        var tenant = await _db.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (tenant == null)
         {
-            TempData["Error"] = "اطلاعات یافت نشد";
-            return Page();
+            TempData["Error"] = "تننت مورد نظر یافت نشد.";
+            return RedirectToPage("./Index");
         }
 
         TenantDto = MapToDto(tenant);
-        ThemeList = new SelectList(await _db.Themes.Where(t => t.IsActive).ToListAsync(), "Id", "Name");
+        await LoadThemesAsync();
 
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        //ThemeList = ThemeConstants.All; // مقداردهی مجدد لیست تم‌ها برای نمایش در صورت بروز خطا
-
         if (!ModelState.IsValid)
         {
+            TempData["Error"] = "لطفاً خطاهای فرم را بررسی کنید.";
+            await LoadThemesAsync();
             return Page();
         }
 
-        var tenant = await _db.Tenants.FirstOrDefaultAsync(x => x.Id == TenantDto.Id);
+        // ۱. دریافت تننت به همراه تنظیمات تم فعلی آن
+        var tenant = await _db.Tenants
+            .Include(t => t.ThemeSetting)
+            .FirstOrDefaultAsync(x => x.Id == TenantDto.Id);
 
         if (tenant == null)
         {
-            TempData["Error"] = "اطلاعات یافت نشد";
-            return Page();
+            TempData["Error"] = "تننت یافت نشد.";
+            return RedirectToPage("./Index");
         }
 
-        // منطق آپلود عکس جدید با ساختار مشابه Create
-        if (TenantDto.Image != null && TenantDto.Image.Length > 0)
+        // ۲. بررسی تغییر تم
+        if (tenant.ThemeId != TenantDto.ThemeId)
         {
-            // 1. تعیین مسیر پوشه اختصاصی: wwwroot/uploads/tenants/{tenantId}
-            string folder = Path.Combine(
-                _env.WebRootPath,
-                "uploads",
-                "tenants",
-                tenant.Id.ToString()
-            );
+            var newTheme = await _db.Themes
+                .AsNoTracking()
+                .Include(t => t.DefaultSetting)
+                .FirstOrDefaultAsync(t => t.Id == TenantDto.ThemeId && t.IsActive);
 
-            if (!Directory.Exists(folder))
-                Directory.CreateDirectory(folder);
-
-            // 2. حذف عکس قدیمی (اگر وجود دارد)
-            if (!string.IsNullOrEmpty(tenant.ImagePath))
+            if (newTheme == null)
             {
-                var oldPath = Path.Combine(_env.WebRootPath, tenant.ImagePath.TrimStart('/'));
-                if (System.IO.File.Exists(oldPath))
-                    System.IO.File.Delete(oldPath);
+                ModelState.AddModelError("TenantDto.ThemeId", "تم انتخاب‌شده معتبر یا فعال نیست.");
+                await LoadThemesAsync();
+                return Page();
             }
 
-            // 3. ذخیره فایل جدید
-            string fileName = Guid.NewGuid() + Path.GetExtension(TenantDto.Image.FileName);
-            string filePath = Path.Combine(folder, fileName);
+            // بازنویسی تنظیمات با تم جدید
+            var defaults = newTheme.DefaultSetting;
+            if (tenant.ThemeSetting == null)
+            {
+                tenant.ThemeSetting = new Data.Entities.TenantThemeSetting
+                {
+                    TenantId = tenant.Id
+                };
+            }
 
-            using var stream = new FileStream(filePath, FileMode.Create);
-            await TenantDto.Image.CopyToAsync(stream);
+            tenant.ThemeSetting.PrimaryColor = defaults?.PrimaryColor;
+            tenant.ThemeSetting.SecondaryColor = defaults?.SecondaryColor;
+            tenant.ThemeSetting.BackgroundColor = defaults?.BackgroundColor;
+            tenant.ThemeSetting.CardColor = defaults?.CardColor;
+            tenant.ThemeSetting.FontFamily = defaults?.FontFamily;
+            tenant.ThemeSetting.BackgroundImage = defaults?.BackgroundImage;
+            tenant.ThemeSetting.DarkMode = defaults?.DarkMode ?? newTheme.IsDark;
+            tenant.ThemeSetting.CustomCss = defaults?.CustomCss;
 
-            // 4. به‌روزرسانی مسیر در دیتابیس
-            tenant.ImagePath = $"/uploads/tenants/{tenant.Id}/{fileName}";
+            tenant.ThemeId = newTheme.Id;
         }
 
+        // ۳. به‌روزرسانی سایر مشخصات متنی
         UpdateEntity(tenant);
-        await _db.SaveChangesAsync();
 
-        TempData["Success"] = "تغییرات با موفقیت ذخیره شد.";
-        return RedirectToPage("./Index");
+        // ۴. مدیریت تصویر و تراکنش
+        string? newUploadedFilePath = null;
+        string? oldFilePathToDelete = null;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        try
+        {
+            if (TenantDto.Image != null && TenantDto.Image.Length > 0)
+            {
+                string folder = Path.Combine(_env.WebRootPath, "uploads", "tenants", tenant.Id.ToString());
+                if (!Directory.Exists(folder))
+                    Directory.CreateDirectory(folder);
+
+                string fileName = $"{Guid.NewGuid():N}{Path.GetExtension(TenantDto.Image.FileName)}";
+                newUploadedFilePath = Path.Combine(folder, fileName);
+
+                await using (var stream = new FileStream(newUploadedFilePath, FileMode.Create))
+                {
+                    await TenantDto.Image.CopyToAsync(stream);
+                }
+
+                // ثبت مسیر فایل قبلی جهت حذف پس از اطمینان از موفقیت تراکنش
+                if (!string.IsNullOrEmpty(tenant.ImagePath))
+                {
+                    oldFilePathToDelete = Path.Combine(_env.WebRootPath, tenant.ImagePath.TrimStart('/'));
+                }
+
+                tenant.ImagePath = $"/uploads/tenants/{tenant.Id}/{fileName}";
+            }
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            // حذف عکس قدیمی فقط در صورتی که دیتابیس با موفقیت ثبت شد
+            if (oldFilePathToDelete != null && System.IO.File.Exists(oldFilePathToDelete))
+            {
+                System.IO.File.Delete(oldFilePathToDelete);
+            }
+
+            TempData["Success"] = "تغییرات با موفقیت ذخیره شد.";
+            return RedirectToPage("./Index");
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+
+            // در صورت ارور دیتابیس، فایل جدید آپلود شده پاک شود
+            if (newUploadedFilePath != null && System.IO.File.Exists(newUploadedFilePath))
+            {
+                System.IO.File.Delete(newUploadedFilePath);
+            }
+
+            throw;
+        }
+    }
+
+    private async Task LoadThemesAsync()
+    {
+        ThemeList = new SelectList(
+            await _db.Themes.Where(t => t.IsActive).AsNoTracking().ToListAsync(),
+            "Id",
+            "Name",
+            TenantDto.ThemeId
+        );
     }
 
     private static TenantEditDto MapToDto(Data.Entities.Tenant tenant)
@@ -111,11 +184,10 @@ public class EditModel : PageModel
             Phone = tenant.Phone,
             Address = tenant.Address,
             Description = tenant.Description,
-            //Theme = tenant.Theme,
             ThemeId = tenant.ThemeId,
             IsActive = tenant.IsActive,
             WorkingTimesJson = tenant.WorkingTimesJson,
-            CurrentImage = tenant.ImagePath // انتقال مسیر عکس به DTO برای نمایش
+            CurrentImage = tenant.ImagePath
         };
     }
 
@@ -133,9 +205,7 @@ public class EditModel : PageModel
         tenant.WhatsApp = TenantDto.WhatsApp;
         tenant.WorkingTimesJson = TenantDto.WorkingTimesJson;
         tenant.Description = TenantDto.Description;
-       // tenant.Theme = TenantDto.Theme;
-       tenant.ThemeId = TenantDto.ThemeId;
         tenant.IsActive = TenantDto.IsActive;
-        // توجه: فیلد LogoPath در متد OnPost مستقیماً آپدیت شد
+        // ThemeId در خود متد OnPost مدیریت شد تا تغییرات تم بررسی شود
     }
 }

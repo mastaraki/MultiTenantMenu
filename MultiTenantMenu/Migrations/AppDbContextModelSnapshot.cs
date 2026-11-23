@@ -320,10 +320,6 @@ namespace MultiTenantMenu.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("CssFile")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -337,6 +333,89 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Themes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            IsActive = true,
+                            IsDark = false,
+                            Name = "classic"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            IsActive = true,
+                            IsDark = false,
+                            Name = "Modern"
+                        });
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.ThemeDefaultSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BackgroundColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BackgroundImage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CardColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CustomCss")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("DarkMode")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FontFamily")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrimaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecondaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ThemeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThemeId")
+                        .IsUnique();
+
+                    b.ToTable("ThemeDefaultSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BackgroundColor = "#F7F1E8",
+                            CardColor = "#FFFDF9",
+                            DarkMode = false,
+                            FontFamily = "Vazirmatn, sans-serif",
+                            PrimaryColor = "#8B4513",
+                            SecondaryColor = "#5C3B1E",
+                            ThemeId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            BackgroundColor = "#F8FAFC",
+                            CardColor = "#FFFFFF",
+                            DarkMode = false,
+                            FontFamily = "B Titr",
+                            PrimaryColor = "#14B8A6",
+                            SecondaryColor = "#0F172A",
+                            ThemeId = 2
+                        });
                 });
 
             modelBuilder.Entity("MenuViewLog", b =>
@@ -403,7 +482,7 @@ namespace MultiTenantMenu.Migrations
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
                         .WithOne("ThemeSetting")
                         .HasForeignKey("MultiTenantMenu.Data.Entities.TenantThemeSetting", "TenantId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Tenant");
@@ -418,6 +497,17 @@ namespace MultiTenantMenu.Migrations
                         .IsRequired();
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.ThemeDefaultSetting", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Theme", "Theme")
+                        .WithOne("DefaultSetting")
+                        .HasForeignKey("MultiTenantMenu.Data.Entities.ThemeDefaultSetting", "ThemeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Theme");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuCategory", b =>
@@ -442,6 +532,9 @@ namespace MultiTenantMenu.Migrations
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Theme", b =>
                 {
+                    b.Navigation("DefaultSetting")
+                        .IsRequired();
+
                     b.Navigation("Tenants");
                 });
 #pragma warning restore 612, 618

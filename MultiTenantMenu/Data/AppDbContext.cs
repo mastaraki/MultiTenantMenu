@@ -23,20 +23,39 @@ namespace MultiTenantMenu.Data
         public DbSet<MenuViewLog> MenuViewLogs { get; set; }
         public DbSet<Theme> Themes { get; set; }
         public DbSet<TenantThemeSetting> TenantThemeSettings { get; set; }
+        public DbSet<ThemeDefaultSetting> ThemeDefaultSettings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
 
             modelBuilder.Entity<Entities.Tenant>()
-        .HasOne(t => t.Theme)
-        .WithMany(t => t.Tenants)
-        .HasForeignKey(t => t.ThemeId)
-        .OnDelete(DeleteBehavior.Restrict);
+                    .HasOne(t => t.Theme)
+                    .WithMany(t => t.Tenants)
+                    .HasForeignKey(t => t.ThemeId)
+                    .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Entities.Tenant>()
                 .HasOne(t => t.ThemeSetting)
                 .WithOne(s => s.Tenant)
-                .HasForeignKey<TenantThemeSetting>(s => s.TenantId);
+                .HasForeignKey<TenantThemeSetting>(s => s.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Theme>()
+                   .HasOne(x => x.DefaultSetting)
+                   .WithOne(x => x.Theme)
+                   .HasForeignKey<ThemeDefaultSetting>(x => x.ThemeId)
+                   .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Entities.Tenant>()
+               .HasOne(x => x.Theme)
+               .WithMany(x => x.Tenants)
+               .HasForeignKey(x => x.ThemeId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<TenantThemeSetting>()
+                    .HasIndex(x => x.TenantId)
+                    .IsUnique();
+
 
             // Category self reference
             modelBuilder.Entity<MenuCategory>()
@@ -72,19 +91,6 @@ namespace MultiTenantMenu.Data
                 .WithMany(x => x.TenantUsers)
                 .HasForeignKey(t => t.TenantId);
 
-            // ------------------------
-            // Global Query Filters
-            // ------------------------
-
-            //modelBuilder.Entity<MenuCategory>()
-            //    .HasQueryFilter(c =>
-            //        _tenant.CurrentTenant != null &&
-            //        c.TenantId == _tenant.CurrentTenant.Id);
-
-            //modelBuilder.Entity<MenuItem>()
-            //    .HasQueryFilter(m =>
-            //        _tenant.CurrentTenant != null &&
-            //        m.TenantId == _tenant.CurrentTenant.Id);
 
             modelBuilder.Entity<MenuViewLog>()
                 .HasQueryFilter(v =>
@@ -106,7 +112,63 @@ namespace MultiTenantMenu.Data
                     PasswordHash = PasswordHelper.Hash("417572")
                 });
 
+            #region SeedData
+
+            // سایر Seedهای موجود، مانند AdminUser، در صورت نیاز اینجا باقی بمانند.
+
+            // خودِ تم‌ها
+            modelBuilder.Entity<Theme>().HasData(
+                new Theme
+                {
+                    Id = 1,
+                    Name = "classic",
+                    IsActive = true,
+                    IsDark = false
+                },
+                new Theme
+                {
+                    Id = 2,
+                    Name = "Modern",
+                    IsActive = true,
+                    IsDark = false
+                }
+            );
+
+            // تنظیمات پیش‌فرض هر تم
+            modelBuilder.Entity<ThemeDefaultSetting>().HasData(
+
+                //Classic
+                new ThemeDefaultSetting
+                {
+                    Id = 1,
+                    ThemeId = 1,
+                    PrimaryColor = "#8B4513",
+                    SecondaryColor = "#5C3B1E",
+                    BackgroundColor = "#F7F1E8",
+                    CardColor = "#FFFDF9",
+                    FontFamily = "Vazirmatn, sans-serif",
+                    DarkMode = false,
+                    CustomCss = null
+                },
+                //Modern
+                new ThemeDefaultSetting
+                {
+                    Id = 2,
+                    ThemeId = 2,
+                    PrimaryColor = "#14B8A6",
+                    SecondaryColor = "#0F172A",
+                    BackgroundColor = "#F8FAFC",
+                    CardColor = "#FFFFFF",
+                    FontFamily = "B Titr",
+                    DarkMode = false,
+                    CustomCss = null
+                }
+            );
+
             #endregion
+
+            #endregion
+
         }
     }
 }

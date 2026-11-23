@@ -17,31 +17,34 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
 
         public List<TenantThemeSettingDto> Settings { get; set; }
 
-        public async Task OnGetAsync()
+        public async Task OnGetAsync(int? tenantId)
         {
-            Settings = await _db.TenantThemeSettings
-                .Include(x => x.Tenant)
-                //.Include(x => x.Theme)
+            var query = _db.TenantThemeSettings
+                .AsNoTracking()
                 .Select(x => new TenantThemeSettingDto
                 {
                     Id = x.Id,
                     TenantId = x.TenantId,
                     TenantName = x.Tenant.Name,
-
-                    //ThemeId = x.ThemeId,
                     ThemeName = x.Tenant.Theme.Name,
-
                     PrimaryColor = x.PrimaryColor,
                     SecondaryColor = x.SecondaryColor,
                     BackgroundColor = x.BackgroundColor,
-
                     FontFamily = x.FontFamily,
                     BackgroundImage = x.BackgroundImage,
-
                     DarkMode = x.DarkMode
-                })
-                .ToListAsync();
+                });
+
+            if (tenantId.HasValue)
+            {
+                query = query.Where(x => x.TenantId == tenantId.Value);
+            }
+
+            Settings = await query.ToListAsync();
         }
+
+
+        
     }
 
 }
