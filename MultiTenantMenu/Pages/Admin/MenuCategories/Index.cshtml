@@ -18,24 +18,7 @@
         </a>
     </div>
 
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <form method="get">
-                <label class="form-label">انتخاب رستوران</label>
-
-                <select name="TenantId"
-                        class="form-select"
-                        onchange="this.form.submit()">
-                    @foreach (var t in Model.Tenants)
-                    {
-                        <option value="@t.Id" selected="@(t.Id == Model.TenantId)">
-                            @t.Name
-                        </option>
-                    }
-                </select>
-            </form>
-        </div>
-    </div>
+  
 
     <div class="table-responsive-mobile">
         <table class="table-modern">

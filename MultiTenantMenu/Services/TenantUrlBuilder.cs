@@ -1,15 +1,11 @@
-﻿using Microsoft.AspNetCore.Http; // اضافه کردن این
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Hosting;
-
-namespace MultiTenantMenu.Services
+﻿namespace MultiTenantMenu.Services
 {
     public class TenantUrlBuilder : ITenantUrlBuilder
     {
         private readonly IWebHostEnvironment _env;
         private readonly IHttpContextAccessor _httpContextAccessor; // اضافه کردن این
 
-        private const string BaseDomain = "yourdomain.com";
+        private const string BaseDomain = "www.kafenu.ir";
 
         public TenantUrlBuilder(IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor)
         {

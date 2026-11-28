@@ -40,28 +40,28 @@
                 </a>
 
                 <a href="/Admin/Tenants">
-                    رستوران‌ها
+                    مدیریت مشتریان
                 </a>
-                <a href="/Admin/Themes">
+                @*  <a href="/Admin/Themes">
                     تم ها
                 </a>
                 <a href="/Admin/TenantThemeSettings">
                     تنظیمات تم
-                </a>
+                </a> *@
                 <a href="/Admin/Users">
-                    کاربران
+                    مدیریت کاربران
                 </a>
                 <a href="/Admin/Themes">
                     مدیریت تم ها
                 </a>
 
-                <a href="/Admin/MenuCategories">
+                @* <a href="/Admin/MenuCategories">
                     دسته‌بندی‌ها
                 </a>
 
                 <a href="/Admin/MenuItems">
                     آیتم‌های منو
-                </a>
+                </a> *@
 
                 <a href="/Admin/Settings">
                     تنظیمات
@@ -117,35 +117,35 @@
 
             @if (TempData["Success"] != null)
             {
-                            <text>
-                                showToast(
-                                    'success',
-                                    'موفق',
-                                    '@TempData["Success"]'
-                                );
-                            </text>
+                                <text>
+                                    showToast(
+                                        'success',
+                                        'موفق',
+                                        '@TempData["Success"]'
+                                    );
+                                </text>
             }
 
             @if (TempData["Error"] != null)
             {
-                            <text>
-                                showToast(
-                                    'error',
-                                    'خطا',
-                                    '@TempData["Error"]'
-                                );
-                            </text>
+                                <text>
+                                    showToast(
+                                        'error',
+                                        'خطا',
+                                        '@TempData["Error"]'
+                                    );
+                                </text>
             }
 
             @if (TempData["Info"] != null)
             {
-                            <text>
-                                showToast(
-                                    'info',
-                                    'اطلاعیه',
-                                    '@TempData["Info"]'
-                                );
-                            </text>
+                                <text>
+                                    showToast(
+                                        'info',
+                                        'اطلاعیه',
+                                        '@TempData["Info"]'
+                                    );
+                                </text>
             }
 
         });
