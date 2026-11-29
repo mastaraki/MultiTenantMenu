@@ -5,7 +5,7 @@
         private readonly IWebHostEnvironment _env;
         private readonly IHttpContextAccessor _httpContextAccessor; // اضافه کردن این
 
-        private const string BaseDomain = "www.kafenu.ir";
+        private const string BaseDomain = "kafenu.ir";
 
         public TenantUrlBuilder(IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor)
         {
