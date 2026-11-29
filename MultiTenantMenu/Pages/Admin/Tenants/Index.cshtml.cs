@@ -45,6 +45,4 @@ public class IndexModel : PageModel
         TenantDto = await PaginatedList<TenantDto>.CreateAsync(query, PageIndex, pageSize);
     }
 
-
-
 }
