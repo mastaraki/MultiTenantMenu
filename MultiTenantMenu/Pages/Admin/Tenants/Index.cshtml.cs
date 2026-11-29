@@ -44,4 +44,7 @@ public class IndexModel : PageModel
         // از PageIndex کلاس استفاده می‌کنیم
         TenantDto = await PaginatedList<TenantDto>.CreateAsync(query, PageIndex, pageSize);
     }
+
+
+
 }

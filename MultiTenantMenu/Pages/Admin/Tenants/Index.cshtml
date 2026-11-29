@@ -59,42 +59,39 @@
                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle">غیرفعال</span>
                             }
                         </td>
+
+
                         <td>
-                            <div class="d-flex gap-2 flex-wrap justify-content-center">
-                                <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
-                                    جزئیات
-                                </a>
-                                <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="ویرایش">
-                                    ویرایش
-                                </a>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    عملیات
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-page="./Details" asp-route-id="@item.Id">جزئیات</a></li>
+                                    <li><a class="dropdown-item" asp-page="./Edit" asp-route-id="@item.Id">ویرایش</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-page="/Admin/MenuCategories/Index" asp-route-tenantId="@item.Id">دسته‌بندی‌ها</a></li>
+                                    <li><a class="dropdown-item" asp-page="/Admin/MenuItems/Index" asp-route-tenantId="@item.Id">آیتم‌ها</a></li>
+                                    <li><a class="dropdown-item" asp-page="/Admin/TenantThemeSettings/Index" asp-route-tenantId="@item.Id">تنظیمات تم</a></li>
+                                    <li><hr class="dropdown-divider"></li>
 
+                                    @if (!item.HasQrCode)
+                                    {
+                                        <li><a class="dropdown-item text-primary" asp-page="./QrCode" asp-page-handler="Generate" asp-route-tenantId="@item.Id">ساخت QR</a></li>
+                                    }
+                                    else
+                                    {
+                                        <li><a class="dropdown-item text-success" asp-page="./QrCode" asp-page-handler="Image" asp-route-tenantId="@item.Id" target="_blank">مشاهده QR</a></li>
+                                        <li><a class="dropdown-item text-danger" asp-page="./QrCode" asp-page-handler="Delete" asp-route-tenantId="@item.Id" onclick="return confirm('آیا از حذف کد QR مطمئن هستید؟');">حذف QR</a></li>
+                                    }
 
-                                <a asp-page="/Admin/MenuCategories/Index" asp-route-tenantId="@item.Id" class="btn btn-sm btn-outline-secondary">
-                                    دسته‌بندی‌ها
-                                </a>
-                                <a asp-page="/Admin/MenuItems/Index" asp-route-tenantId="@item.Id" class="btn btn-sm btn-outline-secondary">
-                                    آیتم‌ها
-                                </a>
-                                <a asp-page="/Admin/TenantThemeSettings/Index"
-                                   asp-route-tenantId="@item.Id"
-                                   class="btn btn-sm btn-outline-secondary">
-                                    تنظیمات تم
-                                </a>
+                                    <li><hr class="dropdown-divider"></li>
 
-                                @if (!item.HasQrCode)
-                                {
-                                    <a asp-page="./GenerateQr" asp-route-tenantId="@item.Id" class="btn btn-sm btn-primary">
-                                        ساخت QR
-                                    </a>
-                                }
-                                else
-                                {
-                                    <a asp-page="./QrImage" asp-route-tenentId="@item.Id" target="_blank" class="btn btn-sm btn-success">
-                                        مشاهده QR
-                                    </a>
-                                }
+                                   
+                                </ul>
                             </div>
                         </td>
+
                     </tr>
                 }
             </tbody>
