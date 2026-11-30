@@ -1,14 +1,8 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Localization;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
-using MultiTenantMenu.Data.Entities;
 using MultiTenantMenu.Middleware;
 using MultiTenantMenu.Services;
 using MultiTenantMenu.Tenant;
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,16 +24,11 @@ builder.Services.AddScoped<ITenantAuthService, TenantAuthService>();
 
 builder.Services.AddScoped<ITenantUrlBuilder,TenantUrlBuilder>();
 
-
-
+builder.Services.AddScoped<ITenantUsageTracker, TenantUsageTracker>();
 
 builder.Services.AddSession();
 
-
-
-
 builder.Services.AddMemoryCache();
-
 
 builder.Services.AddAuthorization();
 
@@ -60,27 +49,16 @@ app.UseSession();
 app.UseRouting();
 
 app.UseMiddleware<TenantMiddleware>();
-
-
-
-
-
+app.UseMiddleware<TenantMetricsMiddleware>();
 
 app.UseAuthentication(); // احراز هویت
 app.UseAuthorization();  // مجوزها
-
-
 
 app.UseMiddleware<AdminAuthMiddleware>();
 
 app.UseMiddleware<TenantAdminMiddleware>();
 
-
-
 app.MapStaticAssets();
-
-
-
 
 app.MapRazorPages()
    .WithStaticAssets();

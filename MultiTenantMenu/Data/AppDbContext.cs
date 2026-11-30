@@ -20,10 +20,12 @@ namespace MultiTenantMenu.Data
         public DbSet<MenuItem> MenuItems { get; set; }
         public DbSet<AdminUser> AdminUsers { get; set; }
         public DbSet<TenantUser> TenantUsers { get; set; }
+        public DbSet<ThemeDefaultSetting> ThemeDefaultSettings { get; set; }
+
         public DbSet<MenuViewLog> MenuViewLogs { get; set; }
         public DbSet<Theme> Themes { get; set; }
         public DbSet<TenantThemeSetting> TenantThemeSettings { get; set; }
-        public DbSet<ThemeDefaultSetting> ThemeDefaultSettings { get; set; }
+        public DbSet<TenantUsageStat> TenantUsageStats { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

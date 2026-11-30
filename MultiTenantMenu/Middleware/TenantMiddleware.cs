@@ -1,6 +1,6 @@
 ﻿using MultiTenantMenu.Services;
 
-namespace MultiTenantMenu.Services
+namespace MultiTenantMenu.Middleware
 {
 
     public class TenantMiddleware
@@ -71,4 +71,5 @@ namespace MultiTenantMenu.Services
             await _next(context);
         }
     }
+
 }
