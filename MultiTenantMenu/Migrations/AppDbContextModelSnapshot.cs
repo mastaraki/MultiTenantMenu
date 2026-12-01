@@ -294,9 +294,6 @@ namespace MultiTenantMenu.Migrations
                     b.Property<long>("RequestCount")
                         .HasColumnType("bigint");
 
-                    b.Property<int?>("TenantId1")
-                        .HasColumnType("int");
-
                     b.Property<long>("TotalBytesTransferred")
                         .HasColumnType("bigint");
 
@@ -305,12 +302,10 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("TenantId");
 
-                    b.HasIndex("TenantId1");
-
                     b.HasIndex("TenantId", "LogDate")
                         .IsUnique();
 
-                    b.ToTable("TenantUsageStats");
+                    b.ToTable("TenantUsageStats", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUser", b =>
@@ -521,14 +516,10 @@ namespace MultiTenantMenu.Migrations
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUsageStat", b =>
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
-                        .WithMany()
+                        .WithMany("UsageStats")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", null)
-                        .WithMany("UsageStats")
-                        .HasForeignKey("TenantId1");
 
                     b.Navigation("Tenant");
                 });

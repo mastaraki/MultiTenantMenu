@@ -104,20 +104,21 @@ namespace MultiTenantMenu.Data
                     v.TenantId == _tenant.CurrentTenant.Id);
 
 
+           
+
+
             modelBuilder.Entity<TenantUsageStat>(entity =>
             {
-                // ۱. تعریف کلید اصلی
+                entity.ToTable("TenantUsageStats", "dbo"); // تعیین دقیق اسکیما به عنوان dbo
+
                 entity.HasKey(s => s.TenantId);
 
-                // ۲. ایجاد رابطه کلید خارجی با جدول Tenant
                 entity.HasOne(s => s.Tenant)
-                      .WithMany() // اگر در کلاس تننت UsageStats نگذاشتید این خالی می‌ماند؛ اگر گذاشتید: .WithMany(t => t.UsageStats)
+                      .WithMany(t => t.UsageStats) // به EF Core می‌گوید همین رابطه مدنظر است
                       .HasForeignKey(s => s.TenantId)
-                      .OnDelete(DeleteBehavior.Cascade); // در صورت حذف تننت، آمارهای آن هم حذف شوند
+                      .OnDelete(DeleteBehavior.Cascade);
 
-                // ۳. ایجاد ایندکس یکتا و ترکیبی (حیاتی برای عملکرد و سرعت بالای دیتابیس)
-                entity.HasIndex(s => new { s.TenantId, s.LogDate })
-                      .IsUnique();
+                entity.HasIndex(s => new { s.TenantId, s.LogDate }).IsUnique();
             });
 
             #region SeedData
