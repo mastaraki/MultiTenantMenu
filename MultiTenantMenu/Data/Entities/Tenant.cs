@@ -56,6 +56,9 @@ namespace MultiTenantMenu.Data.Entities
         public List<TenantUser> TenantUsers { get; set; } = new();
 
         public List<MenuViewLog> MenuViewLogs { get; set; } = new();
+
+        public List<TenantUsageStat> UsageStats { get; set; } = new ();
+
     }
 }
 

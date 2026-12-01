@@ -21,7 +21,6 @@ namespace MultiTenantMenu.Data
         public DbSet<AdminUser> AdminUsers { get; set; }
         public DbSet<TenantUser> TenantUsers { get; set; }
         public DbSet<ThemeDefaultSetting> ThemeDefaultSettings { get; set; }
-
         public DbSet<MenuViewLog> MenuViewLogs { get; set; }
         public DbSet<Theme> Themes { get; set; }
         public DbSet<TenantThemeSetting> TenantThemeSettings { get; set; }
@@ -103,6 +102,23 @@ namespace MultiTenantMenu.Data
                 .HasQueryFilter(v =>
                     _tenant.CurrentTenant != null &&
                     v.TenantId == _tenant.CurrentTenant.Id);
+
+
+            modelBuilder.Entity<TenantUsageStat>(entity =>
+            {
+                // ۱. تعریف کلید اصلی
+                entity.HasKey(s => s.TenantId);
+
+                // ۲. ایجاد رابطه کلید خارجی با جدول Tenant
+                entity.HasOne(s => s.Tenant)
+                      .WithMany() // اگر در کلاس تننت UsageStats نگذاشتید این خالی می‌ماند؛ اگر گذاشتید: .WithMany(t => t.UsageStats)
+                      .HasForeignKey(s => s.TenantId)
+                      .OnDelete(DeleteBehavior.Cascade); // در صورت حذف تننت، آمارهای آن هم حذف شوند
+
+                // ۳. ایجاد ایندکس یکتا و ترکیبی (حیاتی برای عملکرد و سرعت بالای دیتابیس)
+                entity.HasIndex(s => new { s.TenantId, s.LogDate })
+                      .IsUnique();
+            });
 
             #region SeedData
 

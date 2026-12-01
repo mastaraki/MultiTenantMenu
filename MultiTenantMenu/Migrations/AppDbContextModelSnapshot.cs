@@ -283,6 +283,36 @@ namespace MultiTenantMenu.Migrations
                     b.ToTable("TenantThemeSettings");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUsageStat", b =>
+                {
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("LogDate")
+                        .HasColumnType("date");
+
+                    b.Property<long>("RequestCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("TenantId1")
+                        .HasColumnType("int");
+
+                    b.Property<long>("TotalBytesTransferred")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TotalCpuTimeMs")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TenantId");
+
+                    b.HasIndex("TenantId1");
+
+                    b.HasIndex("TenantId", "LogDate")
+                        .IsUnique();
+
+                    b.ToTable("TenantUsageStats");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUser", b =>
                 {
                     b.Property<int>("Id")
@@ -488,6 +518,21 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUsageStat", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", null)
+                        .WithMany("UsageStats")
+                        .HasForeignKey("TenantId1");
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUser", b =>
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
@@ -528,6 +573,8 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("TenantUsers");
 
                     b.Navigation("ThemeSetting");
+
+                    b.Navigation("UsageStats");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Theme", b =>
