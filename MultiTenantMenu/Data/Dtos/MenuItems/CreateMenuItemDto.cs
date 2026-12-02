@@ -15,7 +15,6 @@ namespace MultiTenantMenu.Data.Dtos.MenuItems
 
             public string? Description { get; set; }
 
-            [Range(0, 999999)]
             public decimal Price { get; set; }
 
             public int SortOrder { get; set; } = 0;

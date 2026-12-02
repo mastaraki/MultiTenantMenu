@@ -45,10 +45,8 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
             {
                 await LoadData(Input.TenantId);
                 TempData["Error"] = "لطفاً خطاهای فرم را بررسی کنید";
-
                 return Page();
             }
-
 
             string? imagePath = null;
 

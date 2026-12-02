@@ -31,7 +31,7 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
             return Page();
         }
 
-       
+
 
         public async Task<IActionResult> OnPostAsync()
         {
@@ -39,7 +39,6 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
             {
                 TempData["Error"] = "لطفاً خطاهای فرم را بررسی کنید";
                 return Page();
-
             }
 
             string? imagePath = null;

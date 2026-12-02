@@ -11,9 +11,9 @@ namespace MultiTenantMenu.Data.Dtos.MenuCategories
         [Required]
         public string Title { get; set; }
 
-        public int SortOrder { get; set; }
+        public int SortOrder { get; set; } = 0;
 
-        public bool IsActive { get; set; }
+        public bool IsActive { get; set; } = true;
         public IFormFile? Image { get; set; }
 
     }

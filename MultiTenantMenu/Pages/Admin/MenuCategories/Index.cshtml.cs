@@ -29,7 +29,6 @@ public class IndexModel : PageModel
 
     public async Task OnGetAsync(int tenantId)
     {
-
         TenantId = tenantId;
 
         // ... کدهای قبلی برای گرفتن لیست رستوران‌ها ...
