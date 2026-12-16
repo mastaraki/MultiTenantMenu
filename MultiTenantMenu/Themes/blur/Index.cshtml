@@ -1368,10 +1368,7 @@
                         {
                             <img src="@tenantImagePath" class="profile-pic" alt="@tenantName">
                         }
-                        else
-                        {
-                            <img src="https://i.pravatar.cc/150?img=12" class="profile-pic" alt="User">
-                        }
+                        
                     </div>
                 </div>
 
@@ -1391,7 +1388,11 @@
                         @foreach (var cat in categories)
                         {
                             <button class="filter-btn" data-category-id="@cat.Id" data-category-name="@cat.Title">
-                                <img src="@cat.ImagePath" alt="@cat.Title" class="category-img" />
+                            @if (cat.ImagePath !=null)
+                                {
+                                    <img src="@cat.ImagePath" alt="@cat.Title" class="category-img" />
+
+                                }
                                 <i class=""></i><span>@cat.Title</span>
                             </button>
                             
@@ -1436,9 +1437,14 @@
                                     <div class="food-info">
                                         <div class="food-title">@food.Name</div>
                                         <div class="food-ingredients">
-                                            @foreach (var ing in ingredients)
+
+
+                                            @foreach (var mi in food.MenuItemIngredients)
                                             {
-                                                <span class="ingredient-tag"><span class="emoji">@ing.Icon</span><span>@ing.Name</span></span>
+                                                <span class="ingredient-tag">
+                                                  <span class="emoji">@mi.Ingredient.Name</span>
+                                                    <span>@mi.Ingredient.Name</span>
+                                                </span>
                                             }
                                                   
                                         </div>
