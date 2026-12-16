@@ -16,12 +16,11 @@ namespace MultiTenantMenu.Data.Entities
 
         public string? Description { get; set; }
 
-        public string? Ingredients { get; set; }
         public decimal Price { get; set; }
 
         public string? ImagePath { get; set; }
         public bool IsAvalable { get; set; } = true;
-        public string? Tag { get; set; } 
+        public string? Tag { get; set; }
 
         public bool IsActive { get; set; } = true;
 
@@ -33,6 +32,9 @@ namespace MultiTenantMenu.Data.Entities
         public MenuCategory MenuCategory { get; set; }
 
         public Tenant Tenant { get; set; }
+
+        public ICollection<MenuItemIngredient> MenuItemIngredients { get; set; } = new List<MenuItemIngredient>();
+
     }
 
 }

@@ -31,7 +31,7 @@
     string PriceRaw(object? p) => Convert.ToDecimal(p, CultureInfo.InvariantCulture).ToString("0.##", CultureInfo.InvariantCulture);
     string PriceShow(object? p) => Convert.ToDecimal(p, CultureInfo.InvariantCulture).ToString("#,0.##", CultureInfo.InvariantCulture);
 
-    string CategoryIcon(MenuCategory c) => "bi-tag-fill";
+   // string CategoryIcon(MenuCategory c) => "bi-tag-fill";
 
     List<(string Icon, string Name)> GetIngredients(MenuItem item) => new();
 
@@ -133,6 +133,14 @@
             color: #2d3748;
             z-index: 10;
         }
+
+        .category-img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            mix-blend-mode: multiply; /* پس‌زمینه سفید را در حالت عادی محو می‌کند */
+        }
+
 
         @@media (min-width: 600px) {
             .app-container {
@@ -1383,7 +1391,8 @@
                         @foreach (var cat in categories)
                         {
                             <button class="filter-btn" data-category-id="@cat.Id" data-category-name="@cat.Title">
-                                <i class="bi @CategoryIcon(cat)"></i><span>@cat.Title</span>
+                                <img src="@cat.ImagePath" alt="@cat.Title" class="category-img" />
+                                <i class=""></i><span>@cat.Title</span>
                             </button>
                             
                         }

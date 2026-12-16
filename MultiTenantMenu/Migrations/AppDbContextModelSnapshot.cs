@@ -87,6 +87,32 @@ namespace MultiTenantMenu.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Ingredient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Ingredients");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuCategory", b =>
                 {
                     b.Property<int>("Id")
@@ -137,9 +163,6 @@ namespace MultiTenantMenu.Migrations
                     b.Property<string>("ImagePath")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Ingredients")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -172,6 +195,21 @@ namespace MultiTenantMenu.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("MenuItems");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuItemIngredient", b =>
+                {
+                    b.Property<int>("MenuItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IngredientId")
+                        .HasColumnType("int");
+
+                    b.HasKey("MenuItemId", "IngredientId");
+
+                    b.HasIndex("IngredientId");
+
+                    b.ToTable("MenuItemIngredients");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Tenant", b =>
@@ -457,6 +495,17 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Ingredient", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuCategory", b =>
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.MenuCategory", "Parent")
@@ -492,6 +541,25 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("MenuCategory");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuItemIngredient", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Ingredient", "Ingredient")
+                        .WithMany("MenuItemIngredients")
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MultiTenantMenu.Data.Entities.MenuItem", "MenuItem")
+                        .WithMany("MenuItemIngredients")
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ingredient");
+
+                    b.Navigation("MenuItem");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Tenant", b =>
@@ -549,11 +617,21 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("Theme");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Ingredient", b =>
+                {
+                    b.Navigation("MenuItemIngredients");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuCategory", b =>
                 {
                     b.Navigation("Children");
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuItem", b =>
+                {
+                    b.Navigation("MenuItemIngredients");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Tenant", b =>

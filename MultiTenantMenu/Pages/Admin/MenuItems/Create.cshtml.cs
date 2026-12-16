@@ -19,9 +19,15 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
         }
 
         [BindProperty]
-        public CreateMenuItemDto Input { get; set; }
+        public CreateMenuItemDto Input { get; set; } = new();
 
-        public List<MenuCategory> Categories { get; set; }
+        // دریافت مقادیر انتخاب‌شده (شامل آی‌دی‌های موجود یا متن‌های جدید تایپ‌شده)
+        [BindProperty]
+        public List<string> SelectedIngredients { get; set; } = new();
+
+        public List<MenuCategory> Categories { get; set; } = new();
+
+        public List<Ingredient> AvailableIngredients { get; set; } = new();
 
         public async Task<IActionResult> OnGetAsync(int tenantId)
         {
@@ -36,7 +42,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 .Where(c => c.TenantId == tenantId)
                 .ToListAsync();
 
-            Input = new CreateMenuItemDto { TenantId = tenantId };
+            AvailableIngredients = await _db.Ingredients
+                .IgnoreQueryFilters()
+                .Where(i => i.TenantId == tenantId && i.IsActive)
+                .OrderBy(i => i.Name)
+                .ToListAsync();
+
+            Input.TenantId = tenantId;
         }
 
         public async Task<IActionResult> OnPostAsync()
@@ -52,7 +64,6 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
             if (Input.Image != null)
             {
-                // مسیر: wwwroot/uploads/menuitems/{tenantId}
                 string folder = Path.Combine(
                     _env.WebRootPath,
                     "uploads",
@@ -60,20 +71,15 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                     Input.TenantId.ToString()
                 );
 
-                // اگر پوشه وجود نداشت، بساز
                 if (!Directory.Exists(folder))
                     Directory.CreateDirectory(folder);
 
-                // نام یکتا برای فایل
                 string fileName = Guid.NewGuid() + Path.GetExtension(Input.Image.FileName);
-
                 string filePath = Path.Combine(folder, fileName);
 
-                // ذخیره فایل
                 using var stream = new FileStream(filePath, FileMode.Create);
                 await Input.Image.CopyToAsync(stream);
 
-                // مسیر برای ذخیره در دیتابیس (برای نمایش در HTML)
                 imagePath = $"/uploads/menuitems/{Input.TenantId}/{fileName}";
             }
 
@@ -88,14 +94,71 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 IsActive = Input.IsActive,
                 ImagePath = imagePath,
                 IsAvalable = Input.IsAvalable,
-                Tag = Input.Tag,
-
+                Tag = Input.Tag
             };
+
+            // پردازش مواد تشکیل‌دهنده و تضمین عدم تکرار کلیدها (جلوگیری از Identity Conflict)
+            if (SelectedIngredients != null && SelectedIngredients.Any())
+            {
+                // ۱. پاکسازی موارد خالی و یکتا کردن مقادیر ارسال‌شده
+                var uniqueInputs = SelectedIngredients
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Select(s => s.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                var finalIngredientIds = new HashSet<int>();
+
+                foreach (var rawValue in uniqueInputs)
+                {
+                    // اگر ورودی عدد بود (شناسه آیتم موجود)
+                    if (int.TryParse(rawValue, out int existingId))
+                    {
+                        finalIngredientIds.Add(existingId);
+                    }
+                    else
+                    {
+                        // اگر متن بود، چک می‌کنیم در این تننت از قبل هست یا نه
+                        var cleanName = rawValue.Trim();
+                        var existingIng = await _db.Ingredients
+                            .IgnoreQueryFilters()
+                            .FirstOrDefaultAsync(x => x.TenantId == Input.TenantId && x.Name.ToLower() == cleanName.ToLower());
+
+                        if (existingIng != null)
+                        {
+                            finalIngredientIds.Add(existingIng.Id);
+                        }
+                        else
+                        {
+                            var newIngredient = new Ingredient
+                            {
+                                Name = cleanName,
+                                TenantId = Input.TenantId,
+                                IsActive = true
+                            };
+
+                            _db.Ingredients.Add(newIngredient);
+                            await _db.SaveChangesAsync(); // تولید شناسه جدید
+
+                            finalIngredientIds.Add(newIngredient.Id);
+                        }
+                    }
+                }
+
+                // ۲. افزودن شناسه‌های کاملاً یکتا به جدول واسط
+                foreach (var ingId in finalIngredientIds)
+                {
+                    entity.MenuItemIngredients.Add(new MenuItemIngredient
+                    {
+                        IngredientId = ingId
+                    });
+                }
+            }
 
             _db.MenuItems.Add(entity);
             await _db.SaveChangesAsync();
-            TempData["Success"] = "عملیات با موفقیت امجام شد.";
 
+            TempData["Success"] = "عملیات با موفقیت انجام شد.";
             return RedirectToPage("Index", new { tenantId = Input.TenantId });
         }
     }

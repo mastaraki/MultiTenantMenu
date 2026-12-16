@@ -25,6 +25,11 @@ namespace MultiTenantMenu.Data
         public DbSet<Theme> Themes { get; set; }
         public DbSet<TenantThemeSetting> TenantThemeSettings { get; set; }
         public DbSet<TenantUsageStat> TenantUsageStats { get; set; }
+        public DbSet<Ingredient> Ingredients { get; set; }
+        public DbSet<MenuItemIngredient> MenuItemIngredients { get; set; }
+
+
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -120,6 +125,32 @@ namespace MultiTenantMenu.Data
 
                 entity.HasIndex(s => new { s.TenantId, s.LogDate }).IsUnique();
             });
+
+            modelBuilder.Entity<Ingredient>()
+            .HasOne(i => i.Tenant)
+
+            .WithMany() // یا اگر در Tenant کالکشن Ingredients گذاشتید: .WithMany(t => t.Ingredients)
+            .HasForeignKey(i => i.TenantId)
+
+            .OnDelete(DeleteBehavior.Cascade); // در صورت حذف یک تننت، مواد اولیه‌اش هم پاک شود
+            
+                // ۱. تعریف کلید ترکیبی برای جدول واسط
+            modelBuilder.Entity<MenuItemIngredient>()
+                .HasKey(mi => new { mi.MenuItemId, mi.IngredientId });
+
+            // ۲. ارتباط با MenuItem
+            modelBuilder.Entity<MenuItemIngredient>()
+                .HasOne(mi => mi.MenuItem)
+                .WithMany(m => m.MenuItemIngredients)
+                .HasForeignKey(mi => mi.MenuItemId)
+                .OnDelete(DeleteBehavior.Cascade); // در صورت حذف آیتم منو، رکوردهای واسط آن هم پاک شوند
+
+            // ۳. ارتباط با Ingredient
+            modelBuilder.Entity<MenuItemIngredient>()
+                .HasOne(mi => mi.Ingredient)
+                .WithMany(i => i.MenuItemIngredients)
+                .HasForeignKey(mi => mi.IngredientId)
+                .OnDelete(DeleteBehavior.Restrict); // از حذف 
 
             #region SeedData
 

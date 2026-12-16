@@ -28,6 +28,7 @@ namespace MultiTenantMenu.Data.Dtos.MenuItems
         public string? Tag { get; set; }
 
         public IFormFile? Image { get; set; }
+        public List<int> SelectedIngredientIds { get; set; } = new();
 
     }
 }
