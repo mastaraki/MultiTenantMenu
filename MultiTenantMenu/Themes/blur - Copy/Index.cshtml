@@ -1,0 +1,700 @@
+﻿@using MultiTenantMenu.ViewModels
+@model MenuPageViewModel
+
+@{
+    var themeName = Model?.Theme?.Name ?? "Default";
+    Layout = $"~/Themes/{themeName}/_Layout.cshtml";
+
+    var tenant = Model?.Tenant;
+    var setting = Model?.ThemeSetting;
+
+    var tenantName = string.IsNullOrWhiteSpace(tenant?.Name) ? "رستوران" : tenant.Name;
+    var tenantDescription = tenant?.Description;
+    var tenantPhone = tenant?.Phone;
+    var tenantAddress = tenant?.Address;
+    var tenantWebSite = tenant?.WebSite;
+    var tenantInstagram = tenant?.Instagram;
+    var tenantTelegram = tenant?.Telegram;
+    var tenantImagePath = tenant?.ImagePath;
+    var workingHours = tenant?.WorkingTimesJson;
+
+    var showLogo = !string.IsNullOrWhiteSpace(tenantImagePath);
+    var firstLetter = !string.IsNullOrWhiteSpace(tenantName) ? tenantName.Substring(0, 1) : "?";
+
+    var categories = Model?.Categories ?? new List<MultiTenantMenu.Data.Entities.MenuCategory>();
+    var items = Model?.Items ?? new List<MultiTenantMenu.Data.Entities.MenuItem>();
+}
+
+<div class="app-container">
+    <div class="app-content" id="mainScrollArea">
+
+        <!-- ==================== صفحه اول (خانه) ==================== -->
+        <div id="page-home" class="page active">
+
+            <div class="page-inner anim-item delay-1">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="header-text">
+                        <h6>@tenantName</h6>
+                        <h4>@(string.IsNullOrWhiteSpace(tenantDescription) ? "برای شام چی می‌خواهی؟" : tenantDescription)</h4>
+                    </div>
+                    @if (showLogo)
+                    {
+                        <img src="@tenantImagePath" class="profile-pic" alt="@tenantName" onerror="this.src='https://via.placeholder.com/45/2C7A7B/ffffff?text=@firstLetter'">
+                    }
+                    else
+                    {
+                        <img src="https://i.pravatar.cc/150?img=12" class="profile-pic" alt="User" onerror="this.src='https://via.placeholder.com/45/2C7A7B/ffffff?text=U'">
+                    }
+                </div>
+            </div>
+
+            <div class="page-inner anim-item delay-2">
+                <div class="search-wrapper">
+                    <input type="text" class="search-input" id="searchInput" placeholder="جستجوی غذا..." autocomplete="off">
+                    <i class="bi bi-search search-icon"></i>
+                    <i class="bi bi-x-circle-fill clear-search-btn" id="clearSearchBtn" onclick="clearSearch()"></i>
+                </div>
+            </div>
+
+            <div class="sticky-filter-wrapper anim-item delay-3">
+                <div class="filter-scroll" id="categoryContainer">
+                    <!-- دکمه‌ها توسط جاوااسکریپت ساخته می‌شوند -->
+                </div>
+            </div>
+
+            <div class="page-inner">
+                <div class="section-header">
+                    <div class="section-title-wrapper">
+                        <div class="section-title" id="sectionTitle">همه غذاها</div>
+                        <span class="count-badge" id="countBadge">0</span>
+                    </div>
+                    <button class="view-toggle-btn" id="viewToggleBtn" onclick="toggleView()">
+                        <i class="bi bi-list-ul" id="viewIcon"></i>
+                    </button>
+                </div>
+
+                <div class="foods-container grid-mode" id="foodsContainer">
+                    <!-- کارت‌ها توسط جاوااسکریپت ساخته می‌شوند -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== صفحه دوم (جزئیات غذا) ==================== -->
+        <div id="page-detail" class="page pb-5">
+            <div class="page-inner">
+                <div class="d-flex justify-content-between anim-item delay-1">
+                    <div class="back-btn" onclick="showPage('page-home')">
+                        <i class="bi bi-chevron-right"></i>
+                    </div>
+                    <div class="back-btn">
+                        <i class="bi bi-heart"></i>
+                    </div>
+                </div>
+
+                <div class="detail-img-container anim-item delay-2">
+                    <img id="detailImg" src="https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=600" class="detail-img" alt="Food" onerror="this.src='https://via.placeholder.com/220/2C7A7B/ffffff?text=Food'">
+                </div>
+
+                <div class="text-center anim-item delay-3">
+                    <h2 class="detail-title" id="detailTitle">نام محصول</h2>
+                    <span class="price-pill" id="detailPrice">۰ تومان</span>
+                    <p class="text-muted mt-3" id="detailDesc" style="font-size: 12px; line-height: 1.6; color: #4a5568;">
+                        توضیحات محصول
+                    </p>
+                </div>
+
+                <div class="ingredients-box anim-item delay-4" id="detailIngredientsBox" style="display: none;">
+                    <span class="fw-bold" style="font-size: 13px; color: #2d3748;">ویژگی‌ها</span>
+                    <div class="d-flex gap-2" id="detailIngredients"></div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-center gap-4 mt-4 anim-item delay-5">
+                    <button class="qty-btn" onclick="adjustDetailQty(-1)"><i class="bi bi-dash"></i></button>
+                    <span class="fs-4 fw-bold" id="detailQty" style="color: #1a202c;">۱</span>
+                    <button class="qty-btn" onclick="adjustDetailQty(1)"><i class="bi bi-plus"></i></button>
+                </div>
+
+                <button class="add-btn anim-item delay-6" id="detailAddBtn">افزودن به سبد</button>
+            </div>
+        </div>
+
+        <!-- ==================== صفحه سوم (سبد خرید) ==================== -->
+        <div id="page-cart" class="page pb-5">
+            <div class="page-inner">
+                <div class="d-flex align-items-center mb-4 anim-item delay-1">
+                    <div class="back-btn me-3" onclick="showPage('page-home')">
+                        <i class="bi bi-chevron-right"></i>
+                    </div>
+                    <h4 class="fw-bold m-0" style="color: #1a202c;">سبد خرید</h4>
+                </div>
+
+                <div id="cartItemsContainer">
+                    <!-- آیتم‌ها توسط جاوااسکریپت رندر می‌شوند -->
+                </div>
+
+                <div class="receipt-box anim-item delay-5" id="receiptBox" style="display: none;">
+                    <div class="receipt-row">
+                        <span>جمع جزء</span>
+                        <span class="fw-bold text-dark" id="cartSubtotal" style="color: #1a202c;">۰ تومان</span>
+                    </div>
+                    <div class="receipt-total">
+                        <span>مجموع</span>
+                        <span id="cartTotal" style="color: #1a202c;">۰ تومان</span>
+                    </div>
+                </div>
+
+                <button class="checkout-btn anim-item delay-6" id="checkoutBtn" style="display: none;">تسویه حساب</button>
+            </div>
+        </div>
+
+        <!-- ==================== صفحه چهارم (درباره کافه) ==================== -->
+        <div id="page-about" class="page pb-5">
+            <div class="page-inner">
+                <div class="d-flex align-items-center mb-4 anim-item delay-1">
+                    <div class="back-btn me-3" onclick="showPage('page-home')">
+                        <i class="bi bi-chevron-right"></i>
+                    </div>
+                    <h4 class="fw-bold m-0" style="color: #1a202c;">درباره ما</h4>
+                </div>
+
+                <div class="about-header anim-item delay-2">
+                    @if (showLogo)
+                    {
+                        <img src="@tenantImagePath" class="about-logo" alt="@tenantName" onerror="this.src='https://via.placeholder.com/100/2C7A7B/ffffff?text=Cafe'">
+                    }
+                    else
+                    {
+                        <img src="https://images.pexels.com/photos/1833336/pexels-photo-1833336.jpeg?auto=compress&cs=tinysrgb&w=400" class="about-logo" alt="Cafe Logo" onerror="this.src='https://via.placeholder.com/100/2C7A7B/ffffff?text=Cafe'">
+                    }
+                    <h2 class="about-title">@tenantName</h2>
+                    <p class="about-subtitle">@(string.IsNullOrWhiteSpace(tenantDescription) ? "منوی دیجیتال رستوران" : tenantDescription)</p>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(tenantDescription))
+                {
+                    <div class="about-card anim-item delay-3">
+                        <h5><i class="bi bi-info-circle-fill"></i> درباره ما</h5>
+                        <p>@tenantDescription</p>
+                    </div>
+                }
+
+                <div class="about-card anim-item delay-4">
+                    <h5><i class="bi bi-geo-alt-fill"></i> اطلاعات تماس</h5>
+                    @if (!string.IsNullOrWhiteSpace(tenantAddress))
+                    {
+                        <div class="info-row">
+                            <i class="bi bi-geo-alt"></i>
+                            <span>@tenantAddress</span>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(tenantPhone))
+                    {
+                        <div class="info-row">
+                            <i class="bi bi-telephone"></i>
+                            <span><a href="tel:@tenantPhone" class="text-decoration-none text-dark">@tenantPhone</a></span>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(workingHours))
+                    {
+                        <div class="info-row">
+                            <i class="bi bi-clock"></i>
+                            <span>ساعت کاری: @workingHours</span>
+                        </div>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(tenantInstagram) || !string.IsNullOrWhiteSpace(tenantTelegram) || !string.IsNullOrWhiteSpace(tenantWebSite))
+                {
+                    <div class="about-card anim-item delay-5 text-center">
+                        <h5 class="justify-content-center"><i class="bi bi-share-fill"></i> ما را دنبال کنید</h5>
+                        <div class="social-icons">
+                            @if (!string.IsNullOrWhiteSpace(tenantInstagram))
+                            {
+                                <a href="@tenantInstagram" target="_blank" rel="noopener"><i class="bi bi-instagram"></i></a>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(tenantTelegram))
+                            {
+                                <a href="@tenantTelegram" target="_blank" rel="noopener"><i class="bi bi-telegram"></i></a>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(tenantWebSite))
+                            {
+                                <a href="@tenantWebSite" target="_blank" rel="noopener"><i class="bi bi-globe"></i></a>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+    </div>
+
+    <!-- نوار پایین (دقیقاً مطابق ساختار و کلاس‌های قالب اصلی) -->
+    <div class="bottom-nav" id="mainNav">
+        <i class="bi bi-house-door-fill nav-icon active" onclick="showPage('page-home')"></i>
+        <i class="bi bi-search nav-icon" onclick="showPage('page-home'); document.getElementById('searchInput').focus();"></i>
+        <div class="nav-cart-btn" id="navCartBtn" onclick="showPage('page-cart')">
+            <i class="bi bi-cart2"></i>
+            <span class="cart-badge" id="cartBadge">0</span>
+        </div>
+        <i class="bi bi-info-circle nav-icon" onclick="showPage('page-about')"></i>
+        <i class="bi bi-person nav-icon" onclick="showPage('page-about')"></i>
+    </div>
+
+    <!-- دکمه بازگشت به بالا -->
+    <div class="scroll-top-btn" id="scrollTopBtn" onclick="scrollToTop()">
+        <i class="bi bi-arrow-up"></i>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // ==================== داده‌های دریافتی از سرور ====================
+
+    const categories = [
+        { id: 'all', name: 'همه', icon: 'bi-grid-fill' },
+        @foreach (var cat in categories)
+        {
+                @:{ id: '@cat.Id', name: '@cat.Title', icon: 'bi-tag-fill' },
+        }
+    ];
+
+    const allFoods = [
+        @foreach (var item in items)
+        {
+                var imgPath = string.IsNullOrWhiteSpace(item.ImagePath)
+                        ? "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=600"
+                        : item.ImagePath;
+                var desc = item.Description ?? "";
+
+                <text>
+                {
+                    id: @item.Id,
+                    name: '@item.Name',
+                    price: @item.Price,
+                    category: '@item.MenuCategoryId',
+                    img: '@imgPath',
+                    desc: '@desc',
+                    ingredients: []
+                },
+                </text>
+        }
+    ];
+
+    // ==================== متغیرهای وضعیت ====================
+    let currentCategory = 'all';
+    let isListView = false;
+    let cart = [];
+    let searchQuery = '';
+    let currentDetailFoodId = null;
+    let detailQty = 1;
+
+    const categoryContainer = document.getElementById('categoryContainer');
+    const foodsContainer = document.getElementById('foodsContainer');
+    const sectionTitle = document.getElementById('sectionTitle');
+    const countBadge = document.getElementById('countBadge');
+    const viewToggleBtn = document.getElementById('viewToggleBtn');
+    const viewIcon = document.getElementById('viewIcon');
+    const cartBadge = document.getElementById('cartBadge');
+    const cartItemsContainer = document.getElementById('cartItemsContainer');
+    const receiptBox = document.getElementById('receiptBox');
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    const scrollArea = document.getElementById('mainScrollArea');
+    const scrollTopBtn = document.getElementById('scrollTopBtn');
+    const navCartBtn = document.getElementById('navCartBtn');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    // ==================== توابع رندر و تعامل ====================
+
+    function renderCategories() {
+        if (!categoryContainer) return;
+        categoryContainer.innerHTML = '';
+        categories.forEach((cat) => {
+            const btn = document.createElement('button');
+            btn.className = `filter-btn ${cat.id === currentCategory ? 'active' : ''}`;
+            btn.dataset.categoryId = cat.id;
+            btn.dataset.categoryName = cat.name;
+            btn.innerHTML = `
+                <i class="bi ${cat.icon}"></i>
+                <span>${cat.name}</span>
+            `;
+            categoryContainer.appendChild(btn);
+        });
+    }
+
+    function getFilteredFoods() {
+        let filtered = allFoods;
+
+        if (currentCategory !== 'all') {
+            filtered = filtered.filter(food => food.category == currentCategory);
+        }
+
+        if (searchQuery.trim() !== '') {
+            const query = searchQuery.trim().toLowerCase();
+            filtered = filtered.filter(food =>
+                food.name.toLowerCase().includes(query) ||
+                (food.desc && food.desc.toLowerCase().includes(query))
+            );
+        }
+
+        return filtered;
+    }
+
+    function renderFoods() {
+        if (!foodsContainer) return;
+
+        foodsContainer.innerHTML = '';
+        const filteredFoods = getFilteredFoods();
+
+        updateSectionTitle(filteredFoods.length);
+
+        if (filteredFoods.length === 0) {
+            foodsContainer.innerHTML = '<div class="col-12 text-center py-5 w-100" style="color: #4a5568;">موردی یافت نشد.</div>';
+            return;
+        }
+
+        filteredFoods.forEach((food, index) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'food-item-wrapper';
+            wrapper.style.animationDelay = `${index * 0.1}s`;
+            wrapper.classList.add('card-entrance');
+
+            const cartItem = cart.find(item => item.id === food.id);
+            const count = cartItem ? cartItem.quantity : 0;
+
+            wrapper.innerHTML = `
+                <div class="food-card" onclick="openFoodDetail(${food.id})">
+                    <img src="${food.img}" class="food-img-small" alt="${food.name}" onerror="this.src='https://via.placeholder.com/100/2C7A7B/ffffff?text=Food'">
+                    <div class="food-info">
+                        <div class="food-title">${food.name}</div>
+                        <div class="food-ingredients">
+                            ${food.desc ? `<span class="small text-muted">${food.desc}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="food-bottom-row">
+                        <div class="food-price">${food.price.toLocaleString('fa-IR')} تومان</div>
+                        <div class="qty-control" id="qty-control-${food.id}">
+                            ${count > 0 ? `
+                                <button class="qty-btn-small" onclick="event.stopPropagation(); handleCardAction(${food.id}, -1)">
+                                    <i class="bi bi-dash-lg"></i>
+                                </button>
+                                <span class="qty-count" id="qty-count-${food.id}">${count}</span>
+                                <button class="qty-btn-small add-btn-only" onclick="event.stopPropagation(); handleCardAction(${food.id}, 1)">
+                                    <i class="bi bi-plus-lg"></i>
+                                </button>
+                            ` : `
+                                <button class="qty-btn-small add-btn-only" onclick="event.stopPropagation(); handleCardAction(${food.id}, 1)">
+                                    <i class="bi bi-plus-lg"></i>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+            foodsContainer.appendChild(wrapper);
+        });
+    }
+
+    function openFoodDetail(id) {
+        const food = allFoods.find(f => f.id === id);
+        if (!food) return;
+
+        currentDetailFoodId = food.id;
+        detailQty = 1;
+
+        document.getElementById('detailImg').src = food.img;
+        document.getElementById('detailTitle').textContent = food.name;
+        document.getElementById('detailPrice').textContent = `${food.price.toLocaleString('fa-IR')} تومان`;
+        document.getElementById('detailDesc').textContent = food.desc || 'توضیحاتی ثبت نشده است.';
+        document.getElementById('detailQty').textContent = detailQty;
+
+        const addBtn = document.getElementById('detailAddBtn');
+        addBtn.onclick = () => {
+            addToCart(currentDetailFoodId, detailQty);
+            showPage('page-cart');
+        };
+
+        showPage('page-detail');
+    }
+
+    function adjustDetailQty(change) {
+        detailQty += change;
+        if (detailQty < 1) detailQty = 1;
+        document.getElementById('detailQty').textContent = detailQty;
+    }
+
+    function selectCategory(id, name) {
+        if (currentCategory === id) return;
+        currentCategory = id;
+
+        const allBtns = categoryContainer.querySelectorAll('.filter-btn');
+        allBtns.forEach((btn) => {
+            if (btn.dataset.categoryId == id) {
+                btn.classList.add('active');
+                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+
+        renderFoods();
+    }
+
+    function updateSectionTitle(count) {
+        let title = 'همه غذاها';
+        if (currentCategory !== 'all') {
+            const cat = categories.find(c => c.id == currentCategory);
+            title = cat ? `غذاهای ${cat.name}` : 'غذاها';
+        }
+        if (searchQuery.trim() !== '') {
+            title = `نتایج جستجو`;
+        }
+        if (sectionTitle) sectionTitle.textContent = title;
+        if (countBadge) countBadge.textContent = count;
+    }
+
+    function clearSearch() {
+        searchInput.value = '';
+        searchQuery = '';
+        clearSearchBtn.classList.remove('show');
+        renderFoods();
+    }
+
+    function toggleView() {
+        isListView = !isListView;
+        if (isListView) {
+            foodsContainer.classList.remove('grid-mode');
+            foodsContainer.classList.add('list-mode');
+            viewToggleBtn.classList.add('active');
+            viewIcon.className = 'bi bi-grid-3x3-gap-fill';
+        } else {
+            foodsContainer.classList.remove('list-mode');
+            foodsContainer.classList.add('grid-mode');
+            viewToggleBtn.classList.remove('active');
+            viewIcon.className = 'bi bi-list-ul';
+        }
+        renderFoods();
+    }
+
+    function showPage(pageId) {
+        const pages = document.querySelectorAll('.page');
+        const mainNav = document.getElementById('mainNav');
+
+        pages.forEach(page => page.classList.remove('active'));
+
+        const targetPage = document.getElementById(pageId);
+        if (targetPage) {
+            targetPage.classList.add('active');
+            scrollArea.scrollTop = 0;
+            scrollTopBtn.classList.remove('show');
+
+            if (pageId === 'page-home' || pageId === 'page-about' || pageId === 'page-cart') {
+                mainNav.style.display = 'flex';
+            } else {
+                mainNav.style.display = 'none';
+            }
+
+            if (pageId === 'page-cart') {
+                renderCartPage();
+            }
+        }
+    }
+
+    function addToCart(foodId, quantity = 1) {
+        const food = allFoods.find(f => f.id === foodId);
+        if (!food) return;
+
+        const existingItem = cart.find(item => item.id === foodId);
+        if (existingItem) {
+            existingItem.quantity += quantity;
+        } else {
+            cart.push({ ...food, quantity: quantity });
+        }
+
+        updateCartBadge();
+        updateCardUI(foodId);
+    }
+
+    function removeFromCart(foodId) {
+        const existingItem = cart.find(item => item.id === foodId);
+        if (existingItem) {
+            existingItem.quantity -= 1;
+            if (existingItem.quantity <= 0) {
+                cart = cart.filter(item => item.id !== foodId);
+            }
+        }
+
+        updateCartBadge();
+        renderCartPage();
+        updateCardUI(foodId);
+    }
+
+    function updateCartBadge() {
+        const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+        if (totalItems > 0) {
+            cartBadge.textContent = totalItems;
+            cartBadge.classList.add('show');
+        } else {
+            cartBadge.classList.remove('show');
+        }
+    }
+
+    function updateCardUI(foodId) {
+        const cartItem = cart.find(item => item.id === foodId);
+        const count = cartItem ? cartItem.quantity : 0;
+        const control = document.getElementById(`qty-control-${foodId}`);
+        if (control) {
+            if (count > 0) {
+                control.innerHTML = `
+                    <button class="qty-btn-small" onclick="event.stopPropagation(); handleCardAction(${foodId}, -1)">
+                        <i class="bi bi-dash-lg"></i>
+                    </button>
+                    <span class="qty-count" id="qty-count-${foodId}">${count}</span>
+                    <button class="qty-btn-small add-btn-only" onclick="event.stopPropagation(); handleCardAction(${foodId}, 1)">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                `;
+            } else {
+                control.innerHTML = `
+                    <button class="qty-btn-small add-btn-only" onclick="event.stopPropagation(); handleCardAction(${foodId}, 1)">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                `;
+            }
+        }
+    }
+
+    function handleCardAction(foodId, change) {
+        if (change > 0) {
+            addToCart(foodId, change);
+        } else {
+            removeFromCart(foodId);
+        }
+    }
+
+    function renderCartPage() {
+        cartItemsContainer.innerHTML = '';
+        if (cart.length === 0) {
+            cartItemsContainer.innerHTML = `
+                <div class="empty-cart anim-item delay-2">
+                    <i class="bi bi-cart-x"></i>
+                    <h5>سبد خرید شما خالی است</h5>
+                    <p class="small">برای شروع، غذای خوشمزه‌ای اضافه کنید!</p>
+                </div>
+            `;
+            receiptBox.style.display = 'none';
+            checkoutBtn.style.display = 'none';
+            return;
+        }
+
+        cart.forEach((item, index) => {
+            const cartItem = document.createElement('div');
+            cartItem.className = 'cart-item';
+            cartItem.style.animationDelay = `${index * 0.1}s`;
+            cartItem.innerHTML = `
+                <img src="${item.img}" class="cart-img" alt="${item.name}" onerror="this.src='https://via.placeholder.com/60/2C7A7B/ffffff?text=F'">
+                <div class="flex-grow-1">
+                    <h6 class="fw-bold mb-1" style="font-size: 13px; color: #1a202c;">${item.name}</h6>
+                    <span class="cart-qty">${item.quantity} عدد</span>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold" style="font-size: 13px; color: var(--primary-color);">${(item.price * item.quantity).toLocaleString('fa-IR')} تومان</div>
+                    <button class="btn btn-sm text-danger p-0 mt-1" onclick="removeFromCart(${item.id})" style="font-size: 10px;">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `;
+            cartItemsContainer.appendChild(cartItem);
+        });
+
+        const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        document.getElementById('cartSubtotal').textContent = `${subtotal.toLocaleString('fa-IR')} تومان`;
+        document.getElementById('cartTotal').textContent = `${subtotal.toLocaleString('fa-IR')} تومان`;
+
+        receiptBox.style.display = 'block';
+        checkoutBtn.style.display = 'block';
+    }
+
+    function scrollToTop() {
+        scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        renderCategories();
+        setTimeout(() => {
+            renderFoods();
+        }, 100);
+
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                if (searchQuery.trim() !== '') {
+                    clearSearchBtn.classList.add('show');
+                } else {
+                    clearSearchBtn.classList.remove('show');
+                }
+                renderFoods();
+            });
+        }
+
+        if (scrollArea) {
+            scrollArea.addEventListener('scroll', () => {
+                if (scrollArea.scrollTop > 300) {
+                    scrollTopBtn.classList.add('show');
+                } else {
+                    scrollTopBtn.classList.remove('show');
+                }
+            });
+        }
+
+        if (categoryContainer) {
+            let isPointerDown = false;
+            let startX;
+            let scrollLeftStart;
+            let hasDragged = false;
+            const dragThreshold = 8;
+
+            categoryContainer.addEventListener('pointerdown', (e) => {
+                isPointerDown = true;
+                hasDragged = false;
+                startX = e.clientX;
+                scrollLeftStart = categoryContainer.scrollLeft;
+                categoryContainer.classList.add('dragging');
+            });
+
+            categoryContainer.addEventListener('pointermove', (e) => {
+                if (!isPointerDown) return;
+                const currentX = e.clientX;
+                const diff = currentX - startX;
+                if (Math.abs(diff) > dragThreshold) {
+                    hasDragged = true;
+                    categoryContainer.scrollLeft = scrollLeftStart - diff;
+                    e.preventDefault();
+                }
+            });
+
+            const endDrag = () => {
+                isPointerDown = false;
+                categoryContainer.classList.remove('dragging');
+            };
+
+            categoryContainer.addEventListener('pointerup', (e) => {
+                endDrag();
+                if (!hasDragged) {
+                    const targetBtn = e.target.closest('.filter-btn');
+                    if (targetBtn) {
+                        const id = targetBtn.dataset.categoryId;
+                        const name = targetBtn.dataset.categoryName;
+                        selectCategory(id, name);
+                    }
+                }
+                setTimeout(() => { hasDragged = false; }, 50);
+            });
+
+            categoryContainer.addEventListener('pointerleave', () => {
+                endDrag();
+            });
+        }
+    });
+</script>

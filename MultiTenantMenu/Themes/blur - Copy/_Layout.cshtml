@@ -1,0 +1,1379 @@
+﻿ @using MultiTenantMenu.ViewModels
+@model MenuPageViewModel
+@{
+    var tenant = Model.Tenant;
+    var theme = Model.Theme;
+    var setting = Model.ThemeSetting;
+}
+
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Delivery UI - Refactored Responsive</title>
+    <!-- Bootstrap 5 RTL CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <!-- Google Fonts: Vazirmatn (فارسی) -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+
+        /* ==================== متغیرهای رنگ ==================== */
+        :root {
+            --primary-color: #2C7A7B;
+            --primary-hover: #285E61;
+            --primary-light: rgba(44, 122, 123, 0.15);
+            --primary-shadow: rgba(44, 122, 123, 0.4);
+        }
+
+        /* ==================== پس‌زمینه ==================== */
+        body {
+            background: linear-gradient(135deg, #8a9bb5 0%, #b8c5d6 50%, #d1d9e6 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 5px;
+            overflow: hidden;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+            body::before {
+                content: '';
+                position: absolute;
+                width: 350px;
+                height: 350px;
+                background: rgba(255, 255, 255, 0.15);
+                border-radius: 50%;
+                top: -120px;
+                right: -120px;
+                filter: blur(70px);
+            }
+
+            body::after {
+                content: '';
+                position: absolute;
+                width: 400px;
+                height: 400px;
+                background: rgba(200, 210, 230, 0.2);
+                border-radius: 50%;
+                bottom: -150px;
+                left: -150px;
+                filter: blur(80px);
+            }
+
+        /* ==================== کانتینر اصلی ==================== */
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            height: calc(100vh - 10px);
+            max-height: 890px;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(35px) saturate(150%);
+            -webkit-backdrop-filter: blur(35px) saturate(150%);
+            border-radius: 35px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+            position: relative;
+            color: #2d3748;
+            z-index: 10;
+        }
+
+        @@media (min-width: 600px) {
+            .app-container {
+                max-width: 700px;
+                height: calc(100vh - 10px);
+                max-height: 890px;
+                border-radius: 30px;
+            }
+        }
+
+        @@media (min-width: 900px) {
+            .app-container {
+                max-width: 1000px;
+                height: calc(100vh - 10px);
+                max-height: 890px;
+                border-radius: 30px;
+            }
+        }
+
+        .app-content {
+            padding: 30px 0 120px 0;
+            height: 100%;
+            overflow-y: auto;
+            scrollbar-width: none;
+            scroll-behavior: smooth;
+        }
+
+            .app-content::-webkit-scrollbar {
+                display: none;
+            }
+
+        /* ==================== انیمیشن‌ها ==================== */
+        .page {
+            display: none;
+        }
+
+            .page.active {
+                display: block;
+            }
+
+        .anim-item {
+            opacity: 0;
+            transform: translateY(30px);
+            animation: slideUpFade 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @@keyframes slideUpFade {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-entrance {
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+            animation: cardIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @@keyframes cardIn {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .delay-1 {
+            animation-delay: 0.15s;
+        }
+
+        .delay-2 {
+            animation-delay: 0.3s;
+        }
+
+        .delay-3 {
+            animation-delay: 0.45s;
+        }
+
+        @@keyframes clickPulse {
+            0% {
+                transform: scale(1);
+            }
+
+            30% {
+                transform: scale(1.25) rotate(-3deg);
+            }
+
+            50% {
+                transform: scale(0.9) rotate(3deg);
+            }
+
+            70% {
+                transform: scale(1.1) rotate(-2deg);
+            }
+
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .click-anim {
+            animation: clickPulse 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards !important;
+        }
+
+        /* ==================== صفحه اول ==================== */
+        .page-inner {
+            padding: 0 20px;
+        }
+
+        @@media (min-width: 600px) {
+            .page-inner {
+                padding: 0 30px;
+            }
+        }
+
+        .header-text h6 {
+            font-size: 12px;
+            color: #4a5568;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .header-text h4 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a202c;
+            line-height: 1.3;
+        }
+
+        @@media (min-width: 600px) {
+            .header-text h6 {
+                font-size: 14px;
+            }
+
+            .header-text h4 {
+                font-size: 24px;
+            }
+        }
+
+        .profile-pic {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            background-color: #cbd5e0;
+        }
+
+        /* ==================== نوار جستجو ==================== */
+        .search-wrapper {
+            margin-top: 15px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 45px 12px 20px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            font-size: 13px;
+            color: #1a202c;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            text-align: right;
+        }
+
+            .search-input::placeholder {
+                color: #718096;
+                font-weight: 400;
+            }
+
+            .search-input:focus {
+                background: rgba(255, 255, 255, 0.7);
+                border-color: var(--primary-color);
+                box-shadow: 0 4px 20px var(--primary-light), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            }
+
+        @@media (min-width: 600px) {
+            .search-input {
+                font-size: 15px;
+                padding: 14px 50px 14px 22px;
+            }
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            right: auto;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #718096;
+            font-size: 16px;
+            pointer-events: none;
+        }
+
+        .clear-search-btn {
+            position: absolute;
+            left: 15px;
+            right: auto;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary-color);
+            font-size: 18px;
+            cursor: pointer;
+            display: none;
+            transition: all 0.2s;
+        }
+
+            .clear-search-btn.show {
+                display: block;
+            }
+
+            .clear-search-btn:hover {
+                color: var(--primary-hover);
+            }
+
+        /* ==================== کانتینر استیکی ==================== */
+        .sticky-filter-wrapper {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 15px 0;
+            margin-top: 15px;
+            -webkit-mask-image: linear-gradient(to left, transparent, black 5%, black 95%, transparent);
+            mask-image: linear-gradient(to left, transparent, black 5%, black 95%, transparent);
+        }
+
+        .filter-scroll {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 5px 20px;
+            scroll-behavior: smooth;
+            cursor: grab;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @@media (min-width: 600px) {
+            .filter-scroll {
+                padding: 5px 30px;
+                gap: 15px;
+            }
+        }
+
+        .filter-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-scroll.dragging {
+            cursor: grabbing;
+            scroll-behavior: auto;
+        }
+
+        .filter-btn {
+            min-width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.5);
+            color: #4a5568;
+            font-size: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.4s ease;
+            flex-shrink: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+            .filter-btn span {
+                font-size: 8px;
+                font-weight: 600;
+                margin-top: 2px;
+                pointer-events: none;
+            }
+
+            .filter-btn.active {
+                background: var(--primary-color);
+                color: #fff;
+                border-color: var(--primary-color);
+                box-shadow: 0 6px 20px var(--primary-shadow);
+            }
+
+        @@media (min-width: 600px) {
+            .filter-btn {
+                min-width: 60px;
+                height: 60px;
+                font-size: 22px;
+            }
+
+                .filter-btn span {
+                    font-size: 10px;
+                }
+        }
+
+        /* ==================== هدر بخش ==================== */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0 10px;
+        }
+
+        .section-title-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a202c;
+            margin: 0;
+        }
+
+        @@media (min-width: 600px) {
+            .section-title {
+                font-size: 18px;
+            }
+        }
+
+        .count-badge {
+            background: var(--primary-color);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+            min-width: 22px;
+            text-align: center;
+            box-shadow: 0 2px 10px var(--primary-shadow);
+            transition: all 0.3s ease;
+        }
+
+        @@media (min-width: 600px) {
+            .count-badge {
+                font-size: 13px;
+                padding: 3px 10px;
+            }
+        }
+
+        .view-toggle-btn {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4a5568;
+            font-size: 16px;
+            cursor: pointer;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            transition: all 0.4s;
+        }
+
+            .view-toggle-btn:hover {
+                background: rgba(255, 255, 255, 0.7);
+                color: var(--primary-color);
+            }
+
+            .view-toggle-btn.active {
+                background: var(--primary-color);
+                color: #fff;
+                border-color: var(--primary-color);
+            }
+
+        @@media (min-width: 600px) {
+            .view-toggle-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+        }
+
+        /* ==================== کانتینر غذاها ==================== */
+        .foods-container {
+            display: flex;
+            flex-wrap: wrap;
+            margin: -12px;
+        }
+
+        .food-item-wrapper {
+            padding: 12px;
+            transition: all 0.5s ease;
+        }
+
+        .foods-container.grid-mode .food-item-wrapper {
+            width: 50%;
+            padding: 12px;
+        }
+
+        @@media (min-width: 600px) {
+            .foods-container.grid-mode .food-item-wrapper {
+                width: 33.333%;
+            }
+        }
+
+        @@media (min-width: 900px) {
+            .foods-container.grid-mode .food-item-wrapper {
+                width: 25%;
+            }
+        }
+
+        .foods-container.list-mode {
+            margin: -12px -10px;
+        }
+
+            .foods-container.list-mode .food-item-wrapper {
+                width: 100%;
+                padding: 12px 10px;
+            }
+
+        /* ==================== کارت غذا ==================== */
+        .food-card {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(25px) saturate(150%);
+            -webkit-backdrop-filter: blur(25px) saturate(150%);
+            border-radius: 18px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: transform 0.3s;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            position: relative;
+            overflow: visible;
+        }
+
+            .food-card:hover {
+                transform: translateY(-5px) scale(1.02);
+            }
+
+        .food-img-small {
+            object-fit: cover;
+            border-radius: 50%;
+            background-color: #cbd5e0;
+            flex-shrink: 0;
+            border: 4px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        }
+
+        .food-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .food-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 4px;
+            text-align: center;
+        }
+
+        @@media (min-width: 600px) {
+            .food-title {
+                font-size: 14px;
+            }
+        }
+
+        .food-ingredients {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .ingredient-tag {
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 8px;
+            padding: 2px 6px;
+            font-size: 10px;
+            line-height: 1;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            white-space: nowrap;
+            color: #4a5568;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+            .ingredient-tag .emoji {
+                font-size: 11px;
+            }
+
+        @@media (min-width: 600px) {
+            .ingredient-tag {
+                font-size: 12px;
+                padding: 3px 8px;
+            }
+
+                .ingredient-tag .emoji {
+                    font-size: 13px;
+                }
+        }
+
+        .food-bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-top: auto;
+            padding-top: 4px;
+        }
+
+        .food-price {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        @@media (min-width: 600px) {
+            .food-price {
+                font-size: 15px;
+            }
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 20px;
+            padding: 2px;
+            gap: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .qty-btn-small {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.8);
+            color: #4a5568;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+
+            .qty-btn-small:hover {
+                background: var(--primary-color);
+                color: #fff;
+            }
+
+            .qty-btn-small:active {
+                transform: scale(0.9);
+            }
+
+            .qty-btn-small.add-btn-only {
+                background: var(--primary-color);
+                color: #fff;
+                width: 30px;
+                height: 30px;
+                box-shadow: 0 4px 15px var(--primary-shadow);
+            }
+
+                .qty-btn-small.add-btn-only:hover {
+                    background: var(--primary-hover);
+                }
+
+        @@media (min-width: 600px) {
+            .qty-btn-small {
+                width: 30px;
+                height: 30px;
+                font-size: 14px;
+            }
+
+                .qty-btn-small.add-btn-only {
+                    width: 34px;
+                    height: 34px;
+                }
+        }
+
+        .qty-count {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1a202c;
+            min-width: 16px;
+            text-align: center;
+        }
+
+        .foods-container.grid-mode .food-card {
+            padding-top: 60px;
+            margin-top: 36px;
+            min-height: 185px;
+        }
+
+        @@media (min-width: 600px) {
+            .foods-container.grid-mode .food-card {
+                padding-top: 70px;
+                margin-top: 45px;
+                min-height: 210px;
+            }
+        }
+
+        .foods-container.grid-mode .food-img-small {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 100px;
+            margin-bottom: 0;
+            z-index: 2;
+        }
+
+        @@media (min-width: 600px) {
+            .foods-container.grid-mode .food-img-small {
+                width: 120px;
+                height: 120px;
+                top: -45px;
+            }
+        }
+
+        .foods-container.list-mode .food-card {
+            flex-direction: row;
+            align-items: center;
+            padding: 12px 100px 12px 12px;
+            gap: 0;
+            min-height: 110px;
+            overflow: visible;
+        }
+
+        @@media (min-width: 600px) {
+            .foods-container.list-mode .food-card {
+                padding: 15px 130px 15px 15px;
+                min-height: 130px;
+            }
+        }
+
+        .foods-container.list-mode .food-img-small {
+            position: absolute;
+            right: -10px;
+            left: auto;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 110px;
+            height: 110px;
+            margin-bottom: 0;
+            border: 4px solid rgba(255, 255, 255, 0.9);
+            box-shadow: -5px 10px 25px rgba(0,0,0,0.12);
+            z-index: 2;
+            border-radius: 50%;
+        }
+
+        @@media (min-width: 600px) {
+            .foods-container.list-mode .food-img-small {
+                width: 130px;
+                height: 130px;
+                right: -15px;
+            }
+        }
+
+        .foods-container.list-mode .food-info {
+            flex-grow: 1;
+            align-items: flex-start;
+            padding-right: 10px;
+            padding-left: 0;
+            margin-top: 0;
+        }
+
+        .foods-container.list-mode .food-title {
+            text-align: right;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        @@media (min-width: 600px) {
+            .foods-container.list-mode .food-title {
+                font-size: 18px;
+            }
+        }
+
+        .foods-container.list-mode .food-ingredients {
+            justify-content: flex-start;
+        }
+
+        .foods-container.list-mode .food-bottom-row {
+            position: static;
+            flex-direction: column;
+            align-items: flex-start;
+            width: auto;
+            margin-top: 0;
+            gap: 4px;
+        }
+
+        .foods-container.list-mode .food-price {
+            font-size: 15px;
+        }
+
+        @@media (min-width: 600px) {
+            .foods-container.list-mode .food-price {
+                font-size: 18px;
+            }
+        }
+
+        /* ==================== Badge سبد خرید ==================== */
+        .cart-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #fff;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+            .cart-badge.show {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+        /* ==================== نوار پایین (ریفکتور شده) ==================== */
+        .bottom-nav {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(30px) saturate(150%);
+            -webkit-backdrop-filter: blur(30px) saturate(150%);
+            border-radius: 30px;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            z-index: 200;
+            /* اطمینان از عدم کشیدگی بیش از حد */
+            max-width: 450px;
+            margin: 0 auto;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            color: #4a5568;
+            cursor: pointer;
+            transition: 0.4s;
+        }
+
+            .nav-icon.active {
+                color: var(--primary-color);
+            }
+
+        @@media (min-width: 600px) {
+            .bottom-nav {
+                left: 50%;
+                transform: translateX(-50%);
+                width: 380px;
+                right: auto;
+            }
+
+            .nav-icon {
+                font-size: 22px;
+            }
+        }
+
+        @@media (min-width: 900px) {
+            .bottom-nav {
+                width: 400px;
+            }
+        }
+
+        .nav-cart-btn {
+            background: var(--primary-color);
+            color: #fff;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 8px 25px var(--primary-shadow);
+            cursor: pointer;
+            transform: translateY(-10px);
+            border: 4px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+        }
+
+        @@media (min-width: 600px) {
+            .nav-cart-btn {
+                width: 55px;
+                height: 55px;
+                font-size: 24px;
+            }
+        }
+
+        /* موج افکت روی سبد خرید */
+        .cart-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--primary-light);
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: -1;
+            animation: rippleEffect 0.6s ease-out forwards;
+        }
+
+        @@keyframes rippleEffect {
+            0% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: scale(2.5);
+                opacity: 0;
+            }
+        }
+
+        /* ==================== دکمه بازگشت به بالا ==================== */
+        .scroll-top-btn {
+            position: absolute;
+            bottom: 85px;
+            left: 25px;
+            right: auto;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px var(--primary-shadow);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            z-index: 300;
+            opacity: 0;
+            transform: translateY(20px) scale(0.8);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+
+            .scroll-top-btn.show {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                pointer-events: auto;
+            }
+
+            .scroll-top-btn:hover {
+                background: var(--primary-hover);
+                transform: translateY(-3px) scale(1.05);
+            }
+
+            .scroll-top-btn:active {
+                transform: scale(0.95);
+            }
+
+        @@media (min-width: 600px) {
+            .scroll-top-btn {
+                left: 35px;
+                bottom: 100px;
+                width: 50px;
+                height: 50px;
+                font-size: 22px;
+            }
+        }
+
+        /* ==================== انیمیشن پرتاب به سبد ==================== */
+        .fly-item {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            z-index: 9999;
+            pointer-events: none;
+            border: 3px solid #fff;
+            box-shadow: 0 0 30px var(--primary-shadow), 0 0 60px var(--primary-light);
+            transition: all 0.9s cubic-bezier(0.2, 0.6, 0.4, 1);
+        }
+
+        /* ==================== صفحه جزئیات ==================== */
+        .back-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: #1a202c;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .detail-img-container {
+            display: flex;
+            justify-content: center;
+            margin: 25px 0;
+        }
+
+        .detail-img {
+            width: 220px;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 50%;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            border: 5px solid rgba(255, 255, 255, 0.9);
+            background-color: #cbd5e0;
+        }
+
+        @@media (min-width: 600px) {
+            .detail-img {
+                width: 300px;
+                height: 300px;
+            }
+        }
+
+        .detail-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+
+        .price-pill {
+            background: var(--primary-light);
+            color: var(--primary-color);
+            padding: 5px 18px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 700;
+            display: inline-block;
+            border: 1px solid var(--primary-shadow);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        @@media (min-width: 600px) {
+            .detail-title {
+                font-size: 28px;
+            }
+
+            .price-pill {
+                font-size: 18px;
+                padding: 8px 22px;
+            }
+        }
+
+        .ingredients-box {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 18px;
+            padding: 12px 18px;
+            margin-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .qty-btn {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            font-weight: bold;
+            color: #1a202c;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+            .qty-btn:hover {
+                background: var(--primary-color);
+                color: #fff;
+            }
+
+            .qty-btn:active {
+                transform: scale(0.9);
+            }
+
+        .detail-qty-value {
+            font-size: 24px;
+            font-weight: 700;
+            min-width: 40px;
+            text-align: center;
+            color: #1a202c;
+        }
+
+        .add-btn {
+            background: var(--primary-color);
+            color: #fff;
+            border-radius: 18px;
+            padding: 14px;
+            width: 100%;
+            font-weight: 600;
+            border: none;
+            margin-top: 25px;
+            box-shadow: 0 10px 30px var(--primary-shadow);
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+            .add-btn:hover {
+                background: var(--primary-hover);
+            }
+
+            .add-btn:active {
+                transform: scale(0.98);
+            }
+
+        /* ==================== سبد خرید ==================== */
+        .cart-item {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 18px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            animation: slideUpFade 0.5s ease forwards;
+        }
+
+        .cart-img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-left: 12px;
+            margin-right: 0;
+            background-color: #cbd5e0;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+        }
+
+        @@media (min-width: 600px) {
+            .cart-img {
+                width: 80px;
+                height: 80px;
+            }
+        }
+
+        .cart-qty {
+            background: var(--primary-light);
+            color: var(--primary-color);
+            padding: 2px 7px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--primary-shadow);
+        }
+
+        .receipt-box {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 18px;
+            padding: 18px;
+            margin-top: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #4a5568;
+        }
+
+        .receipt-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(0, 0, 0, 0.1);
+            font-weight: 700;
+            font-size: 16px;
+            color: #1a202c;
+        }
+
+        .checkout-btn {
+            background: var(--primary-color);
+            color: #fff;
+            border-radius: 22px;
+            padding: 14px;
+            width: 100%;
+            font-weight: 600;
+            border: none;
+            margin-top: 20px;
+            font-size: 15px;
+            box-shadow: 0 10px 30px var(--primary-shadow);
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 30px 20px;
+            color: #4a5568;
+        }
+
+            .empty-cart i {
+                font-size: 50px;
+                color: rgba(0, 0, 0, 0.1);
+                margin-bottom: 12px;
+            }
+
+        /* ==================== درباره ما ==================== */
+        .about-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .about-logo {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 12px;
+            background-color: #cbd5e0;
+        }
+
+        .about-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 4px;
+        }
+
+        .about-subtitle {
+            font-size: 12px;
+            color: #4a5568;
+        }
+
+        .about-card {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+            .about-card h5 {
+                font-size: 14px;
+                font-weight: 700;
+                color: #1a202c;
+                margin-bottom: 8px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+                .about-card h5 i {
+                    color: var(--primary-color);
+                }
+
+            .about-card p {
+                font-size: 12px;
+                color: #4a5568;
+                line-height: 1.7;
+                margin: 0;
+            }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #2d3748;
+        }
+
+            .info-row i {
+                color: var(--primary-color);
+                font-size: 14px;
+                width: 18px;
+                text-align: center;
+            }
+
+        .social-icons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+            .social-icons a {
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.6);
+                border: 1px solid rgba(255, 255, 255, 0.8);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #4a5568;
+                text-decoration: none;
+                transition: all 0.3s;
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+            }
+
+                .social-icons a:hover {
+                    background: var(--primary-color);
+                    color: #fff;
+                }
+    </style>
+
+    @RenderSection("Head", required: false)
+
+</head>
+<body>
+      @RenderBody()
+
+    @RenderSection("Scripts", required: false)
+
+
+</body>
+</html>

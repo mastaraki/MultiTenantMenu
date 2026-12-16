@@ -1,0 +1,70 @@
+﻿@using MultiTenantMenu.ViewModels
+@model MenuPageViewModel
+@{
+    var tenant = Model?.Tenant;
+    var theme = Model?.Theme;
+    var setting = Model?.ThemeSetting;
+
+    var themeName = theme?.Name ?? "Rihun";
+
+    // رنگ پیش‌فرض مطابق شات ارسالی: سبز زمردی تیره/روشن
+    var primary = string.IsNullOrWhiteSpace(setting?.PrimaryColor) ? "#2D6A4F" : setting.PrimaryColor;
+    var secondary = string.IsNullOrWhiteSpace(setting?.SecondaryColor) ? "#1B4332" : setting.SecondaryColor;
+    var background = string.IsNullOrWhiteSpace(setting?.BackgroundColor) ? "#D8F3DC" : setting.BackgroundColor;
+    var card = string.IsNullOrWhiteSpace(setting?.CardColor) ? "#FFFFFF" : setting.CardColor;
+    var font = string.IsNullOrWhiteSpace(setting?.FontFamily) ? "Vazirmatn, IRANSans, 'B Titr', sans-serif" : setting.FontFamily;
+    var isDark = setting?.DarkMode == true || (theme?.IsDark ?? false);
+
+    var textColor = isDark ? "#F8FAFC" : "#0F172A";
+    var mutedColor = isDark ? "#94A3B8" : "#475569";
+    var borderColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.06)";
+    var surfaceColor = isDark ? "#16201C" : "#FFFFFF";
+    var arcBgColor = isDark ? "#081C15" : "#B7E4C7";
+}
+
+<!DOCTYPE html>
+<html lang="@(tenant?.DefaultLanguage ?? "fa")" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="@primary" />
+    <title>@(tenant?.Name ?? "رستوران") | منوی دیجیتال</title>
+
+    <!-- فونت Vazirmatn CDN به همراه پشتیبانی از فونت تنظیم‌شده -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- لود داینامیک استایل مخصوص همین تم -->
+    <link rel="stylesheet" href="~/themes/@(themeName.ToLowerInvariant())/style.css" asp-append-version="true" />
+
+    <style>
+        :root {
+            --primary-color: @primary;
+            --secondary-color: @secondary;
+            --background-color: @background;
+            --arc-bg: @arcBgColor;
+            --card-color: @card;
+            --surface-color: @surfaceColor;
+            --text-color: @textColor;
+            --muted-color: @mutedColor;
+            --border-color: @borderColor;
+            --font-family: @font;
+            --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.05);
+            --shadow-card: 0 10px 25px -4px rgba(45, 106, 79, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+            --shadow-float: 0 12px 30px rgba(45, 106, 79, 0.18);
+        }
+
+        @Html.Raw(setting?.CustomCss)
+    </style>
+
+    @RenderSection("Head", required: false)
+</head>
+<body class="@(isDark ? "theme-dark" : "theme-light")">
+    <div class="mobile-viewport">
+        @RenderBody()
+    </div>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

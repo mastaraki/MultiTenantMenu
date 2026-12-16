@@ -1,0 +1,275 @@
+﻿@using MultiTenantMenu.ViewModels
+@model MenuPageViewModel
+
+@{
+    var themeName = Model?.Theme?.Name ?? "Rihun";
+    Layout = $"~/Themes/{themeName}/_Layout.cshtml";
+
+    var tenant = Model?.Tenant;
+    var setting = Model?.ThemeSetting;
+
+    var tenantName = string.IsNullOrWhiteSpace(tenant?.Name) ? "کافه رستوران" : tenant.Name;
+    var tenantDescription = tenant?.Description;
+    var tenantPhone = tenant?.Phone;
+    var tenantAddress = tenant?.Address;
+    var tenantInstagram = tenant?.Instagram;
+    var tenantTelegram = tenant?.Telegram;
+    var tenantImagePath = tenant?.ImagePath;
+    var workingHours = tenant?.WorkingTimesJson;
+
+    var categories = Model?.Categories ?? new List<MultiTenantMenu.Data.Entities.MenuCategory>();
+    var items = Model?.Items ?? new List<MultiTenantMenu.Data.Entities.MenuItem>();
+    var totalCount = items.Count;
+}
+
+<section class="app-screen">
+    <!-- هدر بالایی و سرچ‌بار -->
+    <header class="app-header">
+        <!-- نوار وضعیت و برندینگ بالا -->
+        <div class="top-nav">
+            <div class="top-nav__actions">
+               @*  <button type="button" class="icon-circle-btn" aria-label="علاقه‌مندی‌ها">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
+                    <span class="badge-dot"></span>
+                </button> *@
+                <button type="button" class="icon-circle-btn" aria-label="اشتراک‌گذاری / مسیر">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
+                </button>
+            </div>
+
+            <div class="tenant-identity">
+                <div class="tenant-identity__info">
+                    <div class="tenant-identity__name">
+                        <span class="status-indicator"></span>
+                        <h2>@tenantName</h2>
+                    </div>
+                    <span class="tenant-identity__action">مشاهده اطلاعات ‹</span>
+                </div>
+                <div class="tenant-identity__logo">
+                    @if (!string.IsNullOrWhiteSpace(tenantImagePath))
+                    {
+                        <img src="@tenantImagePath" alt="@tenantName" />
+                    }
+                    else
+                    {
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="m9 8 6 4-6 4Z" /></svg>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- پیام خوش‌آمد گویی با فرمت شات -->
+        <div class="welcome-box">
+            <h1 class="welcome-box__title">گرسنه‌ای؟</h1>
+            <p class="welcome-box__subtitle">سفارش بده، لذت ببر.</p>
+        </div>
+
+        <!-- کادر جستجو با فیلتر -->
+        <div class="search-container">
+           @*  <button type="button" class="filter-toggle-btn" aria-label="فیلترها">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="21" y2="21" /><line x1="4" x2="20" y1="14" y2="14" /><line x1="4" x2="20" y1="7" y2="7" /><circle cx="14" cy="14" r="2" /><circle cx="8" cy="7" r="2" /><circle cx="16" cy="21" r="2" /></svg>
+            </button> *@
+            <div class="search-input-wrapper">
+                <input type="search" id="liveSearchInput" placeholder="جستجو بین @totalCount آیتم..." autocomplete="off" />
+            </div>
+        </div>
+    </header>
+
+    <!-- بخش هلالی منحنی و دسته‌بندی دایره‌ای (Arc & Categories) -->
+    <div class="arc-wrapper">
+        <div class="arc-curve"></div>
+
+        <nav class="categories-scroller" aria-label="دسته‌بندی‌های منو">
+            <!-- دسته همه -->
+            <button type="button" class="cat-pill active" data-cat-id="all">
+                <div class="cat-pill__icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
+                </div>
+                <span class="cat-pill__title">همه</span>
+                <span class="active-indicator"></span>
+            </button>
+
+            @foreach (var cat in categories)
+            {
+                <button type="button" class="cat-pill" data-cat-id="@cat.Id">
+                    <div class="cat-pill__icon">
+                        <!-- آیکون‌های شماتیک تمیز برای هر دسته -->
+                        <span class="cat-emoji">🍟</span>
+                    </div>
+                    <span class="cat-pill__title">@cat.Title</span>
+                    <span class="active-indicator"></span>
+                </button>
+            }
+        </nav>
+    </div>
+
+    <!-- محتوای منو (کارت‌های گرید دو ستونه) -->
+    <main class="menu-body" id="menuMainArea">
+        @foreach (var cat in categories)
+        {
+            var categoryItems = items.Where(x => x.MenuCategoryId == cat.Id).ToList();
+
+            <section class="menu-group" data-group-id="@cat.Id">
+                <div class="menu-group__header">
+                    <h3 class="menu-group__title">@cat.Title</h3>
+                    <span class="menu-group__counter">@categoryItems.Count آیتم</span>
+                </div>
+
+                <div class="food-grid">
+                    @foreach (var item in categoryItems)
+                    {
+                        var itemName = string.IsNullOrWhiteSpace(item?.Name) ? "آیتم بدون نام" : item.Name;
+                        var searchMeta = $"{itemName} {item?.Description} {cat.Title}".ToLower();
+
+                        <article class="food-card" data-food-card data-meta="@searchMeta">
+                            <!-- دکمه لایک کوچک بالای کارت -->
+                            <button type="button" class="food-card__fav-btn" onclick="this.classList.toggle('is-liked')" aria-label="علاقه‌مندی">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
+                            </button>
+
+                            <!-- تصویر بشقاب به صورت دایره/بیضی سه‌بعدی -->
+                            <div class="food-card__thumb">
+                                @if (!string.IsNullOrWhiteSpace(item?.ImagePath))
+                                {
+                                    <img src="@item.ImagePath" alt="@itemName" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="food-card__placeholder">🍽️</div>
+                                }
+
+                                @if (item?.Tag is not null)
+                                {
+                                    <span class="food-card__tag">
+                                        ★ @item.Tag
+                                    </span>
+                                }
+                            </div>
+
+                            <!-- متن‌های کارت -->
+                            <div class="food-card__details">
+                                <h4 class="food-card__name">@itemName</h4>
+                                @if (!string.IsNullOrWhiteSpace(item?.Description))
+                                {
+                                    <p class="food-card__desc">@item.Description</p>
+                                }
+                            </div>
+
+                            <!-- ردیف قیمت و دکمه مثبت پلاس -->
+                            <div class="food-card__bottom">
+                                <button type="button" class="food-card__plus-btn" aria-label="افزودن">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                </button>
+                                <div class="food-card__price">
+                                    <span>@item.Price.ToString("N0")</span>
+                                    <small>تومان</small>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+
+        <!-- پیام پیدا نشدن نتیجه -->
+        <div id="noResultsMsg" class="no-result" style="display: none;">
+            <span>🔍</span>
+            <p>موردی متناسب با جستجوی شما یافت نشد!</p>
+        </div>
+    </main>
+
+    <!-- فوتر ساده شیشه‌ای -->
+    <footer class="app-footer">
+        @if (!string.IsNullOrWhiteSpace(tenantPhone))
+        {
+            <a href="tel:@tenantPhone" class="footer-chip">
+                📞 تماس: @tenantPhone
+            </a>
+        }
+        @if (!string.IsNullOrWhiteSpace(tenantAddress))
+        {
+            <div class="footer-address">
+                <span>📍 @tenantAddress</span>
+            </div>
+        }
+        <div class="footer-copy">© @DateTime.Now.Year @tenantName - تمامی حقوق محفوظ است</div>
+    </footer>
+</section>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const catButtons = document.querySelectorAll(".cat-pill");
+            const groups = document.querySelectorAll(".menu-group");
+            const searchInput = document.getElementById("liveSearchInput");
+            const noResultsMsg = document.getElementById("noResultsMsg");
+
+            let currentCategory = "all";
+            let searchQuery = "";
+
+            function filterMenu(animate = false) {
+                let totalVisible = 0;
+
+                groups.forEach(group => {
+                    const groupId = group.getAttribute("data-group-id");
+                    const isCatMatch = (currentCategory === "all" || currentCategory === groupId);
+                    const cards = group.querySelectorAll("[data-food-card]");
+                    let visibleInGroup = 0;
+
+                    cards.forEach((card, index) => {
+                        const meta = card.getAttribute("data-meta") || "";
+                        const isSearchMatch = meta.includes(searchQuery);
+
+                        if (isCatMatch && isSearchMatch) {
+                            card.style.display = "flex";
+                            visibleInGroup++;
+                            totalVisible++;
+
+                            if (animate) {
+                                card.classList.remove("card-appear");
+                                void card.offsetWidth; // Trigger reflow
+                                card.classList.add("card-appear");
+                                card.style.animationDelay = `${(visibleInGroup * 0.05).toFixed(2)}s`;
+                            }
+                        } else {
+                            card.style.display = "none";
+                        }
+                    });
+
+                    if (isCatMatch && visibleInGroup > 0) {
+                        group.style.display = "block";
+                        if (animate) {
+                            group.classList.remove("group-fade-in");
+                            void group.offsetWidth;
+                            group.classList.add("group-fade-in");
+                        }
+                    } else {
+                        group.style.display = "none";
+                    }
+                });
+
+                noResultsMsg.style.display = (totalVisible === 0) ? "block" : "none";
+            }
+
+            // سوییچ دسته‌ها به صورت روان با انیمیشن
+            catButtons.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    catButtons.forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+
+                    currentCategory = btn.getAttribute("data-cat-id");
+                    filterMenu(true);
+
+                    // اسکرول نرم افقی دسته فعال به وسط نوار
+                    btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                });
+            });
+
+            // جستجوی بلادرنگ
+            searchInput?.addEventListener("input", (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                filterMenu(false);
+            });
+        });
+    </script>
+}

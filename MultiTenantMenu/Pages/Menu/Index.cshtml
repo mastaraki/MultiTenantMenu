@@ -1,5 +1,4 @@
-﻿@* @page "/{slug?}"
- *@
+﻿
 
 
 @page "/menu/{slug?}"
@@ -12,7 +11,7 @@
     var themeName = Model?.ViewModel?.Theme?.Name
                     ?? Model?.Tenant?.Theme?.Name
                     ?? "Default";
-
+ 
     var themeViewPath = $"~/Themes/{themeName}/Index.cshtml";
 }
 
