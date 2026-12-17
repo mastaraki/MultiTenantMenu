@@ -31,8 +31,6 @@
     string PriceRaw(object? p) => Convert.ToDecimal(p, CultureInfo.InvariantCulture).ToString("0.##", CultureInfo.InvariantCulture);
     string PriceShow(object? p) => Convert.ToDecimal(p, CultureInfo.InvariantCulture).ToString("#,0.##", CultureInfo.InvariantCulture);
 
-   // string CategoryIcon(MenuCategory c) => "bi-tag-fill";
-
     List<(string Icon, string Name)> GetIngredients(MenuItem item) => new();
 
     var entries = new List<(MenuItem Item, string[] CatIds, string CatNames)>();
@@ -138,9 +136,8 @@
             width: 24px;
             height: 24px;
             object-fit: contain;
-            mix-blend-mode: multiply; /* پس‌زمینه سفید را در حالت عادی محو می‌کند */
+            mix-blend-mode: multiply;
         }
-
 
         @@media (min-width: 600px) {
             .app-container {
@@ -537,12 +534,12 @@
         .foods-container {
             display: flex;
             flex-wrap: wrap;
-            margin: -12px;
+            margin: -18px;
             box-sizing: border-box;
         }
 
         .food-item-wrapper {
-            padding: 12px;
+            padding: 18px;
             transition: all .5s ease;
             box-sizing: border-box;
             display: flex;
@@ -565,12 +562,12 @@
         }
 
         .foods-container.list-mode {
-            margin: -12px -10px;
+            margin: -18px -10px;
         }
 
             .foods-container.list-mode .food-item-wrapper {
                 width: 100%;
-                padding: 12px 10px;
+                padding: 18px 10px;
             }
 
         .food-card {
@@ -589,25 +586,23 @@
             align-items: center;
             width: 100%;
             position: relative;
-            overflow: hidden;
+            overflow: visible;
             box-sizing: border-box;
+            margin-top: 30px;
         }
 
             .food-card:hover {
                 transform: translateY(-5px) scale(1.02);
             }
 
-        /* تصویر مربع با گردی ۱۰px و کاملاً داخل کارت */
         .food-img-small {
             object-fit: cover;
-            border-radius: 10px;
+            border-radius: 50%;
             background: #cbd5e0;
             flex-shrink: 0;
-            border: 2px solid rgba(255,255,255,.9);
-            box-shadow: 0 4px 15px rgba(0,0,0,.12);
-            width: 100%;
-            aspect-ratio: 1 / 1;
-            height: auto;
+            box-shadow: 0 6px 18px rgba(0,0,0,.2);
+            width: 105px;
+            height: 105px;
             display: block;
         }
 
@@ -616,7 +611,7 @@
             flex-direction: column;
             align-items: center;
             width: 100%;
-            margin-top: 8px;
+            margin-top: 35px;
             flex-grow: 1;
             min-height: 0;
         }
@@ -752,54 +747,68 @@
             text-align: center;
         }
 
-        /* ===== حالت گرید ===== */
+        /* ===== حالت گرید: تصویر بزرگ‌تر بدون بوردر، ارتفاع کارت کمتر ===== */
         .foods-container.grid-mode .food-card {
             padding: 10px;
-            margin-top: 0;
-            min-height: 260px;
+            padding-top: 45px;
+            margin-top: 30px;
+            min-height: 220px;
             height: 100%;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            overflow: hidden;
+            overflow: visible;
+            position: relative;
         }
 
         .foods-container.grid-mode .food-img-small {
-            position: static;
-            width: 80%;
-            aspect-ratio: 1 / 1;
-            height: auto;
-            border-radius: 10px;
-            margin-bottom: 8px;
+            position: absolute;
+            top: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 6px 18px rgba(0,0,0,.2);
+            margin-bottom: 0;
+            background: #cbd5e0;
         }
 
         /* ===== حالت لیست ===== */
         .foods-container.list-mode .food-card {
             flex-direction: row;
             align-items: center;
-            padding: 12px;
+            padding: 12px 110px 12px 12px;
             min-height: 100px;
             height: auto;
             gap: 12px;
-            overflow: hidden;
+            overflow: visible;
+            position: relative;
         }
 
         .foods-container.list-mode .food-img-small {
-            position: static;
-            width: 80px;
-            height: 80px;
-            aspect-ratio: 1 / 1;
-            border-radius: 10px;
-            margin-bottom: 0;
+            position: absolute;
+            top: 50%;
+            right: -20px;
+            transform: translateY(-50%);
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 6px 18px rgba(0,0,0,.2);
             flex-shrink: 0;
-            border: 2px solid rgba(255,255,255,.9);
-            box-shadow: 0 4px 15px rgba(0,0,0,.12);
         }
 
         @@media (min-width: 600px) {
             .foods-container.list-mode .food-img-small {
-                width: 100px;
-                height: 100px;
+                width: 120px;
+                height: 120px;
+                right: -25px;
+            }
+
+            .foods-container.list-mode .food-card {
+                padding: 15px 140px 15px 15px;
             }
         }
 
@@ -980,7 +989,7 @@
             position: fixed;
             width: 50px;
             height: 50px;
-            border-radius: 10px;
+            border-radius: 50%;
             object-fit: cover;
             z-index: 9999;
             pointer-events: none;
@@ -1126,7 +1135,7 @@
         .cart-img {
             width: 60px;
             height: 60px;
-            border-radius: 10px;
+            border-radius: 50%;
             object-fit: cover;
             margin-left: 12px;
             background: #cbd5e0;
@@ -1202,7 +1211,7 @@
         .about-logo {
             width: 100px;
             height: 100px;
-            border-radius: 20px;
+            border-radius: 50%;
             object-fit: cover;
             border: 4px solid rgba(255,255,255,.9);
             margin-bottom: 12px;
@@ -1346,6 +1355,26 @@
                 transform: translateY(0);
             }
         }
+
+        @@media (min-width: 600px) {
+            .food-item-wrapper {
+                padding: 20px;
+            }
+
+            .foods-container {
+                margin: -20px;
+            }
+        }
+
+        @@media (min-width: 900px) {
+            .food-item-wrapper {
+                padding: 22px;
+            }
+
+            .foods-container {
+                margin: -22px;
+            }
+        }
     </style>
 </head>
 
@@ -1368,7 +1397,6 @@
                         {
                             <img src="@tenantImagePath" class="profile-pic" alt="@tenantName">
                         }
-                        
                     </div>
                 </div>
 
@@ -1388,14 +1416,12 @@
                         @foreach (var cat in categories)
                         {
                             <button class="filter-btn" data-category-id="@cat.Id" data-category-name="@cat.Title">
-                            @if (cat.ImagePath !=null)
+                                @if (cat.ImagePath != null)
                                 {
                                     <img src="@cat.ImagePath" alt="@cat.Title" class="category-img" />
-
                                 }
-                                <i class=""></i><span>@cat.Title</span>
+                                <span>@cat.Title</span>
                             </button>
-                            
                         }
                     </div>
                 </div>
@@ -1437,16 +1463,13 @@
                                     <div class="food-info">
                                         <div class="food-title">@food.Name</div>
                                         <div class="food-ingredients">
-
-
                                             @foreach (var mi in food.MenuItemIngredients)
                                             {
                                                 <span class="ingredient-tag">
-                                                  <span class="emoji">@mi.Ingredient.Name</span>
+                                                    <span class="emoji">@mi.Ingredient.Name</span>
                                                     <span>@mi.Ingredient.Name</span>
                                                 </span>
                                             }
-                                                  
                                         </div>
                                     </div>
                                     <div class="food-bottom-row">
@@ -1639,37 +1662,22 @@
         const detailPlus         = $('detailPlus');
         const detailAddBtn       = $('detailAddBtn');
 
-        function toPersian(n) {
-            const map = '۰۱۲۳۴۵۶۷۸۹';
-            return String(n).replace(/\d/g, d => map[+d]);
-        }
-        function escapeHtml(s) {
-            return String(s ?? '').replace(/[&<>"']/g, c => (
-                { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-            ));
-        }
-        function fmtPrice(n) {
-            return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + CONFIG.CURRENCY;
-        }
+        function toPersian(n) { const map = '۰۱۲۳۴۵۶۷۸۹'; return String(n).replace(/\d/g, d => map[+d]); }
+        function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function fmtPrice(n) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + CONFIG.CURRENCY; }
         function showToast(msg, type = 'error') {
             const t = document.createElement('div');
             t.className = `toast ${type}`;
             const ic = type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill';
             t.innerHTML = `<i class="bi ${ic}"></i><span>${escapeHtml(msg)}</span>`;
             $('toastContainer').appendChild(t);
-            setTimeout(() => {
-                t.style.transition = 'all .3s';
-                t.style.opacity = '0';
-                t.style.transform = 'translateY(-20px)';
-                setTimeout(() => t.remove(), 300);
-            }, 2500);
+            setTimeout(() => { t.style.transition = 'all .3s'; t.style.opacity = '0'; t.style.transform = 'translateY(-20px)'; setTimeout(() => t.remove(), 300); }, 2500);
         }
 
         document.addEventListener('error', e => {
             const el = e.target;
             if (el && el.tagName === 'IMG' && !el.dataset.fallbackApplied) {
-                el.dataset.fallbackApplied = '1';
-                el.src = CONFIG.PLACEHOLDER;
+                el.dataset.fallbackApplied = '1'; el.src = CONFIG.PLACEHOLDER;
             }
         }, true);
 
@@ -1695,21 +1703,17 @@
                 let ingredients = [];
                 try { ingredients = JSON.parse(card.dataset.ingredients || '[]'); } catch { }
                 return {
-                    id: card.dataset.foodId,
-                    name: card.dataset.name || '',
-                    price: parseFloat(card.dataset.price) || 0,
-                    imageUrl: card.dataset.img || '',
-                    description: card.dataset.desc || '',
-                    ingredients
+                    id: card.dataset.foodId, name: card.dataset.name || '',
+                    price: parseFloat(card.dataset.price) || 0, imageUrl: card.dataset.img || '',
+                    description: card.dataset.desc || '', ingredients
                 };
             });
         }
 
         function updateSectionTitle(count) {
             let title = 'همه غذاها';
-            if (searchQuery.trim()) {
-                title = 'نتایج جستجو';
-            } else if (currentCategory !== 'all') {
+            if (searchQuery.trim()) title = 'نتایج جستجو';
+            else if (currentCategory !== 'all') {
                 const btn = categoryContainer.querySelector(`.filter-btn[data-category-id="${CSS.escape(currentCategory)}"]`);
                 title = btn ? `غذاهای ${btn.dataset.categoryName}` : 'غذاها';
             }
@@ -1721,24 +1725,17 @@
             const q = searchQuery.trim().toLowerCase();
             const isSearching = q.length > 0;
             let visible = 0;
-
             foodsContainer.querySelectorAll('.food-item-wrapper').forEach(w => {
                 const cats = (w.dataset.categories || '').split(' ');
                 const okCat = isSearching ? true : (currentCategory === 'all' || cats.includes(currentCategory));
                 const okSearch = !isSearching || (w.dataset.search || '').includes(q);
-
                 if (okCat && okSearch) {
                     w.style.display = '';
-                    w.style.animation = 'none';
-                    void w.offsetHeight;
-                    w.style.animation = '';
+                    w.style.animation = 'none'; void w.offsetHeight; w.style.animation = '';
                     w.style.animationDelay = `${Math.min(visible * 0.08, 1.2)}s`;
                     visible++;
-                } else {
-                    w.style.display = 'none';
-                }
+                } else { w.style.display = 'none'; }
             });
-
             noResults.style.display = visible === 0 ? '' : 'none';
             updateSectionTitle(visible);
         }
@@ -1747,10 +1744,7 @@
             const cRect = categoryContainer.getBoundingClientRect();
             const bRect = btn.getBoundingClientRect();
             const delta = (bRect.left + bRect.width / 2) - (cRect.left + cRect.width / 2);
-            categoryContainer.scrollTo({
-                left: categoryContainer.scrollLeft - delta,
-                behavior: 'smooth'
-            });
+            categoryContainer.scrollTo({ left: categoryContainer.scrollLeft - delta, behavior: 'smooth' });
         }
 
         function resetCategoryToAll(silent = true) {
@@ -1768,13 +1762,9 @@
             currentCategory = id;
             categoryContainer.querySelectorAll('.filter-btn').forEach(btn => {
                 if (btn.dataset.categoryId === id) {
-                    btn.classList.add('active');
-                    scrollCategoryButtonToCenter(btn);
-                    btn.classList.add('click-anim');
-                    setTimeout(() => btn.classList.remove('click-anim'), 500);
-                } else {
-                    btn.classList.remove('active');
-                }
+                    btn.classList.add('active'); scrollCategoryButtonToCenter(btn);
+                    btn.classList.add('click-anim'); setTimeout(() => btn.classList.remove('click-anim'), 500);
+                } else { btn.classList.remove('active'); }
             });
             clearSearch();
             applyFilter();
@@ -1783,42 +1773,32 @@
         function openDetail(foodId) {
             const food = allFoods.find(f => f.id === foodId);
             if (!food) return;
-            selectedFood = food;
-            detailQty = 1;
+            selectedFood = food; detailQty = 1;
             detailImg.dataset.fallbackApplied = '';
             detailImg.src = food.imageUrl || CONFIG.PLACEHOLDER;
             detailTitle.textContent = food.name;
             detailPrice.textContent = fmtPrice(food.price);
             detailDesc.textContent = food.description || '';
-            detailIngredients.innerHTML = (food.ingredients || [])
-                .map(i => `<span class="fs-6">${escapeHtml(i.icon)}</span>`).join('');
+            detailIngredients.innerHTML = (food.ingredients || []).map(i => `<span class="fs-6">${escapeHtml(i.icon)}</span>`).join('');
             detailIngBox.style.display = (food.ingredients || []).length ? '' : 'none';
             detailQtyEl.textContent = toPersian(1);
             showPage('page-detail');
         }
 
-        function changeDetailQty(delta) {
-            detailQty = Math.max(1, detailQty + delta);
-            detailQtyEl.textContent = toPersian(detailQty);
-        }
-
+        function changeDetailQty(delta) { detailQty = Math.max(1, detailQty + delta); detailQtyEl.textContent = toPersian(detailQty); }
         function addFromDetail() {
             if (!selectedFood) return;
             addToCart(selectedFood.id, detailQty, detailAddBtn, detailCartBtn);
             showToast(`${toPersian(detailQty)} عدد «${selectedFood.name}» به سبد اضافه شد`, 'success');
-            detailQty = 1;
-            detailQtyEl.textContent = toPersian(1);
+            detailQty = 1; detailQtyEl.textContent = toPersian(1);
         }
 
         function addToCart(foodId, qty = 1, fromEl = null, toEl = null) {
             const food = allFoods.find(f => f.id === foodId);
             if (!food) return;
             const ex = cart.find(c => c.id === foodId);
-            if (ex) ex.quantity += qty;
-            else cart.push({ ...food, quantity: qty });
-            updateCartBadge();
-            animateFlyToCart(foodId, fromEl, toEl);
-            updateCardUI(foodId);
+            if (ex) ex.quantity += qty; else cart.push({ ...food, quantity: qty });
+            updateCartBadge(); animateFlyToCart(foodId, fromEl, toEl); updateCardUI(foodId);
         }
 
         function removeFromCart(foodId) {
@@ -1826,17 +1806,12 @@
             if (!item) return;
             item.quantity -= 1;
             if (item.quantity <= 0) cart = cart.filter(c => c.id !== foodId);
-            updateCartBadge();
-            renderCartPage();
-            updateCardUI(foodId);
+            updateCartBadge(); renderCartPage(); updateCardUI(foodId);
         }
 
         function updateCartBadge() {
             const total = cart.reduce((s, i) => s + i.quantity, 0);
-            [cartBadge, detailCartBadge].forEach(b => {
-                b.textContent = total;
-                b.classList.toggle('show', total > 0);
-            });
+            [cartBadge, detailCartBadge].forEach(b => { b.textContent = total; b.classList.toggle('show', total > 0); });
         }
 
         function updateCardUI(foodId) {
@@ -1845,16 +1820,10 @@
             const control = $(`qty-control-${foodId}`);
             if (!control) return;
             control.innerHTML = count > 0
-                ? `<button class="qty-btn-small" data-action="minus" data-food-id="${escapeHtml(foodId)}">
-                       <i class="bi bi-dash-lg"></i>
-                   </button>
+                ? `<button class="qty-btn-small" data-action="minus" data-food-id="${escapeHtml(foodId)}"><i class="bi bi-dash-lg"></i></button>
                    <span class="qty-count" id="qty-count-${escapeHtml(foodId)}">${count}</span>
-                   <button class="qty-btn-small add-btn-only" data-action="plus" data-food-id="${escapeHtml(foodId)}">
-                       <i class="bi bi-plus-lg"></i>
-                   </button>`
-                : `<button class="qty-btn-small add-btn-only" data-action="plus" data-food-id="${escapeHtml(foodId)}">
-                       <i class="bi bi-plus-lg"></i>
-                   </button>`;
+                   <button class="qty-btn-small add-btn-only" data-action="plus" data-food-id="${escapeHtml(foodId)}"><i class="bi bi-plus-lg"></i></button>`
+                : `<button class="qty-btn-small add-btn-only" data-action="plus" data-food-id="${escapeHtml(foodId)}"><i class="bi bi-plus-lg"></i></button>`;
         }
 
         function animateFlyToCart(foodId, fromEl = null, toEl = null) {
@@ -1863,17 +1832,14 @@
             const source = fromEl || $(`qty-control-${foodId}`);
             const target = toEl || navCartBtn;
             if (!source) return;
-
             const btnRect = source.getBoundingClientRect();
             const cartRect = target.getBoundingClientRect();
-
             const img = document.createElement('img');
             img.src = food.imageUrl || CONFIG.PLACEHOLDER;
             img.className = 'fly-item';
             img.style.left = (btnRect.left + btnRect.width / 2 - 25) + 'px';
             img.style.top  = (btnRect.top + btnRect.height / 2 - 25) + 'px';
             document.body.appendChild(img);
-
             requestAnimationFrame(() => {
                 img.style.left = (cartRect.left + cartRect.width / 2 - 25) + 'px';
                 img.style.top  = (cartRect.top + cartRect.height / 2 - 25) + 'px';
@@ -1881,7 +1847,6 @@
                 img.style.opacity = '0.7';
             });
             setTimeout(() => img.remove(), 900);
-
             if (target === navCartBtn) {
                 navCartBtn.style.transform = 'translateY(-10px) scale(1.2)';
                 setTimeout(() => navCartBtn.style.transform = 'translateY(-10px) scale(1)', 300);
@@ -1900,15 +1865,11 @@
                         <h5>سبد خرید شما خالی است</h5>
                         <p class="small">برای شروع، غذای خوشمزه‌ای اضافه کنید!</p>
                     </div>`;
-                receiptBox.style.display = 'none';
-                checkoutBtn.style.display = 'none';
-                return;
+                receiptBox.style.display = 'none'; checkoutBtn.style.display = 'none'; return;
             }
-
             cart.forEach((item, i) => {
                 const el = document.createElement('div');
-                el.className = 'cart-item';
-                el.style.animationDelay = `${i * 0.1}s`;
+                el.className = 'cart-item'; el.style.animationDelay = `${i * 0.1}s`;
                 el.innerHTML = `
                     <img src="${escapeHtml(item.imageUrl || CONFIG.PLACEHOLDER)}" class="cart-img" alt="${escapeHtml(item.name)}">
                     <div class="flex-grow-1">
@@ -1916,42 +1877,29 @@
                         <span class="cart-qty">${item.quantity} عدد</span>
                     </div>
                     <div class="text-end">
-                        <div class="fw-bold" style="font-size:13px; color:var(--primary-color);">
-                            ${fmtPrice(item.price * item.quantity)}
-                        </div>
-                        <button class="btn btn-sm text-danger p-0 mt-1" data-remove-id="${escapeHtml(item.id)}"
-                                style="font-size:10px;"><i class="bi bi-trash"></i></button>
+                        <div class="fw-bold" style="font-size:13px; color:var(--primary-color);">${fmtPrice(item.price * item.quantity)}</div>
+                        <button class="btn btn-sm text-danger p-0 mt-1" data-remove-id="${escapeHtml(item.id)}" style="font-size:10px;"><i class="bi bi-trash"></i></button>
                     </div>`;
                 cartItemsContainer.appendChild(el);
             });
-
             const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
             const total = subtotal + CONFIG.DELIVERY_FEE + CONFIG.TAX;
             $('cartSubtotal').textContent = fmtPrice(subtotal);
             $('cartDelivery').textContent = fmtPrice(CONFIG.DELIVERY_FEE);
             $('cartTax').textContent      = fmtPrice(CONFIG.TAX);
             $('cartTotal').textContent    = fmtPrice(total);
-            receiptBox.style.display = 'block';
-            checkoutBtn.style.display = 'block';
+            receiptBox.style.display = 'block'; checkoutBtn.style.display = 'block';
         }
 
         function showPage(pageId) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            const target = $(pageId);
-            if (!target) return;
+            const target = $(pageId); if (!target) return;
             target.classList.add('active');
-            scrollArea.scrollTop = 0;
-            scrollTopBtn.classList.remove('show');
-
-            $('mainNav').style.display =
-                ['page-home', 'page-about', 'page-cart'].includes(pageId) ? 'flex' : 'none';
-
+            scrollArea.scrollTop = 0; scrollTopBtn.classList.remove('show');
+            $('mainNav').style.display = ['page-home', 'page-about', 'page-cart'].includes(pageId) ? 'flex' : 'none';
             target.querySelectorAll('.anim-item').forEach(item => {
-                item.style.animation = 'none';
-                void item.offsetHeight;
-                item.style.animation = '';
+                item.style.animation = 'none'; void item.offsetHeight; item.style.animation = '';
             });
-
             document.querySelectorAll('.nav-icon').forEach(i => i.classList.remove('active'));
             if (pageId === 'page-home')  document.querySelector('.bi-house-door-fill')?.classList.add('active');
             if (pageId === 'page-about') document.querySelector('.bi-info-circle')?.classList.add('active');
@@ -1962,21 +1910,16 @@
             isListView = !isListView;
             if (isListView) {
                 foodsContainer.classList.replace('grid-mode', 'list-mode');
-                viewToggleBtn.classList.add('active');
-                viewIcon.className = 'bi bi-grid-3x3-gap-fill';
+                viewToggleBtn.classList.add('active'); viewIcon.className = 'bi bi-grid-3x3-gap-fill';
             } else {
                 foodsContainer.classList.replace('list-mode', 'grid-mode');
-                viewToggleBtn.classList.remove('active');
-                viewIcon.className = 'bi bi-list-ul';
+                viewToggleBtn.classList.remove('active'); viewIcon.className = 'bi bi-list-ul';
             }
             applyFilter();
         }
 
         function clearSearch() {
-            searchInput.value = '';
-            searchQuery = '';
-            clearSearchBtn.classList.remove('show');
-            applyFilter();
+            searchInput.value = ''; searchQuery = ''; clearSearchBtn.classList.remove('show'); applyFilter();
         }
 
         function initEvents() {
@@ -1984,22 +1927,13 @@
                 searchQuery = e.target.value;
                 const hasQuery = searchQuery.trim() !== '';
                 clearSearchBtn.classList.toggle('show', hasQuery);
-
-                if (hasQuery && currentCategory !== 'all') {
-                    resetCategoryToAll(true);
-                }
+                if (hasQuery && currentCategory !== 'all') resetCategoryToAll(true);
                 applyFilter();
             });
-
             clearSearchBtn.addEventListener('click', clearSearch);
             viewToggleBtn.addEventListener('click', toggleView);
-
-            scrollArea.addEventListener('scroll', () => {
-                scrollTopBtn.classList.toggle('show', scrollArea.scrollTop > 300);
-            });
-            scrollTopBtn.addEventListener('click', () => {
-                scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
-            });
+            scrollArea.addEventListener('scroll', () => scrollTopBtn.classList.toggle('show', scrollArea.scrollTop > 300));
+            scrollTopBtn.addEventListener('click', () => scrollArea.scrollTo({ top: 0, behavior: 'smooth' }));
 
             document.querySelectorAll('[data-nav]').forEach(el => {
                 el.addEventListener('click', () => showPage(el.dataset.nav));
@@ -2010,8 +1944,7 @@
                 if (actionBtn) {
                     e.stopPropagation();
                     const id = actionBtn.dataset.foodId;
-                    if (actionBtn.dataset.action === 'plus') addToCart(id, 1);
-                    else removeFromCart(id);
+                    if (actionBtn.dataset.action === 'plus') addToCart(id, 1); else removeFromCart(id);
                     return;
                 }
                 const card = e.target.closest('.food-card');
@@ -2034,25 +1967,18 @@
 
             let isDown = false, startX, scrollStart, dragged = false;
             const THRESHOLD = 8;
-
             categoryContainer.addEventListener('pointerdown', e => {
                 isDown = true; dragged = false; startX = e.clientX;
-                scrollStart = categoryContainer.scrollLeft;
-                categoryContainer.classList.add('dragging');
+                scrollStart = categoryContainer.scrollLeft; categoryContainer.classList.add('dragging');
             });
-
             categoryContainer.addEventListener('pointermove', e => {
                 if (!isDown) return;
                 const dx = e.clientX - startX;
                 if (Math.abs(dx) > THRESHOLD) {
-                    dragged = true;
-                    categoryContainer.scrollLeft = scrollStart - dx;
-                    e.preventDefault();
+                    dragged = true; categoryContainer.scrollLeft = scrollStart - dx; e.preventDefault();
                 }
             });
-
             const endDrag = () => { isDown = false; categoryContainer.classList.remove('dragging'); };
-
             categoryContainer.addEventListener('pointerup', e => {
                 endDrag();
                 if (!dragged) {
@@ -2065,9 +1991,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            applyBackground();
-            readFoodsFromDom();
-            initEvents();
+            applyBackground(); readFoodsFromDom(); initEvents();
         });
     </script>
 </body>
