@@ -167,6 +167,22 @@
                 }
             </div>
 
+            <div class="col-md-6">
+                <div class="form-group mb-3">
+                    <label asp-for="Input.CalorieCount">میزان کالری</label>
+                    <input class="form-control" asp-for="Input.CalorieCount" />
+                    <span asp-validation-for="Input.CalorieCount" class="text-danger"></span>
+                </div>
+            </div>
+            <!-- برچسب -->
+            <div class="col-md-6">
+                <div class="form-group mb-3">
+                    <label asp-for="Input.EvaporationDurationMinutes">مدت آماده سازی</label>
+                    <input class="form-control" asp-for="Input.EvaporationDurationMinutes" />
+                    <span asp-validation-for="Input.EvaporationDurationMinutes" class="text-danger"></span>
+                </div>
+            </div>
+
             <div class="col-12 mb-3">
                 <label asp-for="Input.Description" class="form-label">توضیحات</label>
                 <textarea asp-for="Input.Description"

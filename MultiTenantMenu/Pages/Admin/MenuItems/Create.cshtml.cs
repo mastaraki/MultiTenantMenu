@@ -94,7 +94,10 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 IsActive = Input.IsActive,
                 ImagePath = imagePath,
                 IsAvalable = Input.IsAvalable,
-                Tag = Input.Tag
+                Tag = Input.Tag,
+                CalorieCount = Input.CalorieCount,
+                EvaporationDurationMinutes = Input.EvaporationDurationMinutes
+                
             };
 
             // پردازش مواد تشکیل‌دهنده و تضمین عدم تکرار کلیدها (جلوگیری از Identity Conflict)

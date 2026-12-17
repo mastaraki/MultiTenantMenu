@@ -22,6 +22,9 @@ namespace MultiTenantMenu.Data.Entities
         public bool IsAvalable { get; set; } = true;
         public string? Tag { get; set; }
 
+        public string? CalorieCount { get; set; }
+        public int? EvaporationDurationMinutes { get; set; }
+
         public bool IsActive { get; set; } = true;
 
         public int SortOrder { get; set; } = 0;

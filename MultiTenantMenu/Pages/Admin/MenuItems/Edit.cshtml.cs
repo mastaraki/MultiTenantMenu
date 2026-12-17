@@ -51,7 +51,9 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 IsActive = entity.IsActive,
                 CurrentImage = entity.ImagePath,
                 IsAvalable = entity.IsAvalable,
-                Tag = entity.Tag
+                Tag = entity.Tag,
+                CalorieCount = Input.CalorieCount,
+                EvaporationDurationMinutes = Input.EvaporationDurationMinutes
             };
 
             SelectedIngredients = entity.MenuItemIngredients
@@ -91,6 +93,8 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
             entity.IsActive = Input.IsActive;
             entity.IsAvalable = Input.IsAvalable;
             entity.Tag = Input.Tag;
+            entity.CalorieCount = Input.CalorieCount;
+            entity.EvaporationDurationMinutes = Input.EvaporationDurationMinutes;
 
             // تصویر قبلی را از دیتابیس حفظ می‌کنیم؛ برای حفظ آن به مقدار hidden فرم اعتماد نمی‌کنیم.
             if (Input.Image != null && Input.Image.Length > 0)

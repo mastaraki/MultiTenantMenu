@@ -19,6 +19,8 @@ namespace MultiTenantMenu.Data.Dtos.MenuItems
         public string? Description { get; set; }
 
         public decimal Price { get; set; }
+        public string? CalorieCount { get; set; }
+        public int? EvaporationDurationMinutes { get; set; } = 0;
 
         public int SortOrder { get; set; }
 
