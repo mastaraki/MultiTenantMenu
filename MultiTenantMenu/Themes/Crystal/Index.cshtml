@@ -8,7 +8,7 @@
     // =====================================================================
     //  تنظیمات
     // =====================================================================
-    const string currency = "تومان";
+    const string currency = "";
     const decimal deliveryFee = 0;      // 0 => "رایگان"
     const decimal taxFee = 0;           // 0 => ردیف مالیات مخفی
     const string orderAction = "";      // آدرس POST ثبت سفارش (JSON). خالی = حالت دمو
@@ -359,7 +359,7 @@
 
                                 @if (showMeta)
                                 {
-                                    <div class="meta d-flex gap-3 mt-3"><span><i class="bi bi-fire text-warning"></i> @GetCalories(food)</span><span><i class="bi bi-clock text-warning"></i> @GetPrepTime(food)</span></div>
+                                    <div class="meta d-flex gap-3 mt-3"><span><i class="bi bi-fire text-warning"></i> @food.CalorieCount کالری</span><span><i class="bi bi-clock text-warning"></i> @food.EvaporationDurationMinutes دقیقه</span></div>
                                 }
 
                                 @if (!string.IsNullOrWhiteSpace(food.Description))
