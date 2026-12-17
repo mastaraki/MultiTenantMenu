@@ -49,7 +49,7 @@ app.UseSession();
 app.UseRouting();
 
 app.UseMiddleware<TenantMiddleware>();
-app.UseMiddleware<TenantMetricsMiddleware>();
+//app.UseMiddleware<TenantMetricsMiddleware>();
 
 app.UseAuthentication(); // احراز هویت
 app.UseAuthorization();  // مجوزها
