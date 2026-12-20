@@ -197,7 +197,7 @@
                                 <button type="button" class="chip" data-act="cat" data-k="@cat.Id" aria-pressed="false">
                                     @if (!string.IsNullOrWhiteSpace(cat.ImagePath))
                                     {
-                                        <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt=""></span>
+                                        <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt="@cat.Title"></span>
                                     }
                                     @cat.Title
                                 </button>
@@ -207,8 +207,13 @@
                         <div class="sec-label mb-0" id="sec">پیشنهادها</div>
                         <div class="scroll">
                             <div class="row g-3" id="grid">
+
+                                @{
+                                    var cardIdx = 0;
+                                }
                                 @foreach (var key in order)
                                 {
+                                    var lazy = cardIdx++ >= 8 ? "lazy" : "eager";
                                     var e = map[key];
                                     var food = e.Item;
                                     var img = ResolveImg(food.ImagePath);
@@ -222,7 +227,7 @@
                                     .ToList() ?? new List<string>();
                                     <div class="col-6 col-md-4 col-xl-3 dish-col" data-cats="@cats" data-search="@search">
                                         <div class="dish-card reveal" data-act="open" data-id="@key" data-name="@food.Name" data-sub="@e.Sub" data-price="@PriceRaw(food.Price)" data-img="@img">
-                                            <div class="plate"><img src="@img" alt="@food.Name" decoding="async"></div>
+                                            <div class="plate"><img src="@img" alt="@food.Name" decoding="async" loading="@lazy"></div>
                                             <div class="dn">@food.Name</div>
                                             <div class="sm-ings">
                                                 @foreach (var (iname, ix) in cardIngs.Take(maxIngs).Select((v, n) => (v, n)))
@@ -267,12 +272,13 @@
                                 @{
                                     var shi = 1;
                                 }
+
                                 @foreach (var cat in categories)
                                 {
                                     <button type="button" class="sh-head" data-act="cat" data-k="@cat.Id" style="animation-delay:@((0.08 + shi * 0.06).ToString("0.00", CultureInfo.InvariantCulture))s">
                                         @if (!string.IsNullOrWhiteSpace(cat.ImagePath))
                                         {
-                                            <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt=""></span>
+                                            <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt="@cat.Title" loading="lazy"></span>
                                         }
                                         <b>@cat.Title</b><small>@Fa(CountIn(cat.Id.ToString()!).ToString()) غذا</small><i class="bi bi-chevron-left"></i>
                                     </button>
