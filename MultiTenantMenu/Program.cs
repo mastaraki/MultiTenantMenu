@@ -75,7 +75,17 @@ if (!app.Environment.IsDevelopment())
 // تا HTML، CSS، JS و ... فشرده بشوند
 app.UseResponseCompression();
 
-app.UseStaticFiles();
+//app.UseStaticFiles();
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var path = ctx.Context.Request.Path.Value ?? "";
+        var maxAge = path.StartsWith("/fonts/") || path.StartsWith("/vendor/") ? 31536000 : 2592000;
+        ctx.Context.Response.Headers["Cache-Control"] = $"public,max-age={maxAge}";
+    }
+});
 app.UseSession();
 
 app.UseRouting();
