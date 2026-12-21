@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.MenuCategories;
 using MultiTenantMenu.Data.Entities;
+using MultiTenantMenu.Services;
 
 namespace MultiTenantMenu.Pages.Admin.MenuCategories
 {
@@ -13,11 +14,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
 
         private readonly AppDbContext _db;
         private readonly IWebHostEnvironment _env;
+        private readonly TenantMenuCache _menuCache;
 
-        public EditModel(AppDbContext db, IWebHostEnvironment env)
+        public EditModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
         {
             _db = db;
             _env = env;
+            _menuCache = menuCache;          
         }
 
         [BindProperty]
@@ -157,6 +160,9 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
             entity.IsActive = EditMenuCategoryDto.IsActive;
 
             await _db.SaveChangesAsync();
+
+            // پاک کردن کش فقط همین تننت (بعد از ثبت موفق در دیتابیس)
+            _menuCache.Invalidate(entity.TenantId.ToString());
 
             TempData["Success"] = "عملیات با موفقیت انجام شد.";
 

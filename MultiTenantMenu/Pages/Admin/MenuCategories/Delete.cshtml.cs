@@ -3,19 +3,24 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.MenuCategories;
+using MultiTenantMenu.Services;
 
 namespace MultiTenantMenu.Pages.Admin.MenuCategories
 {
     public class DeleteModel : PageModel
     {
+       
         private readonly AppDbContext _db;
         private readonly IWebHostEnvironment _env;
+        private readonly TenantMenuCache _menuCache;
 
-        public DeleteModel(AppDbContext db, IWebHostEnvironment env)
+        public DeleteModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
         {
             _db = db;
             _env = env;
+            _menuCache = menuCache;
         }
+
 
         public MenuCategoryDeleteDto Category { get; set; }
 
@@ -84,6 +89,10 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
 
             _db.MenuCategories.Remove(category);
             await _db.SaveChangesAsync();
+
+            // پاک کردن کش فقط همین تننت (بعد از ثبت موفق در دیتابیس)
+            _menuCache.Invalidate(category.TenantId.ToString());
+
 
             TempData["Success"] = "عملیات با موفقیت انجام شد.";
 

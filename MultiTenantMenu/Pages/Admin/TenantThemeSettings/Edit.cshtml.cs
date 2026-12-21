@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.TenantThemeSettings;
 using MultiTenantMenu.Data.Entities;
+using MultiTenantMenu.Services;
 using System.ComponentModel.DataAnnotations;
 
 namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
@@ -13,11 +14,13 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
     {
         private readonly AppDbContext _db;
         private readonly IWebHostEnvironment _env;
+        private readonly TenantMenuCache _menuCache;
 
-        public EditModel(AppDbContext db, IWebHostEnvironment env)
+        public EditModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
         {
             _db = db;
             _env = env;
+            _menuCache = menuCache;
         }
 
         [BindProperty]
@@ -103,6 +106,9 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
             }
 
             await _db.SaveChangesAsync();
+            _menuCache.Invalidate(setting.TenantId.ToString());
+
+
 
             return RedirectToPage("./Index");
         }
@@ -142,6 +148,8 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
             // tenantThemeSetting.BackgroundImage = defaultSetting.BackgroundImage;
 
             await _db.SaveChangesAsync();
+
+            _menuCache.Invalidate(tenantThemeSetting.TenantId.ToString());
 
             TempData["SuccessMessage"] = "تنظیمات تم با مقادیر پیش‌فرض تم پایه جایگزین شد.";
 

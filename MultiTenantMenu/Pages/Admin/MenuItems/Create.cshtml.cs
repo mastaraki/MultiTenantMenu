@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.MenuItems;
 using MultiTenantMenu.Data.Entities;
+using MultiTenantMenu.Services;
 
 namespace MultiTenantMenu.Pages.Admin.MenuItems
 {
@@ -11,11 +12,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
     {
         private readonly AppDbContext _db;
         private readonly IWebHostEnvironment _env;
+        private readonly TenantMenuCache _menuCache;
 
-        public CreateModel(AppDbContext db, IWebHostEnvironment env)
+        public CreateModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
         {
             _db = db;
             _env = env;
+            _menuCache = menuCache;
         }
 
         [BindProperty]
@@ -160,6 +163,9 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
             _db.MenuItems.Add(entity);
             await _db.SaveChangesAsync();
+
+            _menuCache.Invalidate(entity.TenantId.ToString());
+
 
             TempData["Success"] = "عملیات با موفقیت انجام شد.";
             return RedirectToPage("Index", new { tenantId = Input.TenantId });

@@ -54,4 +54,4 @@ namespace MultiTenantMenu.Services
         }
     }
 
-    }
+}

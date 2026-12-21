@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.Tanents;
+using MultiTenantMenu.Services;
 
 namespace MultiTenantMenu.Pages.Admin.Tenants;
 
@@ -11,11 +12,14 @@ public class EditModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly IWebHostEnvironment _env;
+    private readonly TenantMenuCache _menuCache;
 
-    public EditModel(AppDbContext db, IWebHostEnvironment env)
+
+    public EditModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
     {
         _db = db;
         _env = env;
+        _menuCache = menuCache;
     }
 
     [BindProperty]
@@ -134,6 +138,9 @@ public class EditModel : PageModel
 
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
+
+            // پاک کردن کش فقط همین تننت (بعد از ثبت موفق در دیتابیس)
+            _menuCache.Invalidate(tenant.Id.ToString());
 
             // حذف عکس قدیمی فقط در صورتی که دیتابیس با موفقیت ثبت شد
             if (oldFilePathToDelete != null && System.IO.File.Exists(oldFilePathToDelete))

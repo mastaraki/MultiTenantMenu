@@ -33,6 +33,7 @@ builder.Services.AddSession();
 
 builder.Services.AddMemoryCache();
 
+builder.Services.AddSingleton<TenantMenuCache>();
 builder.Services.AddAuthorization();
 
 
