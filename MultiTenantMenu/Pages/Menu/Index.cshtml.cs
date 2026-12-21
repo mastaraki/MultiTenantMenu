@@ -58,7 +58,18 @@ public class IndexModel : PageModel
         var categories = await _db.MenuCategories
             .Where(c => c.TenantId == tenant.Id && c.ParentId == null && c.IsActive)
             .OrderBy(c => c.SortOrder)
-            // ... همان Includeهای فعلی خودت بدون تغییر ...
+            // ۱. آیتم‌های فعال دسته‌های اصلی + مواد تشکیل‌دهنده
+            .Include(c => c.Items.Where(i => i.IsActive).OrderBy(i => i.SortOrder))
+                .ThenInclude(i => i.MenuItemIngredients)
+                    .ThenInclude(mi => mi.Ingredient)
+            // ۲. زیردسته‌های فعال
+            .Include(c => c.Children.Where(ch => ch.IsActive).OrderBy(ch => ch.SortOrder))
+                .ThenInclude(ch => ch.Items.Where(i => i.IsActive).OrderBy(i => i.SortOrder))
+                    .ThenInclude(i => i.MenuItemIngredients)
+                        .ThenInclude(mi => mi.Ingredient)
+            // ۳. فرزندان سطح بعدی زیردسته‌ها
+            .Include(c => c.Children.Where(ch => ch.IsActive).OrderBy(ch => ch.SortOrder))
+                .ThenInclude(ch => ch.Children.Where(gch => gch.IsActive).OrderBy(gch => gch.SortOrder))
             .AsSplitQuery()
             .AsNoTracking()
             .ToListAsync();
@@ -80,7 +91,6 @@ public class IndexModel : PageModel
             Items = items
         };
     }
-
 
     //public async Task OnGet(string? slug)
     //{
