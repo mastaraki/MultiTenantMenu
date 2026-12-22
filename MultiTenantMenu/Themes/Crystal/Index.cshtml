@@ -21,7 +21,7 @@
     // =====================================================================
     var showRating = true;        // ستاره‌های امتیاز        (بک‌اند ندارد)
     var showMeta = true;          // کالری و زمان آماده‌سازی
-    var showSides = true;         // مخلفات (فقط در صفحهٔ جزئیات) (بک‌اند ندارد)
+    var showSides = false;         // مخلفات (فقط در صفحهٔ جزئیات) (بک‌اند ندارد)
     var showFav = true;           // قلب علاقه‌مندی          (فقط سمت کلاینت)
     var showAboutExtras = true;   // شعار، ردیف ارسال، شبکه‌های اجتماعی (بک‌اند ندارد)
 
@@ -158,7 +158,7 @@
             </div>
         </div>
         <div class="sp-name">@tenantName</div>
-        <div class="sp-sub">در حال آماده‌سازی منو…</div>
+        <div class="sp-sub">خوش آمدید...</div>
         <div class="sp-bar"><i></i></div>
     </div>
 
@@ -355,6 +355,7 @@
                                     <p class="d-desc mb-0">@food.Description</p>
                                 }
 
+                                
                                 @if (showSides)
                                 {
                                     <div class="sec-label mt-3 mb-1">مخلفات</div>
@@ -366,6 +367,8 @@
                                         }
                                     </div>
                                 }
+                                
+
                             </div>
                         </div>
                     </section>
