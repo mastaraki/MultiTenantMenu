@@ -116,6 +116,7 @@ body {
 .hello {
     font-size: .78rem;
     color: rgba(255,255,255,.92);
+    text-align:center;
 }
 
 .title {
