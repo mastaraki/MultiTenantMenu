@@ -75,6 +75,8 @@ try
 
     var app = builder.Build();
 
+    Log.Information("Application started");
+
     // ---------------------- Pipeline ----------------------
     if (!app.Environment.IsDevelopment())
     {
