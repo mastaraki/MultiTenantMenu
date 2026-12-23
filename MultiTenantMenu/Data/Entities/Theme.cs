@@ -15,5 +15,6 @@
 
         public List<Tenant> Tenants { get; set; } = new();
     }
-    }
+
+}
 

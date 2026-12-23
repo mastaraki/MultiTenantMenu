@@ -41,6 +41,9 @@ namespace MultiTenantMenu.Data.Entities
 
         public byte[]? QrCodeImage { get; set; }
 
+        public int PlanId { get; set; } = 1;          // جدید
+
+
         public bool IsActive { get; set; } = true;
 
         // Navigation
@@ -58,6 +61,11 @@ namespace MultiTenantMenu.Data.Entities
         public List<MenuViewLog> MenuViewLogs { get; set; } = new();
 
         public List<TenantUsageStat> UsageStats { get; set; } = new ();
+
+        public Plan Plan { get; set; } = null!;       // جدید
+
+        public List<TenantOrderSetting> OrderSettings { get; set; } = new();
+
 
     }
 }

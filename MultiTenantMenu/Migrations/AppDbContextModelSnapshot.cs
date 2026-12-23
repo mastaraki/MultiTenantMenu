@@ -87,6 +87,52 @@ namespace MultiTenantMenu.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Feature", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("Features");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Key = "ordering",
+                            Title = "ثبت سفارش"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Key = "per_table_qr",
+                            Title = "QR اختصاصی میز"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Key = "online_payment",
+                            Title = "پرداخت آنلاین"
+                        });
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Ingredient", b =>
                 {
                     b.Property<int>("Id")
@@ -218,6 +264,88 @@ namespace MultiTenantMenu.Migrations
                     b.ToTable("MenuItemIngredients");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Plan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Plans");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Bronze"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Silver"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Gold"
+                        });
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.PlanFeature", b =>
+                {
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FeatureId")
+                        .HasColumnType("int");
+
+                    b.HasKey("PlanId", "FeatureId");
+
+                    b.HasIndex("FeatureId");
+
+                    b.ToTable("PlanFeatures");
+
+                    b.HasData(
+                        new
+                        {
+                            PlanId = 1,
+                            FeatureId = 1
+                        },
+                        new
+                        {
+                            PlanId = 2,
+                            FeatureId = 1
+                        },
+                        new
+                        {
+                            PlanId = 2,
+                            FeatureId = 2
+                        },
+                        new
+                        {
+                            PlanId = 3,
+                            FeatureId = 1
+                        },
+                        new
+                        {
+                            PlanId = 3,
+                            FeatureId = 2
+                        },
+                        new
+                        {
+                            PlanId = 3,
+                            FeatureId = 3
+                        });
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Tenant", b =>
                 {
                     b.Property<int>("Id")
@@ -255,6 +383,11 @@ namespace MultiTenantMenu.Migrations
                     b.Property<string>("Phone")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("PlanId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<byte[]>("QrCodeImage")
                         .HasColumnType("varbinary(max)");
 
@@ -282,9 +415,45 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PlanId");
+
                     b.HasIndex("ThemeId");
 
                     b.ToTable("Tenants");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantOrderSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OrderType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PaymentMode")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequirePhoneVerification")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("TableMode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OrderType")
+                        .IsUnique();
+
+                    b.ToTable("TenantOrderSettings");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantThemeSetting", b =>
@@ -568,15 +737,53 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("MenuItem");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.PlanFeature", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Feature", "Feature")
+                        .WithMany("PlanFeatures")
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MultiTenantMenu.Data.Entities.Plan", "Plan")
+                        .WithMany("PlanFeatures")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Feature");
+
+                    b.Navigation("Plan");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Tenant", b =>
                 {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Plan", "Plan")
+                        .WithMany("Tenants")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("MultiTenantMenu.Data.Entities.Theme", "Theme")
                         .WithMany("Tenants")
                         .HasForeignKey("ThemeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Plan");
+
                     b.Navigation("Theme");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantOrderSetting", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
+                        .WithMany("OrderSettings")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantThemeSetting", b =>
@@ -623,6 +830,11 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("Theme");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Feature", b =>
+                {
+                    b.Navigation("PlanFeatures");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Ingredient", b =>
                 {
                     b.Navigation("MenuItemIngredients");
@@ -640,6 +852,13 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("MenuItemIngredients");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Plan", b =>
+                {
+                    b.Navigation("PlanFeatures");
+
+                    b.Navigation("Tenants");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Tenant", b =>
                 {
                     b.Navigation("Categories");
@@ -647,6 +866,8 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("MenuViewLogs");
+
+                    b.Navigation("OrderSettings");
 
                     b.Navigation("TenantUsers");
 

@@ -27,8 +27,10 @@ namespace MultiTenantMenu.Data
         public DbSet<TenantUsageStat> TenantUsageStats { get; set; }
         public DbSet<Ingredient> Ingredients { get; set; }
         public DbSet<MenuItemIngredient> MenuItemIngredients { get; set; }
-
-
+        public DbSet<Plan> Plans { get; set; }
+        public DbSet<Feature> Features { get; set; }
+        public DbSet<PlanFeature> PlanFeatures { get; set; }
+        public DbSet<TenantOrderSetting> TenantOrderSettings { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -45,6 +47,60 @@ namespace MultiTenantMenu.Data
                 .WithOne(s => s.Tenant)
                 .HasForeignKey<TenantThemeSetting>(s => s.TenantId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Entities.Tenant>()
+                .HasOne(t => t.Plan)
+                .WithMany(p => p.Tenants)
+                .HasForeignKey(t => t.PlanId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+                        modelBuilder.Entity<Entities.Tenant>()
+                            .Property(t => t.PlanId)
+                            .HasDefaultValue(1);
+
+            modelBuilder.Entity<TenantOrderSetting>(e =>
+            {
+                e.HasOne(s => s.Tenant)
+                    .WithMany(t => t.OrderSettings)
+                    .HasForeignKey(s => s.TenantId)
+                    .OnDelete(DeleteBehavior.Cascade); // با حذف تننت پاک بشه
+
+                // هر تننت برای هر نوع سفارش فقط یک تنظیم
+                e.HasIndex(s => new { s.TenantId, s.OrderType }).IsUnique();
+
+                // هر رستوران فقط تنظیمات خودش رو ببینه
+                e.HasQueryFilter(s =>
+                    _tenant.CurrentTenant != null &&
+                    s.TenantId == _tenant.CurrentTenant.Id);
+            });
+
+            modelBuilder.Entity<PlanFeature>()
+                .HasKey(pf => new { pf.PlanId, pf.FeatureId }); // تکراری ثبت نشه
+
+            modelBuilder.Entity<Feature>()
+                .HasIndex(f => f.Key)
+                .IsUnique();
+
+            modelBuilder.Entity<Plan>().HasData(
+                new Plan { Id = 1, Name = "Bronze" },
+                new Plan { Id = 2, Name = "Silver" },
+                new Plan { Id = 3, Name = "Gold" });
+
+            modelBuilder.Entity<Feature>().HasData(
+                new Feature { Id = 1, Key = FeatureKeys.Ordering, Title = "ثبت سفارش" },
+                new Feature { Id = 2, Key = FeatureKeys.PerTableQr, Title = "QR اختصاصی میز" },
+                new Feature { Id = 3, Key = FeatureKeys.OnlinePayment, Title = "پرداخت آنلاین" });
+
+            modelBuilder.Entity<PlanFeature>().HasData(
+                // برنزی
+                new PlanFeature { PlanId = 1, FeatureId = 1 },
+                // نقره‌ای
+                new PlanFeature { PlanId = 2, FeatureId = 1 },
+                new PlanFeature { PlanId = 2, FeatureId = 2 },
+                // طلایی
+                new PlanFeature { PlanId = 3, FeatureId = 1 },
+                new PlanFeature { PlanId = 3, FeatureId = 2 },
+                new PlanFeature { PlanId = 3, FeatureId = 3 });
 
             modelBuilder.Entity<Theme>()
                    .HasOne(x => x.DefaultSetting)
