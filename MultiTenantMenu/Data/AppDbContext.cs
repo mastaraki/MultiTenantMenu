@@ -214,24 +214,15 @@ namespace MultiTenantMenu.Data
 
             modelBuilder.Entity<Order>(e =>
             {
-                e.Property(o => o.TotalAmount).HasPrecision(18, 2);
-
                 e.HasOne(o => o.Tenant)
-                    .WithMany()
+                    .WithMany(t => t.Orders)
                     .HasForeignKey(o => o.TenantId)
-                    .OnDelete(DeleteBehavior.Restrict);
+                    .OnDelete(DeleteBehavior.Restrict); // سابقه سفارش‌ها پاک نشه
 
-                e.HasMany(o => o.Items)
-                    .WithOne(i => i.Order)
-                    .HasForeignKey(i => i.OrderId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                e.Property(o => o.TotalAmount).HasPrecision(18, 2);
+                e.HasIndex(o => new { o.TenantId, o.OrderDate, o.DailyNumber }).IsUnique();
+                e.HasIndex(o => o.PublicToken).IsUnique();
 
-                // شماره نوبت: برای هر تننت و هر روز یکتا، فقط برای ردیفهایی که DailyNumber دارند
-                e.HasIndex(o => new { o.TenantId, o.OrderDate, o.DailyNumber })
-                    .IsUnique()
-                    .HasFilter("[DailyNumber] IS NOT NULL");
-
-                // هر رستوران فقط سفارشهای خودش؛ ادمین با IgnoreQueryFilters
                 e.HasQueryFilter(o =>
                     _tenant.CurrentTenant != null &&
                     o.TenantId == _tenant.CurrentTenant.Id);
@@ -239,13 +230,21 @@ namespace MultiTenantMenu.Data
 
             modelBuilder.Entity<OrderItem>(e =>
             {
-                e.Property(i => i.UnitPrice).HasPrecision(18, 2);
-                e.Property(i => i.LineTotal).HasPrecision(18, 2);
+                e.HasOne(i => i.Order)
+                    .WithMany(o => o.Items)
+                    .HasForeignKey(i => i.OrderId)
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 e.HasOne(i => i.MenuItem)
                     .WithMany()
                     .HasForeignKey(i => i.MenuItemId)
-                    .OnDelete(DeleteBehavior.SetNull); // حذف آیتم منو سفارشهای قبلی را از بین نبرد
+                    .OnDelete(DeleteBehavior.SetNull); // حذف غذا، سفارش قدیمی رو خراب نکنه
+
+                e.Property(i => i.UnitPrice).HasPrecision(18, 2);
+
+                e.HasQueryFilter(i =>
+                    _tenant.CurrentTenant != null &&
+                    i.Order.TenantId == _tenant.CurrentTenant.Id);
             });
 
 

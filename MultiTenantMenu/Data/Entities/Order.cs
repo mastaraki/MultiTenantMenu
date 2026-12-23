@@ -2,56 +2,32 @@
 
 namespace MultiTenantMenu.Data.Entities
 {
+    public enum OrderStatus { Pending = 1, Confirmed = 2, Preparing = 3, Ready = 4, Completed = 5, Cancelled = 6 }
+    public enum PaymentStatus { NotRequired = 0, Pending = 1, Paid = 2, Failed = 3 }
+
     public class Order
     {
         public int Id { get; set; }
         public int TenantId { get; set; }
+        public Guid PublicToken { get; set; } = Guid.NewGuid(); // برای لینک پیگیری
 
         public OrderType OrderType { get; set; }
-        public OrderStatus Status { get; set; } = OrderStatus.PendingConfirmation;
-        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
+        public OrderStatus Status { get; set; } = OrderStatus.Pending;
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.NotRequired;
 
-        public int? TableNumber { get; set; }   // خالی = QR عمومی
-        public int? DailyNumber { get; set; }   // شماره نوبت روزانه
-        public DateTime OrderDate { get; set; } // تاریخ روز (بدون ساعت) برای یکتایی نوبت
+        public DateOnly OrderDate { get; set; }
+        public int DailyNumber { get; set; }
+        public int? TableNumber { get; set; }
 
         [MaxLength(100)] public string? CustomerName { get; set; }
-        [MaxLength(11)] public string? CustomerPhone { get; set; }
-        [MaxLength(500)] public string? CustomerAddress { get; set; }
+        [MaxLength(15)] public string? CustomerPhone { get; set; }
+        [MaxLength(500)] public string? Address { get; set; }
         [MaxLength(500)] public string? Note { get; set; }
 
         public decimal TotalAmount { get; set; }
-
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public DateTime? UpdatedAt { get; set; }
 
         public Tenant Tenant { get; set; } = null!;
         public List<OrderItem> Items { get; set; } = new();
     }
-
-    public enum OrderStatus
-    {
-        PendingConfirmation = 0, // در انتظار تأیید رستوران
-        Confirmed = 1,
-        Preparing = 2,
-        Ready = 3,
-        Completed = 4,
-        Cancelled = 5
-    }
-
-    public enum PaymentStatus
-    {
-        Unpaid = 0,
-        Pending = 1,
-        Paid = 2,
-        Failed = 3,
-        Refunded = 4
-    }
-
-
-
-
-    
-
 }
-

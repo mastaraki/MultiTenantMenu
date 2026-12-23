@@ -272,36 +272,39 @@ namespace MultiTenantMenu.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("CustomerAddress")
+                    b.Property<string>("Address")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("CustomerName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("CustomerPhone")
-                        .HasMaxLength(11)
-                        .HasColumnType("nvarchar(11)");
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
 
-                    b.Property<int?>("DailyNumber")
+                    b.Property<int>("DailyNumber")
                         .HasColumnType("int");
 
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<DateTime>("OrderDate")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly>("OrderDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("OrderType")
                         .HasColumnType("int");
 
                     b.Property<int>("PaymentStatus")
                         .HasColumnType("int");
+
+                    b.Property<Guid>("PublicToken")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -316,14 +319,13 @@ namespace MultiTenantMenu.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
                     b.HasKey("Id");
 
+                    b.HasIndex("PublicToken")
+                        .IsUnique();
+
                     b.HasIndex("TenantId", "OrderDate", "DailyNumber")
-                        .IsUnique()
-                        .HasFilter("[DailyNumber] IS NOT NULL");
+                        .IsUnique();
 
                     b.ToTable("Orders");
                 });
@@ -341,16 +343,8 @@ namespace MultiTenantMenu.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<decimal>("LineTotal")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<int?>("MenuItemId")
                         .HasColumnType("int");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
@@ -847,7 +841,7 @@ namespace MultiTenantMenu.Migrations
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Order", b =>
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
-                        .WithMany()
+                        .WithMany("Orders")
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1009,6 +1003,8 @@ namespace MultiTenantMenu.Migrations
                     b.Navigation("MenuViewLogs");
 
                     b.Navigation("OrderSettings");
+
+                    b.Navigation("Orders");
 
                     b.Navigation("TenantUsers");
 

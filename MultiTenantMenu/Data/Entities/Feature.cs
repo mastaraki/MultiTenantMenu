@@ -21,6 +21,7 @@ namespace MultiTenantMenu.Data.Entities
         public const string Ordering = "ordering";
         public const string PerTableQr = "per_table_qr";
         public const string OnlinePayment = "online_payment";
+        //ToDo
     }
 }
 

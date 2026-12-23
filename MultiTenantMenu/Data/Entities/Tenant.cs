@@ -66,6 +66,8 @@ namespace MultiTenantMenu.Data.Entities
 
         public List<TenantOrderSetting> OrderSettings { get; set; } = new();
 
+        public List<Order> Orders { get; set; } = new();
+
 
     }
 }
