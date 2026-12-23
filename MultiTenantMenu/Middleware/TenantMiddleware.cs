@@ -1,4 +1,5 @@
 ﻿using MultiTenantMenu.Services;
+using Serilog.Context;
 
 namespace MultiTenantMenu.Middleware
 {
@@ -68,7 +69,11 @@ namespace MultiTenantMenu.Middleware
             // Save in HttpContext
             context.Items["Tenant"] = tenant;
 
-            await _next(context);
+            // 🆕 TenantId به همه‌ی لاگ‌های این درخواست اضافه می‌شود
+            using (LogContext.PushProperty("TenantId", tenant.Id))
+            {
+                await _next(context);
+            }
         }
     }
 
