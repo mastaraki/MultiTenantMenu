@@ -126,10 +126,8 @@ try
     app.UseMiddleware<AdminAuthMiddleware>();
     app.UseMiddleware<TenantAdminMiddleware>();
 
-    app.MapStaticAssets();
+    app.MapRazorPages();
 
-    app.MapRazorPages()
-       .WithStaticAssets();
 
     app.Run();
 }
