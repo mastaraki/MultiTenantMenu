@@ -9,14 +9,16 @@ using Serilog.Events;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 
-// تنظیم لاگر (باید قبل از CreateBuilder باشد)
+
+// پوشه‌ی logs کنار فایل‌های برنامه (هم‌سطح wwwroot)
+var logPath = Path.Combine(AppContext.BaseDirectory, "logs", "app-.log");
+
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
     .Enrich.FromLogContext()
     .WriteTo.Async(a => a.File(
-        path: "logs/app-.log",
+        path: logPath,
         rollingInterval: RollingInterval.Day,
         retainedFileCountLimit: 14,
         fileSizeLimitBytes: 50_000_000,
