@@ -1,11 +1,10 @@
-﻿@page
+﻿
+@page
 @using MultiTenantMenu.Helpers
 @model MultiTenantMenu.Pages.Admin.Tenants.CreateModel
 
 @{
     ViewData["Title"] = "ایجاد رستوران";
-   
-
 }
 
 <div class="admin-card">
@@ -32,7 +31,7 @@
                     <span asp-validation-for="TenantDto.Slug"></span>
                 </div>
             </div>
-            
+
             <div class="col-md-6">
                 <div class="form-group">
                     <label asp-for="TenantDto.Subdomain"></label>
@@ -72,6 +71,7 @@
                     <span asp-validation-for="TenantDto.Telegram"></span>
                 </div>
             </div>
+
             <div class="col-md-6">
                 <div class="form-group">
                     <label asp-for="TenantDto.WhatsApp">لوگو / تصویر رستوران</label>
@@ -87,20 +87,16 @@
                     <span asp-validation-for="TenantDto.Phone"></span>
                 </div>
             </div>
+
+
             <div class="col-md-6">
-                <div class="form-group">
-                    <label asp-for="TenantDto.Image">لوگو / تصویر رستوران</label>
-                    <input type="file" class="form-control" asp-for="TenantDto.Image" />
-                    <span asp-validation-for="TenantDto.Image"></span>
-                </div>
-            </div>
-            <div class="col-md-12">
                 <div class="form-group">
                     <label asp-for="TenantDto.WorkingTimesJson"></label>
                     <input asp-for="TenantDto.WorkingTimesJson" class="form-control" />
                     <span asp-validation-for="TenantDto.WorkingTimesJson"></span>
                 </div>
             </div>
+
             <div class="col-md-12">
                 <div class="form-group">
                     <label asp-for="TenantDto.Address"></label>
@@ -109,31 +105,21 @@
                 </div>
             </div>
 
-          
-            
-
-
-         @*    <div class="col-md-6">
+            <div class="col-md-6">
                 <div class="form-group">
-                    <label asp-for="TenantDto.Theme"></label>
-                    <select asp-for="TenantDto.Theme" class="form-select">
-                        <option value="">انتخاب کنید</option>
-                        @foreach (var t in Model.ThemeList)
-                        {
-                            <option value="@t">@t</option>
-                        }
-                    </select>
-                    <span asp-validation-for="TenantDto.Theme"></span>
+                    <label class="form-label">تم پایه</label>
+                    <select asp-for="TenantDto.ThemeId" asp-items="Model.ThemeList" class="form-select"></select>
+                    <span asp-validation-for="TenantDto.ThemeId"></span>
                 </div>
-            </div> *@
+            </div>
 
             <div class="col-md-6">
                 <div class="form-group">
-
-                        <label class="form-label">تم پایه</label>
-                    <select asp-for="TenantDto.ThemeId" asp-items="Model.ThemeList" class="form-select"></select>
-                    </div>
-                    </div>
+                    <label class="form-label">پلن</label>
+                    <select asp-for="TenantDto.PlanId" asp-items="Model.PlanList" class="form-select"></select>
+                    <span asp-validation-for="TenantDto.PlanId"></span>
+                </div>
+            </div>
 
             <div class="col-md-6 d-flex align-items-center">
                 <div class="form-check mt-4">
@@ -149,8 +135,7 @@
                     <textarea asp-for="TenantDto.Description"
                               class="form-control"
                               rows="5"
-                              placeholder="توضیحات رستوران را وارد کنید">
-        </textarea>
+                              placeholder="توضیحات رستوران را وارد کنید"></textarea>
 
                     <span asp-validation-for="TenantDto.Description"></span>
                 </div>
