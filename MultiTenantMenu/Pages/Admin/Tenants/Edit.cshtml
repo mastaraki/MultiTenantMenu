@@ -61,10 +61,10 @@
                 </div>
             </div>
 
-            <!-- دامنه و ساب‌دامنه -->
+            <!-- دامنه و سابدامنه -->
             <div class="col-md-6">
                 <div class="form-group">
-                    <label asp-for="TenantDto.Subdomain" class="form-label fw-bold">ساب‌دامنه</label>
+                    <label asp-for="TenantDto.Subdomain" class="form-label fw-bold">سابدامنه</label>
                     <div class="input-group" dir="ltr">
                         <span class="input-group-text">.yourdomain.com</span>
                         <input asp-for="TenantDto.Subdomain" class="form-control" />
@@ -91,7 +91,7 @@
 
             <div class="col-md-4">
                 <div class="form-group">
-                    <label asp-for="TenantDto.Website" class="form-label fw-bold">وب‌سایت</label>
+                    <label asp-for="TenantDto.Website" class="form-label fw-bold">وبسایت</label>
                     <input asp-for="TenantDto.Website" class="form-control text-start" dir="ltr" />
                 </div>
             </div>
@@ -112,17 +112,18 @@
                     <input asp-for="TenantDto.Telegram" class="form-control text-start" dir="ltr" />
                 </div>
             </div>
+
             <div class="col-md-4">
                 <div class="form-group">
-                    <label asp-for="TenantDto.WhatsApp" class="form-label fw-bold"> </label>
+                    <label asp-for="TenantDto.WhatsApp" class="form-label fw-bold">واتساپ</label>
                     <input asp-for="TenantDto.WhatsApp" class="form-control text-start" dir="ltr" />
                 </div>
             </div>
 
             <div class="col-md-12">
                 <div class="form-group">
-                    <label asp-for="TenantDto.WorkingTimesJson" class="form-label fw-bold"></label>
-                    <textarea asp-for="TenantDto.WorkingTimesJson" class="form-control" rows="4"></textarea>
+                    <label asp-for="TenantDto.WorkingTimesJson" class="form-label fw-bold">ساعات کاری (JSON)</label>
+                    <textarea asp-for="TenantDto.WorkingTimesJson" class="form-control" rows="4" dir="ltr"></textarea>
                 </div>
             </div>
 
@@ -135,13 +136,111 @@
 
             <hr class="my-4 text-muted" />
 
-          
-
             <div class="col-md-6">
                 <div class="form-group">
-
-                    <label class="form-label">تم پایه</label>
+                    <label class="form-label fw-bold">تم پایه</label>
                     <select asp-for="TenantDto.ThemeId" asp-items="Model.ThemeList" class="form-select"></select>
+                </div>
+            </div>
+
+            <!-- ← جدید: انتخاب پلن -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="TenantDto.PlanId" class="form-label fw-bold">پلن</label>
+                    <select asp-for="TenantDto.PlanId" asp-items="Model.PlanList"
+                            class="form-select" id="planSelect"></select>
+                    <span asp-validation-for="TenantDto.PlanId" class="text-danger"></span>
+                    <small class="text-muted">تغییر پلن، قابلیتهای مجاز رستوران را تغییر میدهد.</small>
+                </div>
+            </div>
+
+            <!-- ← جدید: تنظیمات سفارش -->
+            <div class="col-md-12">
+                <div class="card border-0 bg-light mt-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-1">سناریوهای سفارشگیری</h6>
+                        <p class="text-muted small mb-3">
+                            هر سناریویی را که این رستوران اجازه دارد فعال کنید. قابلیتهای مجاز از پلن انتخابشده میآید.
+                        </p>
+
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>نوع سفارش</th>
+                                        <th>فعال</th>
+                                        <th>پرداخت</th>
+                                        <th>تایید شماره موبایل</th>
+                                        <th>میز (فقط سر میز)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.TenantDto.OrderSettings.Count; i++)
+                                    {
+                                        var row = Model.TenantDto.OrderSettings[i];
+                                        <tr class="order-row">
+                                            <td>
+                                                <strong>
+                                                    @(row.OrderType == MultiTenantMenu.Data.Entities.OrderType.DineIn ? "سر میز" :
+                                                                                                    row.OrderType == MultiTenantMenu.Data.Entities.OrderType.Takeaway ? "بیرونبر" : "ارسال")
+                                            </strong>
+                                            <input type="hidden" asp-for="TenantDto.OrderSettings[@i].OrderType" />
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input js-enabled"
+                                                       asp-for="TenantDto.OrderSettings[@i].IsEnabled"
+                                                       type="checkbox" />
+                                            </div>
+                                            <span asp-validation-for="TenantDto.OrderSettings[@i].IsEnabled" class="text-danger small"></span>
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm js-dep"
+                                                    asp-for="TenantDto.OrderSettings[@i].PaymentMode">
+                                                <option value="@((int)MultiTenantMenu.Data.Entities.PaymentMode.NoOnlinePayment)">بدون پرداخت آنلاین</option>
+                                                <option value="@((int)MultiTenantMenu.Data.Entities.PaymentMode.Optional)">اختیاری</option>
+                                                <option value="@((int)MultiTenantMenu.Data.Entities.PaymentMode.Required)">الزامی</option>
+                                            </select>
+                                            <span asp-validation-for="TenantDto.OrderSettings[@i].PaymentMode" class="text-danger small"></span>
+                                            @if (!Model.HasOnlinePaymentFeature)
+                                                {
+                                                    <small class="text-muted d-block">پلن فعلی پرداخت آنلاین ندارد</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input js-dep"
+                                                           asp-for="TenantDto.OrderSettings[@i].RequirePhoneVerification"
+                                                           type="checkbox" />
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (row.OrderType == MultiTenantMenu.Data.Entities.OrderType.DineIn)
+                                                {
+                                                    <select class="form-select form-select-sm js-dep"
+                                                            asp-for="TenantDto.OrderSettings[@i].TableMode">
+                                                        <option value="">—</option>
+                                                        <option value="@((int)MultiTenantMenu.Data.Entities.TableMode.FromQr)">از QR میز</option>
+                                                        <option value="@((int)MultiTenantMenu.Data.Entities.TableMode.ManualEntry)">ورود دستی شماره میز</option>
+                                                        <option value="@((int)MultiTenantMenu.Data.Entities.TableMode.NoTable)">بدون میز</option>
+                                                    </select>
+                                                    <span asp-validation-for="TenantDto.OrderSettings[@i].TableMode" class="text-danger small"></span>
+                                                    @if (!Model.HasPerTableQrFeature)
+                                                    {
+                                                        <small class="text-muted d-block">پلن فعلی QR سر میز ندارد</small>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -151,7 +250,6 @@
                     <label class="form-check-label fw-bold ms-2" for="flexSwitchCheckDefault">وضعیت فعالیت</label>
                 </div>
             </div>
-          
 
             <div class="col-md-12">
                 <div class="form-group">
@@ -172,4 +270,17 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.order-row').forEach(function (row) {
+            var chk = row.querySelector('.js-enabled');
+            var deps = row.querySelectorAll('.js-dep');
+
+            function sync() {
+                deps.forEach(function (el) { el.disabled = !chk.checked; });
+            }
+
+            chk.addEventListener('change', sync);
+            sync();
+        });
+    </script>
 }
