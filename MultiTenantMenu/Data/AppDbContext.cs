@@ -90,9 +90,10 @@ namespace MultiTenantMenu.Data
                 new Plan { Id = 3, Name = "Gold" });
 
             modelBuilder.Entity<Feature>().HasData(
-                new Feature { Id = 1, Key = FeatureKeys.Ordering, Title = "ثبت سفارش" },
-                new Feature { Id = 2, Key = FeatureKeys.PerTableQr, Title = "QR اختصاصی میز" },
-                new Feature { Id = 3, Key = FeatureKeys.OnlinePayment, Title = "پرداخت آنلاین" });
+                     new Feature { Id = 1, Key = FeatureKeys.Ordering, Title = "ثبت سفارش", IsBuiltIn = true },
+                     new Feature { Id = 2, Key = FeatureKeys.PerTableQr, Title = "QR اختصاصی میز", IsBuiltIn = true },
+                     new Feature { Id = 3, Key = FeatureKeys.OnlinePayment, Title = "پرداخت آنلاین", IsBuiltIn = true }
+                 );
 
             modelBuilder.Entity<PlanFeature>().HasData(
                 // برنزی

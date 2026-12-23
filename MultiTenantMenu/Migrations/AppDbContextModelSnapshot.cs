@@ -95,6 +95,9 @@ namespace MultiTenantMenu.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsBuiltIn")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -116,18 +119,21 @@ namespace MultiTenantMenu.Migrations
                         new
                         {
                             Id = 1,
+                            IsBuiltIn = true,
                             Key = "ordering",
                             Title = "ثبت سفارش"
                         },
                         new
                         {
                             Id = 2,
+                            IsBuiltIn = true,
                             Key = "per_table_qr",
                             Title = "QR اختصاصی میز"
                         },
                         new
                         {
                             Id = 3,
+                            IsBuiltIn = true,
                             Key = "online_payment",
                             Title = "پرداخت آنلاین"
                         });

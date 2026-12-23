@@ -1,0 +1,32 @@
+﻿@page
+@model MultiTenantMenu.Pages.Admin.Features.CreateModel
+@{
+    ViewData["Title"] = "افزودن فیچر";
+}
+
+<div class="admin-card">
+    <h4 class="mb-4">افزودن فیچر</h4>
+    <form method="post">
+        <div class="mb-3">
+            <label asp-for="Input.Title" class="form-label">عنوان</label>
+            <input asp-for="Input.Title" class="form-control" />
+            <span asp-validation-for="Input.Title" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Input.Key" class="form-label">کلید</label>
+            <input asp-for="Input.Key" class="form-control" dir="ltr" placeholder="customer_club" />
+            <span asp-validation-for="Input.Key" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            @foreach (var p in Model.Plans)
+            {
+                <label class="me-3">
+                    <input type="checkbox" name="Input.PlanIds" value="@p.Id"
+                           checked="@Model.Input.PlanIds.Contains(p.Id)" /> @p.Name
+                </label>
+            }
+        </div>
+        <button type="submit" class="btn btn-primary">ثبت</button>
+        <a asp-page="/Admin/Plans/Index" class="btn btn-light">انصراف</a>
+    </form>
+</div>

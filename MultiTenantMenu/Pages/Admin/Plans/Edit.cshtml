@@ -1,0 +1,14 @@
+﻿@page "{id:int}"
+@model MultiTenantMenu.Pages.Admin.Features.EditModel
+
+<div class="admin-card">
+    <h4 class="mb-4">ویرایش فیچر</h4>
+    <form method="post">
+        <p>کلید: <code>@Model.Key</code></p>
+        <label asp-for="Title" class="form-label">عنوان</label>
+        <input asp-for="Title" class="form-control mb-1" />
+        <span asp-validation-for="Title" class="text-danger d-block mb-3"></span>
+        <button type="submit" class="btn btn-primary">ذخیره</button>
+        <a asp-page="/Admin/Plans/Index" class="btn btn-light">انصراف</a>
+    </form>
+</div>

@@ -1,0 +1,87 @@
+﻿@page
+@model MultiTenantMenu.Pages.Admin.Plans.IndexModel
+@{
+    ViewData["Title"] = "پلن‌ها و فیچرها";
+}
+
+<div class="admin-card">
+    <h4 class="mb-3">پلن‌ها و فیچرها</h4>
+
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+
+    <form method="post" asp-page-handler="Add" class="row g-2 mb-4">
+        <div class="col-md-5">
+            <input name="title" class="form-control" placeholder="عنوان فیچر" maxlength="100" required />
+        </div>
+        <div class="col-md-5">
+            <input name="key" class="form-control" dir="ltr" placeholder="customer_club" pattern="[a-z0-9_]{2,50}" required />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary w-100">افزودن</button>
+        </div>
+    </form>
+
+    @* فرم‌ها بیرون جدول‌اند چون فرم تو در تو مجاز نیست؛ ورودی‌ها با form="..." وصل می‌شوند *@
+    <form method="post" asp-page-handler="Save" id="matrix"></form>
+    @foreach (var f in Model.Features)
+    {
+        <form method="post" asp-page-handler="Edit" asp-route-id="@f.Id" id="edit-@f.Id"></form>
+        <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id" id="del-@f.Id"
+              onsubmit="return confirm('این فیچر از همه پلن‌ها هم حذف می‌شود. ادامه می‌دهید؟');"></form>
+    }
+
+    <div class="table-responsive">
+        <table class="table align-middle text-center">
+            <thead>
+                <tr>
+                    <th class="text-start">فیچر</th>
+                    @foreach (var p in Model.Plans)
+                    {
+                        <th>@p.Name</th>
+                    }
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model.Features)
+                {
+                    <tr>
+                        <td class="text-start">
+                            <input name="title" value="@f.Title" form="edit-@f.Id"
+                                   class="form-control form-control-sm" maxlength="100" required />
+                            <code class="small">@f.Key</code>
+                        </td>
+                        @foreach (var p in Model.Plans)
+                        {
+                            <td>
+                                <input type="checkbox" class="form-check-input" form="matrix"
+                                       name="Selected" value="@p.Id:@f.Id" aria-label="@f.Title - @p.Name"
+                                       checked="@p.PlanFeatures.Any(x => x.FeatureId == f.Id)" />
+                            </td>
+                        }
+                        <td class="text-nowrap">
+                            <button type="submit" form="edit-@f.Id" class="btn btn-sm btn-outline-secondary">ثبت عنوان</button>
+                            @if (f.IsBuiltIn)
+                            {
+                                <span class="badge bg-secondary">سیستمی</span>
+                            }
+                            else
+                            {
+                                <button type="submit" form="del-@f.Id" class="btn btn-sm btn-outline-danger">حذف</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <button type="submit" form="matrix" class="btn btn-primary px-4">ذخیره تیک‌ها</button>
+</div>

@@ -12,6 +12,7 @@ namespace MultiTenantMenu.Data.Entities
         [Required, MaxLength(100)]
         public string Title { get; set; } = string.Empty; // برای نمایش
 
+        public bool IsBuiltIn { get; set; } // فیچر سیستمی، قابل حذف نیست
         public List<PlanFeature> PlanFeatures { get; set; } = new();
     }
 
@@ -21,7 +22,14 @@ namespace MultiTenantMenu.Data.Entities
         public const string Ordering = "ordering";
         public const string PerTableQr = "per_table_qr";
         public const string OnlinePayment = "online_payment";
-        //ToDo
+        public const string Takeaway = "takeaway";
+        public const string Delivery = "delivery";
+
+        // فیچرهایی که کد بهشون وابسته‌ست و نباید حذف بشن
+        public static readonly string[] BuiltIn =
+        {
+        Ordering, PerTableQr, OnlinePayment, Takeaway, Delivery
+    };
     }
 }
 
