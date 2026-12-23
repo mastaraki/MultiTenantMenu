@@ -46,6 +46,8 @@ try
     builder.Services.AddScoped<ITenantAuthService, TenantAuthService>();
     builder.Services.AddScoped<ITenantUrlBuilder, TenantUrlBuilder>();
     builder.Services.AddScoped<ITenantUsageTracker, TenantUsageTracker>();
+    builder.Services.AddScoped<ITenantFeatureService, TenantFeatureService>();
+
 
     builder.Services.AddSession();
 

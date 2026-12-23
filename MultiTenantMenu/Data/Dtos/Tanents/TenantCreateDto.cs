@@ -16,6 +16,7 @@ namespace MultiTenantMenu.Data.Dtos.Tanents
 
         [Required(ErrorMessage = "اسلاگ الزامی است")]
         public string Slug { get; set; } = "";
+        public int PlanId { get; set; } = 1; // پیشفرض Bronze
 
         public string? Description { get; set; }
         public string? Phone { get; set; }

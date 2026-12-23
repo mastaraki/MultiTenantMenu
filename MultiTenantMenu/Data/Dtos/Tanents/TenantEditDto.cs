@@ -15,6 +15,7 @@ namespace MultiTenantMenu.Data.Dtos.Tanents
         public string? Subdomain { get; set; }
 
         public string? CustomDomain { get; set; }
+        public int PlanId { get; set; } = 1; // پیشفرض Bronze
 
         public string? Website { get; set; }
 
@@ -29,8 +30,7 @@ namespace MultiTenantMenu.Data.Dtos.Tanents
 
         public string? Address { get; set; }
 
-        public string? Description { get; set; }
-       
+        public string? Description { get; set; }       
 
         public string? CurrentImage { get; set; }
 
@@ -41,6 +41,8 @@ namespace MultiTenantMenu.Data.Dtos.Tanents
         [Required(ErrorMessage = "انتخاب تم الزامی است")]
 
         public int ThemeId { get; set; }
+
+        public List<TenantOrderSettingDto> OrderSettings { get; set; } = new();
     }
 
 

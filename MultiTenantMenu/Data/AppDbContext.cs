@@ -27,6 +27,9 @@ namespace MultiTenantMenu.Data
         public DbSet<TenantUsageStat> TenantUsageStats { get; set; }
         public DbSet<Ingredient> Ingredients { get; set; }
         public DbSet<MenuItemIngredient> MenuItemIngredients { get; set; }
+        public DbSet<Order> Orders { get; set; }
+        public DbSet<OrderItem> OrderItems { get; set; }
+
         public DbSet<Plan> Plans { get; set; }
         public DbSet<Feature> Features { get; set; }
         public DbSet<PlanFeature> PlanFeatures { get; set; }
@@ -207,6 +210,44 @@ namespace MultiTenantMenu.Data
                 .WithMany(i => i.MenuItemIngredients)
                 .HasForeignKey(mi => mi.IngredientId)
                 .OnDelete(DeleteBehavior.Restrict); // از حذف 
+
+
+            modelBuilder.Entity<Order>(e =>
+            {
+                e.Property(o => o.TotalAmount).HasPrecision(18, 2);
+
+                e.HasOne(o => o.Tenant)
+                    .WithMany()
+                    .HasForeignKey(o => o.TenantId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasMany(o => o.Items)
+                    .WithOne(i => i.Order)
+                    .HasForeignKey(i => i.OrderId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // شماره نوبت: برای هر تننت و هر روز یکتا، فقط برای ردیفهایی که DailyNumber دارند
+                e.HasIndex(o => new { o.TenantId, o.OrderDate, o.DailyNumber })
+                    .IsUnique()
+                    .HasFilter("[DailyNumber] IS NOT NULL");
+
+                // هر رستوران فقط سفارشهای خودش؛ ادمین با IgnoreQueryFilters
+                e.HasQueryFilter(o =>
+                    _tenant.CurrentTenant != null &&
+                    o.TenantId == _tenant.CurrentTenant.Id);
+            });
+
+            modelBuilder.Entity<OrderItem>(e =>
+            {
+                e.Property(i => i.UnitPrice).HasPrecision(18, 2);
+                e.Property(i => i.LineTotal).HasPrecision(18, 2);
+
+                e.HasOne(i => i.MenuItem)
+                    .WithMany()
+                    .HasForeignKey(i => i.MenuItemId)
+                    .OnDelete(DeleteBehavior.SetNull); // حذف آیتم منو سفارشهای قبلی را از بین نبرد
+            });
+
 
             #region SeedData
 

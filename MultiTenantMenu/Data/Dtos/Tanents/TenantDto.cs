@@ -9,6 +9,9 @@
         public bool IsActive { get; set; }
         public string? ImagePath  { get; set; }
         public bool HasQrCode { get; set; } // برای کنترل دکمه نمایش/ساخت QR
+        public int PlanId { get; set; }
+        public string PlanName { get; set; } = string.Empty;
+
     }
 
 

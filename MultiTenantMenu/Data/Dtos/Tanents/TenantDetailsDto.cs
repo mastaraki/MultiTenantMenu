@@ -23,7 +23,11 @@
         public string? WorkingTimesJson { get; set; }
 
         public byte[]? QrCodeImage { get; set; }
-                public string? ImagePath { get; set; }
+        public string? ImagePath { get; set; }
+
+        public int PlanId { get; set; }
+        public string PlanName { get; set; } = string.Empty;
+
         public bool IsActive { get; set; }
 
         public DateTime CreatedAt { get; set; }
