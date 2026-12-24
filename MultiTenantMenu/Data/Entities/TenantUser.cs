@@ -14,6 +14,9 @@ namespace MultiTenantMenu.Data.Entities
         [Required]
         public string PasswordHash { get; set; }
 
+        [MaxLength(11)]
+        public string? PhoneNumber { get; set; }   // جدید: برای ورود با کد پیامکی
+
         public bool IsActive { get; set; } = true;
 
         //Relations

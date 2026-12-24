@@ -47,13 +47,23 @@ try
     builder.Services.AddScoped<ITenantUrlBuilder, TenantUrlBuilder>();
     builder.Services.AddScoped<ITenantUsageTracker, TenantUsageTracker>();
     builder.Services.AddScoped<ITenantFeatureService, TenantFeatureService>();
+    builder.Services.AddScoped<FeatureService>();
+    builder.Services.AddScoped<OrderService>();
 
 
     builder.Services.AddSession();
 
     // کش منو (هر تننت جدا)
     builder.Services.AddMemoryCache();
+
+
     builder.Services.AddSingleton<TenantMenuCache>();
+
+    builder.Services.AddScoped<MultiTenantMenu.Services.OtpService>();
+
+
+    builder.Services.AddHttpClient<MultiTenantMenu.Services.SmsSender>();
+
 
     builder.Services.AddAuthorization();
 
@@ -75,6 +85,7 @@ try
     builder.Services.Configure<GzipCompressionProviderOptions>(o =>
         o.Level = System.IO.Compression.CompressionLevel.Fastest);
 
+    
     var app = builder.Build();
 
     Log.Information("Application started");

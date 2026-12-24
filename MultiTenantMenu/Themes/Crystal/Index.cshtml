@@ -11,7 +11,8 @@
     const string currency = "";
     const decimal deliveryFee = 0;      // 0 => "رایگان"
     const decimal taxFee = 0;           // 0 => ردیف مالیات مخفی
-    const string orderAction = "";      // آدرس POST ثبت سفارش (JSON). خالی = حالت دمو
+    var orderAction = $"{Context.Request.PathBase}{Context.Request.Path}?handler=Order";
+    var orderOptions = ViewData["OrderOptions"] as List<MultiTenantMenu.Services.OrderOption> ?? new();
     const int maxIngs = 3;              // حداکثر مواد اولیهٔ نمایش‌داده‌شده روی کارت
     var accent = "#f3c53d";             // TODO: از Model.ThemeSetting بخوانید
 
@@ -106,7 +107,7 @@
     <link rel="stylesheet" href="~/vendor/bootstrap-5.3.3/bootstrap.rtl.min.css?v=5.3.3" />
     <link rel="stylesheet" href="~/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css?v=1.11.3" />
     <link rel="preload" href="/fonts/Vazirmatn-variable.woff2" as="font" type="font/woff2" crossorigin>
-   
+
     <link rel="stylesheet" href="~/themes/Crystal/style.css" asp-append-version="true" />
     <style>
         :root {
@@ -197,7 +198,7 @@
                                 <button type="button" class="chip" data-act="cat" data-k="@cat.Id" aria-pressed="false">
                                     @if (!string.IsNullOrWhiteSpace(cat.ImagePath))
                                     {
-                                        <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt="@cat.Title"></span>
+                                        <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt="@cat.Title" loading="lazy"></span>
                                     }
                                     @cat.Title
                                 </button>
@@ -309,7 +310,9 @@
                                 </div>
                             </div>
                             <div class="scroll detail-scroll">
-                                <div class="big-plate"><img src="@img" alt="@food.Name"></div>
+                                <div class="big-plate">
+                                    <img src="@img" alt="@food.Name" loading="lazy">
+                                </div>
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div>
                                         <div class="d-name">@food.Name</div>
@@ -355,7 +358,7 @@
                                     <p class="d-desc mb-0">@food.Description</p>
                                 }
 
-                                
+
                                 @if (showSides)
                                 {
                                     <div class="sec-label mt-3 mb-1">مخلفات</div>
@@ -367,7 +370,7 @@
                                         }
                                     </div>
                                 }
-                                
+
 
                             </div>
                         </div>
@@ -383,7 +386,7 @@
                             <div class="avatar">
                                 @if (showLogo)
                                 {
-                                    <img src="@logoSrc" alt="@tenantName">
+                                    <img src="@logoSrc" alt="@tenantName" loading="lazy">
                                 }
                                 else
                                 {
@@ -400,7 +403,29 @@
                                 <div class="d-flex justify-content-between mb-1"><span>هزینهٔ ارسال</span><span id="sumDel"></span></div>
                                 <div class="d-flex justify-content-between mb-1" id="rowTax" hidden><span>مالیات</span><span id="sumTax"></span></div>
                                 <div class="d-flex justify-content-between tot mb-3"><span>مبلغ نهایی</span><span id="sumTot"></span></div>
-                                <div class="text-center"><button type="button" class="btn-yellow" data-act="checkout">ثبت سفارش</button></div>
+                                @if (orderOptions.Count > 0)
+                                {
+                                    <div id="orderForm" class="d-grid gap-2 mb-3">
+                                        <div id="oTypes" class="d-flex gap-3 justify-content-center" role="radiogroup" aria-label="نوع سفارش">
+                                            @foreach (var (o, n) in orderOptions.Select((x, i) => (x, i)))
+                                            {
+                                                <label class="form-check-label">
+                                                    <input type="radio" class="form-check-input" name="oType" value="@((int)o.Type)" checked="@(n == 0)"
+                                                           data-mode="@((int?)o.TableMode ?? 0)" data-pay="@((int)o.Payment)">
+                                                    @(o.Type == OrderType.DineIn ? "سر میز" : o.Type == OrderType.Takeaway ? "بیرون‌بر" : "ارسال")
+                                                </label>
+                                            }
+                                        </div>
+                                        <div id="oTableInfo" class="text-center fw-bold"></div>
+                                        <input id="oTable" class="form-control" type="number" min="1" inputmode="numeric" placeholder="شماره میز" aria-label="شماره میز">
+                                        <input id="oName" class="form-control" maxlength="100" placeholder="نام (اختیاری)" aria-label="نام">
+                                        <input id="oPhone" class="form-control" type="tel" maxlength="15" placeholder="شماره موبایل" aria-label="شماره موبایل">
+                                        <input id="oAddress" class="form-control" maxlength="500" placeholder="آدرس" aria-label="آدرس">
+                                        <input id="oNote" class="form-control" maxlength="500" placeholder="توضیحات سفارش" aria-label="توضیحات">
+                                        <label id="oPayBox" class="form-check-label"><input id="oPay" type="checkbox" class="form-check-input"> پرداخت آنلاین</label>
+                                    </div>
+                                    <div class="text-center"><button type="button" class="btn-yellow" data-act="checkout">ثبت سفارش</button></div>
+                                }
                             </div>
                         </div>
                     </div>
@@ -419,7 +444,7 @@
                                 <div class="logo">
                                     @if (showLogo)
                                     {
-                                        <img src="@logoSrc" alt="@tenantName">
+                                        <img src="@logoSrc" alt="@tenantName" loading="lazy">
                                     }
                                     else
                                     {
@@ -458,7 +483,7 @@
                             @if (showAboutExtras)
                             {
                                 <div class="social">
-                                    <span class="round-btn"><i class="bi bi-instagram">@tenant.Instagram</i></span>
+                                    <span class="round-btn"><i class="bi bi-instagram"></i></span>
                                     <span class="round-btn"><i class="bi bi-telegram"></i></span>
                                     <span class="round-btn"><i class="bi bi-whatsapp"></i></span>
 
@@ -476,7 +501,7 @@
     <!-- قالب ردیف سبد خرید -->
     <template id="tplCartItem">
         <div class="cart-item">
-            <div class="mini-plate"><img class="ci-img" alt=""></div>
+            <div class="mini-plate"><img class="ci-img" alt="pic" loading="lazy"></div>
             <div class="d-flex justify-content-between align-items-start">
                 <div><div class="ci-name"></div><div class="ci-sub"></div></div>
                 <button type="button" class="trash" data-act="rm" aria-label="حذف"><i class="bi bi-trash3-fill"></i></button>
@@ -598,7 +623,14 @@
             f.querySelectorAll('[data-act]').forEach(b => b.dataset.i = n);
             list.appendChild(f);
           });
+
           $('#cartEmpty').hidden = state.cart.length > 0;
+
+          // وقتی سبد خالیه، فرم و دکمه ثبت سفارش مخفی بشن
+          $('#orderForm')?.classList.toggle('d-none', !state.cart.length);
+          $('[data-act="checkout"]')?.parentElement.classList.toggle('d-none', !state.cart.length);
+
+
           const sub = state.cart.reduce((s, c) => s + unit(c) * c.qty, 0);
           $('#sumSub').textContent = money(sub);
           $('#sumDel').textContent = DELIVERY ? money(DELIVERY) : 'رایگان';
@@ -707,6 +739,62 @@
           ITEMS.filter(i => !i.col.hidden && !i.card.classList.contains('in')).forEach(i => io.observe(i.card));
         }
 
+        /* ---------- ثبت سفارش ---------- */
+        const val = id => $(id).value.trim();
+        const toEn = v => v.replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+        // شماره میز از آدرس QR: ?table=5 (میز ۵) یا ?table=0 (عمومی)
+        const qrRaw = new URLSearchParams(location.search).get('table');
+        const qrTable = /^\d+$/.test(qrRaw ?? '') ? +qrRaw : null;
+        const selType = () => $('input[name="oType"]:checked');
+        // data-mode: 1 = از QR میز، 2 = ورود دستی، 3 = بدون میز
+        const dineIn = $('input[name="oType"][value="1"]');
+        const fromTableQr = dineIn?.dataset.mode === '1' && qrTable > 0;
+        if (fromTableQr) dineIn.checked = true;   // QR میز یعنی سر میز
+        function syncForm() {
+          const o = selType(); if (!o) return;
+          const isDine = o.value === '1', mode = o.dataset.mode;
+          $('#oTypes').classList.toggle('d-none', fromTableQr || $$('input[name="oType"]').length < 2);
+          $('#oTable').hidden = !(isDine && mode === '2');
+          $('#oTableInfo').hidden = !(isDine && mode === '1');
+          $('#oTableInfo').textContent = qrTable > 0 ? `میز ${num(qrTable)}` : 'سفارش عمومی';
+          $('#oAddress').hidden = o.value !== '3';
+          // سر میز: نیازی به نام و موبایل نیست
+          $('#oName').hidden = $('#oPhone').hidden = o.value === '1';
+          $('#oPayBox').hidden = o.dataset.pay === '0';
+          $('#oPay').checked = o.dataset.pay === '2';     // الزامی: تیک‌خورده و قفل
+          $('#oPay').disabled = o.dataset.pay === '2';
+        }
+        $$('input[name="oType"]').forEach(r => r.addEventListener('change', syncForm));
+        syncForm();
+
+        async function submitOrder(btn) {
+          if (!state.cart.length) { toast('سبد خرید شما خالی است'); return; }
+          const body = {
+            type: +selType().value,
+            lines: state.cart.map(c => ({ menuItemId: +c.id, quantity: c.qty })),
+            payOnline: $('#oPay').checked,
+            tableNumber: selType().value !== '1' || selType().dataset.mode === '3' ? null
+              : selType().dataset.mode === '1' ? (qrTable ?? 0) : (+val('#oTable') || null),
+            name: selType().value === '1' ? '' : val('#oName'),
+            phone: selType().value === '1' ? '' : toEn(val('#oPhone')), address: val('#oAddress'), note: val('#oNote')
+          };
+          const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+          btn.disabled = true;   // جلوگیری از ثبت دوباره
+          try {
+            const res = await fetch(B.orderAction, { method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+              body: JSON.stringify(body) });
+            const data = await res.json();
+            if (!res.ok) { toast(data.error || 'ثبت سفارش ناموفق بود'); return; }
+            const where = body.type === 1 && body.tableNumber > 0 ? `سر میز ${num(body.tableNumber)} تحویل می‌گیرید` : 'با همین شماره تحویل بگیرید';
+            $('#order-sum').textContent = `شماره سفارش ${num(data.number)} — مبلغ ${money(data.total)} — ${where}` +
+              (data.paymentPending ? ' — در انتظار پرداخت' : '');
+            state.cart = []; renderAll();
+            bootstrap.Modal.getOrCreateInstance($('#orderModal')).show();
+          } catch { toast('خطا در ارتباط با سرور'); }
+          finally { btn.disabled = false; }
+        }
+
         /* ---------- رویدادها ---------- */
         document.addEventListener('click', e => {
           if (!e.target.closest('#sw') && state.sugg) { state.sugg = false; renderSugg(); }
@@ -756,19 +844,7 @@
             else if (n === 'about') { const br = t.getBoundingClientRect(); setView('s-about', { x: br.left + br.width / 2, y: br.top + br.height / 2 }); }
             else if (n === 'menu') { state.sheet = !state.sheet; }
           }
-          else if (a === 'checkout') {
-            if (!state.cart.length) { toast('سبد خرید شما خالی است'); return; }
-            const total = state.cart.reduce((s, c) => s + unit(c) * c.qty, 0) + DELIVERY + TAX;
-            const ok = () => { $('#order-sum').textContent = `مبلغ کل ${money(total)} — غذای شما در راه است.`; bootstrap.Modal.getOrCreateInstance($('#orderModal')).show(); };
-            if (!B.orderAction) { ok(); return; }   // حالت دمو
-            // فقط شناسه، تعداد و مخلفات ارسال می‌شود؛ قیمت‌ها را سمت سرور از دیتابیس محاسبه کنید.
-            const tok = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
-            fetch(B.orderAction, { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': tok },
-              body: JSON.stringify(state.cart.map(c => ({ id: c.id, qty: c.qty, sides: c.sides }))) })
-              .then(r => r.ok ? ok() : toast('ثبت سفارش ناموفق بود'))
-              .catch(() => toast('خطا در ارتباط با سرور'));
-            return;
-          }
+          else if (a === 'checkout') { submitOrder(t); return; }
           else if (a === 'done') { state.cart = []; bootstrap.Modal.getOrCreateInstance($('#orderModal')).hide(); setView('s-home'); }
           renderAll();
         });

@@ -17,6 +17,7 @@ namespace MultiTenantMenu.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasDefaultSchema("dbo")
                 .HasAnnotation("ProductVersion", "8.0.26")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
@@ -49,9 +50,10 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_MenuViewLogs_TenantId");
 
-                    b.ToTable("MenuViewLogs");
+                    b.ToTable("MenuViewLogs", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.AdminUser", b =>
@@ -75,7 +77,7 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AdminUsers");
+                    b.ToTable("AdminUsers", "dbo");
 
                     b.HasData(
                         new
@@ -111,9 +113,10 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Key")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Features_Key");
 
-                    b.ToTable("Features");
+                    b.ToTable("Features", "dbo");
 
                     b.HasData(
                         new
@@ -160,9 +163,10 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_Ingredients_TenantId");
 
-                    b.ToTable("Ingredients");
+                    b.ToTable("Ingredients", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuCategory", b =>
@@ -196,9 +200,10 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId", "ParentId", "IsActive", "SortOrder")
+                        .HasDatabaseName("IX_MenuCategories_Tenant_Parent_Active_Sort");
 
-                    b.ToTable("MenuCategories");
+                    b.ToTable("MenuCategories", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuItem", b =>
@@ -250,9 +255,10 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasIndex("MenuCategoryId");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId", "MenuCategoryId", "IsActive", "SortOrder")
+                        .HasDatabaseName("IX_MenuItems_Tenant_Category_Active_Sort");
 
-                    b.ToTable("MenuItems");
+                    b.ToTable("MenuItems", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.MenuItemIngredient", b =>
@@ -265,9 +271,10 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("MenuItemId", "IngredientId");
 
-                    b.HasIndex("IngredientId");
+                    b.HasIndex("IngredientId")
+                        .HasDatabaseName("IX_MenuItemIngredients_IngredientId");
 
-                    b.ToTable("MenuItemIngredients");
+                    b.ToTable("MenuItemIngredients", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Order", b =>
@@ -328,12 +335,14 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PublicToken")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Orders_PublicToken");
 
                     b.HasIndex("TenantId", "OrderDate", "DailyNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Orders_Tenant_Date_DailyNumber");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.OrderItem", b =>
@@ -364,11 +373,13 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MenuItemId");
+                    b.HasIndex("MenuItemId")
+                        .HasDatabaseName("IX_OrderItems_MenuItemId");
 
-                    b.HasIndex("OrderId");
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("IX_OrderItems_OrderId");
 
-                    b.ToTable("OrderItems");
+                    b.ToTable("OrderItems", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Plan", b =>
@@ -386,7 +397,7 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Plans");
+                    b.ToTable("Plans", "dbo");
 
                     b.HasData(
                         new
@@ -418,7 +429,7 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasIndex("FeatureId");
 
-                    b.ToTable("PlanFeatures");
+                    b.ToTable("PlanFeatures", "dbo");
 
                     b.HasData(
                         new
@@ -526,7 +537,7 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasIndex("ThemeId");
 
-                    b.ToTable("Tenants");
+                    b.ToTable("Tenants", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantOrderSetting", b =>
@@ -558,9 +569,10 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "OrderType")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantOrderSettings_Tenant_OrderType");
 
-                    b.ToTable("TenantOrderSettings");
+                    b.ToTable("TenantOrderSettings", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantThemeSetting", b =>
@@ -601,9 +613,10 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantThemeSettings_TenantId");
 
-                    b.ToTable("TenantThemeSettings");
+                    b.ToTable("TenantThemeSettings", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantUsageStat", b =>
@@ -626,7 +639,8 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("TenantId");
 
                     b.HasIndex("TenantId", "LogDate")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantUsageStats_Tenant_LogDate");
 
                     b.ToTable("TenantUsageStats", "dbo");
                 });
@@ -646,6 +660,10 @@ namespace MultiTenantMenu.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -655,9 +673,15 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantUsers_PhoneNumber")
+                        .HasFilter("[PhoneNumber] IS NOT NULL");
 
-                    b.ToTable("TenantUsers");
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_TenantUsers_TenantId");
+
+                    b.ToTable("TenantUsers", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Theme", b =>
@@ -680,7 +704,7 @@ namespace MultiTenantMenu.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Themes");
+                    b.ToTable("Themes", "dbo");
 
                     b.HasData(
                         new
@@ -737,9 +761,10 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ThemeId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_ThemeDefaultSettings_ThemeId");
 
-                    b.ToTable("ThemeDefaultSettings");
+                    b.ToTable("ThemeDefaultSettings", "dbo");
 
                     b.HasData(
                         new

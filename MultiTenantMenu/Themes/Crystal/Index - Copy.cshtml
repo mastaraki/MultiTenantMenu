@@ -1,0 +1,805 @@
+﻿@using System.Globalization
+@using MultiTenantMenu.ViewModels
+@using MultiTenantMenu.Data.Entities
+@model MenuPageViewModel
+@{
+    Layout = null;
+
+    // =====================================================================
+    //  تنظیمات
+    // =====================================================================
+    const string currency = "";
+    const decimal deliveryFee = 0;      // 0 => "رایگان"
+    const decimal taxFee = 0;           // 0 => ردیف مالیات مخفی
+    const string orderAction = "";      // آدرس POST ثبت سفارش (JSON). خالی = حالت دمو
+    const int maxIngs = 3;              // حداکثر مواد اولیهٔ نمایش‌داده‌شده روی کارت
+    var accent = "#f3c53d";             // TODO: از Model.ThemeSetting بخوانید
+
+    // =====================================================================
+    //  سوئیچ بخش‌هایی که فعلاً در بک‌اند شما نیستند
+    //  false = کل بخش از خروجی حذف می‌شود. (یا خودتان بلوک مربوط را کامنت کنید)
+    // =====================================================================
+    var showRating = true;        // ستاره‌های امتیاز        (بک‌اند ندارد)
+    var showMeta = true;          // کالری و زمان آماده‌سازی
+    var showSides = false;         // مخلفات (فقط در صفحهٔ جزئیات) (بک‌اند ندارد)
+    var showFav = true;           // قلب علاقه‌مندی          (فقط سمت کلاینت)
+    var showAboutExtras = true;   // شعار، ردیف ارسال، شبکه‌های اجتماعی (بک‌اند ندارد)
+
+    const string aboutTagline = "طعم تفاوت را تجربه کنید";   // TODO: بک‌اند ندارد
+    const string aboutDelivery = "۳۰ تا ۴۵ دقیقه، ارسال رایگان"; // TODO: بک‌اند ندارد
+
+    // --- مخلفات نمونه (بک‌اند ندارد). قیمت‌ها به همان واحد قیمت غذاها ---
+    var sideCatalog = new Dictionary<string, (string Emoji, string Name, decimal Price)>
+    {
+        ["kimchi"] = ("🥬", "کیمچی", 30000m),
+        ["salad"] = ("🥗", "سالاد", 30000m),
+        ["fries"] = ("🍟", "سیب‌زمینی", 40000m),
+        ["cola"] = ("🥤", "نوشابه", 20000m),
+        ["rice"] = ("🍚", "برنج ساده", 20000m),
+        ["egg"] = ("🍳", "نیمرو", 20000m),
+    };
+    // TODO: بک‌اند ندارد؛ اینجا برای هر غذا مخلفات مجاز را برگردانید
+    List<string> GetSideKeys(MenuItem i) => sideCatalog.Keys.Take(4).ToList();
+    // TODO: بک‌اند ندارد
+    int GetRating(MenuItem i) => 5;
+
+    // =====================================================================
+    //  داده‌های Tenant
+    // =====================================================================
+    var tenant = Model?.Tenant;
+    var tenantName = string.IsNullOrWhiteSpace(tenant?.Name) ? "رستوران" : tenant!.Name;
+    var showLogo = !string.IsNullOrWhiteSpace(tenant?.ImagePath);
+    var logoSrc = showLogo ? (tenant!.ImagePath!.StartsWith("/") || tenant.ImagePath.StartsWith("http") ? tenant.ImagePath : "/" + tenant.ImagePath) : "";
+    var categories = Model?.Categories ?? new List<MenuCategory>();
+
+    const string fallbackImage = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%234a3a30'/%3E%3Ccircle cx='50' cy='50' r='44' fill='%23f4ecdc'/%3E%3Ccircle cx='50' cy='50' r='16' fill='%23f6a400'/%3E%3C/svg%3E";
+    const string avatarSvg = "<svg viewBox='0 0 40 40'><rect width='40' height='40' fill='#e8d8c8'/><ellipse cx='20' cy='42' rx='15' ry='12' fill='#d3262b'/><circle cx='20' cy='16' r='8' fill='#e0b090'/><path d='M12 15c0-8 16-9 16 0-4-4-12-4-16 0z' fill='#2b1a14'/></svg>";
+
+    string ResolveImg(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return fallbackImage;
+        raw = raw.Trim();
+        if (raw.StartsWith("http", StringComparison.OrdinalIgnoreCase) || raw.StartsWith("data:image")) return raw;
+        return raw.StartsWith("/") ? raw : "/" + raw;
+    }
+    string Fa(string s) => new string(s.Select(c => c >= '0' && c <= '9' ? (char)('۰' + (c - '0')) : c).ToArray());
+    string PriceRaw(object? p) => Convert.ToDecimal(p, CultureInfo.InvariantCulture).ToString("0.##", CultureInfo.InvariantCulture);
+    string PriceShow(object? p) => Fa(Convert.ToDecimal(p, CultureInfo.InvariantCulture).ToString("#,0.##", CultureInfo.InvariantCulture).Replace(",", "٬"));
+
+    // =====================================================================
+    //  جمع‌آوری آیتم‌ها از همهٔ سطوح دسته‌بندی (بدون تکرار)
+    // =====================================================================
+    var map = new Dictionary<string, (MenuItem Item, HashSet<string> CatIds, HashSet<string> CatNames, string Sub)>();
+    var order = new List<string>();
+
+    void Collect(MenuCategory cat, List<MenuCategory> chain)
+    {
+        var path = new List<MenuCategory>(chain) { cat };
+        foreach (var it in cat.Items ?? Enumerable.Empty<MenuItem>())
+        {
+            var key = it.Id.ToString()!;
+            if (!map.TryGetValue(key, out var e))
+            {
+                e = (it, new HashSet<string>(), new HashSet<string>(), cat.Title ?? "");
+                map[key] = e;
+                order.Add(key);
+            }
+            foreach (var c in path) { e.CatIds.Add(c.Id.ToString()!); e.CatNames.Add(c.Title ?? ""); }
+        }
+        foreach (var ch in cat.Children ?? Enumerable.Empty<MenuCategory>())
+            Collect(ch, path);
+    }
+    foreach (var cat in categories) Collect(cat, new List<MenuCategory>());
+
+    int CountIn(string catId) => map.Values.Count(v => v.CatIds.Contains(catId));
+
+    // تصاویر چرخنده در اسپلش
+    var orbitImgs = order.Take(4).Select(k => ResolveImg(map[k].Item.ImagePath)).ToList();
+    if (orbitImgs.Count == 0) orbitImgs.Add(fallbackImage);
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@tenantName</title>
+    <link rel="stylesheet" href="~/vendor/bootstrap-5.3.3/bootstrap.rtl.min.css?v=5.3.3" />
+    <link rel="stylesheet" href="~/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css?v=1.11.3" />
+    <link rel="preload" href="/fonts/Vazirmatn-variable.woff2" as="font" type="font/woff2" crossorigin>
+   
+    <link rel="stylesheet" href="~/themes/Crystal/style.css" asp-append-version="true" />
+    <style>
+        :root {
+            --yellow: @accent;
+        }
+    </style>
+</head>
+<body data-currency="@currency"
+      data-delivery="@deliveryFee.ToString(CultureInfo.InvariantCulture)"
+      data-tax="@taxFee.ToString(CultureInfo.InvariantCulture)"
+      data-order-action="@orderAction"
+      data-fallback="@fallbackImage">
+    @Html.AntiForgeryToken()
+
+    <!-- شکل برگ برای برگ‌های در حال سقوط اسپلش (<use href="#leaf">) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <g id="leaf"><path d="M0-60C32-42 36 10 0 62C-36 10-32-42 0-60Z" /><path d="M0-52L0 80M0-20L-16-36M0-20L16-36M0 5L-20-14M0 5L20-14M0 28L-17 12M0 28L17 12" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2" stroke-linecap="round" /></g>
+        </defs>
+    </svg>
+
+    <div class="bg-img" aria-hidden="true"></div>
+
+    <!-- ======================== اسپلش ======================== -->
+    <div class="splash" id="splash" role="status" aria-label="در حال بارگذاری">
+        <svg class="fall" style="left:8%;animation-delay:0s" viewBox="-50 -70 100 160" aria-hidden="true"><use href="#leaf" fill="#c1272d" /></svg>
+        <svg class="fall" style="left:24%;animation-delay:1.4s;animation-duration:6s" viewBox="-50 -70 100 160" aria-hidden="true"><use href="#leaf" fill="#d94343" /></svg>
+        <svg class="fall" style="left:42%;animation-delay:.6s;animation-duration:4.6s" viewBox="-50 -70 100 160" aria-hidden="true"><use href="#leaf" fill="#a31621" /></svg>
+        <svg class="fall" style="left:60%;animation-delay:2s;animation-duration:5.4s" viewBox="-50 -70 100 160" aria-hidden="true"><use href="#leaf" fill="#e05a4f" /></svg>
+        <svg class="fall" style="left:76%;animation-delay:.9s;animation-duration:6.2s" viewBox="-50 -70 100 160" aria-hidden="true"><use href="#leaf" fill="#8f1d1d" /></svg>
+        <svg class="fall" style="left:90%;animation-delay:2.6s;animation-duration:5s" viewBox="-50 -70 100 160" aria-hidden="true"><use href="#leaf" fill="#cf3a3a" /></svg>
+        <div class="orbit-box">
+            <div class="orbit">
+                @for (var oi = 0; oi < orbitImgs.Count; oi++)
+                {
+                    <div class="op-w" style="transform:rotate(@(oi * (360 / orbitImgs.Count))deg)"><div class="op"><img src="@orbitImgs[oi]" alt=""></div></div>
+                }
+            </div>
+            <div class="logo">
+                @if (showLogo)
+                {
+                    <img src="@logoSrc" alt="@tenantName">
+                }
+                else
+                {
+
+                    <i class="bi bi-egg-fried"></i>
+                }
+            </div>
+        </div>
+        <div class="sp-name">@tenantName</div>
+        <div class="sp-sub">خوش آمدید...</div>
+        <div class="sp-bar"><i></i></div>
+    </div>
+
+    <main class="wrap">
+        <div class="container-fluid mx-auto" style="max-width:1400px">
+            <div class="row g-4 justify-content-center align-items-start">
+
+                <!-- ======================== صفحهٔ ۱: منو ======================== -->
+                <section class="col-12 screen active" id="s-home">
+                    <div class="phone has-nav">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <div class="hello">سلام، دوست عزیز</div>
+                                <div class="title mt-1">به @tenantName خوش اومدی<span class=""></span></div>
+                            </div>
+                            <div class="avatar">
+                                @if (showLogo)
+                                {
+                                    <img src="@logoSrc" alt="@tenantName">
+                                }
+                                else
+                                {
+
+                                    @Html.Raw(avatarSvg)
+                                }
+                            </div>
+                        </div>
+
+                        <div class="search-wrap mb-3 d-none" id="sw"><i class="bi bi-search"></i><input type="search" id="q" class="form-control search" placeholder="جستجوی غذا…" aria-label="جستجوی غذا" autocomplete="off"><div id="sugg" class="sugg d-none" role="listbox"></div></div>
+
+                        <!-- چیپ‌های دسته‌بندی (از Categories) -->
+                        <div class="chips mb-3" id="chips">
+                            <button type="button" class="chip on" data-act="cat" data-k="" aria-pressed="true"><i class="bi bi-grid-fill"></i>همه</button>
+                            @foreach (var cat in categories)
+                            {
+                                <button type="button" class="chip" data-act="cat" data-k="@cat.Id" aria-pressed="false">
+                                    @if (!string.IsNullOrWhiteSpace(cat.ImagePath))
+                                    {
+                                        <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt="@cat.Title"></span>
+                                    }
+                                    @cat.Title
+                                </button>
+                            }
+                        </div>
+
+                        <div class="sec-label mb-0" id="sec">پیشنهادها</div>
+                        <div class="scroll">
+                            <div class="row g-3" id="grid">
+
+                                @{
+                                    var cardIdx = 0;
+                                }
+                                @foreach (var key in order)
+                                {
+                                    var lazy = cardIdx++ >= 8 ? "lazy" : "eager";
+                                    var e = map[key];
+                                    var food = e.Item;
+                                    var img = ResolveImg(food.ImagePath);
+                                    var cats = string.Join(" ", e.CatIds);
+                                    var search = ((food.Name ?? "") + " " + e.Sub + " " + string.Join(" ", e.CatNames)).ToLowerInvariant();
+                                    // نام ماده همان‌طور که در دیتابیس نوشته شده (ایموجی + نام در یک فیلد)
+                                    var cardIngs = food.MenuItemIngredients?
+                                    .Select(x => x.Ingredient?.Name?.Trim())
+                                    .Where(n => !string.IsNullOrWhiteSpace(n))
+                                    .Select(n => n!)
+                                    .ToList() ?? new List<string>();
+                                    <div class="col-6 col-md-4 col-xl-3 dish-col" data-cats="@cats" data-search="@search">
+                                        <div class="dish-card reveal" data-act="open" data-id="@key" data-name="@food.Name" data-sub="@e.Sub" data-price="@PriceRaw(food.Price)" data-img="@img">
+                                            <div class="plate"><img src="@img" alt="@food.Name" decoding="async" loading="@lazy"></div>
+                                            <div class="dn">@food.Name</div>
+                                            <div class="sm-ings">
+                                                @foreach (var (iname, ix) in cardIngs.Take(maxIngs).Select((v, n) => (v, n)))
+                                                {
+                                                    <span class="sm-ing" style="--i:@ix" title="@iname">@iname</span>
+                                                }
+                                                @if (cardIngs.Count > maxIngs)
+                                                {
+                                                    <span class="sm-ing more" style="--i:@maxIngs" title="@string.Join("، ", cardIngs.Skip(maxIngs))">+@Fa((cardIngs.Count - maxIngs).ToString())</span>
+                                                }
+                                            </div>
+                                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                                <span class="dp"><span class="dp-n">@PriceShow(food.Price)</span><small>@currency</small></span>
+                                                <div class="stepper sm">
+                                                    <button type="button" data-act="cminus" data-id="@key" aria-label="حذف از سبد">−</button>
+                                                    <span data-qty-for="@key">۰</span>
+                                                    <button type="button" data-act="cplus" data-id="@key" aria-label="افزودن به سبد">+</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                                <div class="col-12 empty" id="empty" @(order.Count == 0 ? "" : "hidden")>غذایی پیدا نشد</div>
+                            </div>
+                        </div>
+
+                        <nav class="bottom-nav" aria-label="ناوبری اصلی">
+                            <button type="button" class="nb on" data-act="nav" data-n="home" aria-label="خانه"><i class="bi bi-house-door"></i></button>
+                            <button type="button" class="nb" id="nb-search" data-act="nav" data-n="search" aria-label="جستجو"><i class="bi bi-search"></i></button>
+                            <span class="gap"></span>
+                            <button type="button" class="nb" data-act="nav" data-n="about" aria-label="درباره ما"><i class="bi bi-info-circle"></i></button>
+                            <button type="button" class="nb" id="nb-menu" data-act="nav" data-n="menu" aria-label="دسته‌بندی منو"><i class="bi bi-list-ul"></i></button>
+                            <button type="button" class="fab" data-act="goCart" data-cart-target aria-label="باز کردن سبد خرید"><i class="bi bi-bag"></i><span class="badge rounded-pill text-bg-dark" data-badge>0</span></button>
+                        </nav>
+
+                        <!-- شیت دسته‌بندی منو -->
+                        <div class="sheet-bg" id="sheet-bg" data-act="closeSheet"></div>
+                        <div class="sheet" id="sheet" role="dialog" aria-label="دسته‌بندی منو">
+                            <div class="sheet-top"><b>دسته‌بندی منو</b><button type="button" class="round-btn" style="background:#f3ece6" data-act="closeSheet" aria-label="بستن"><i class="bi bi-x-lg"></i></button></div>
+                            <div class="sheet-body" id="sheet-body">
+                                <button type="button" class="sh-head on" data-act="cat" data-k="" style="animation-delay:.08s"><i class="bi bi-grid-fill sh-ico"></i><b>همه</b><small>@Fa(order.Count.ToString()) غذا</small><i class="bi bi-chevron-left"></i></button>
+                                @{
+                                    var shi = 1;
+                                }
+
+                                @foreach (var cat in categories)
+                                {
+                                    <button type="button" class="sh-head" data-act="cat" data-k="@cat.Id" style="animation-delay:@((0.08 + shi * 0.06).ToString("0.00", CultureInfo.InvariantCulture))s">
+                                        @if (!string.IsNullOrWhiteSpace(cat.ImagePath))
+                                        {
+                                            <span class="cimg"><img src="@ResolveImg(cat.ImagePath)" alt="@cat.Title" loading="lazy"></span>
+                                        }
+                                        <b>@cat.Title</b><small>@Fa(CountIn(cat.Id.ToString()!).ToString()) غذا</small><i class="bi bi-chevron-left"></i>
+                                    </button>
+                                    shi++;
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================== صفحهٔ ۲: جزئیات (یک بخش برای هر غذا) ======================== -->
+                @foreach (var key in order)
+                {
+                    var e = map[key];
+                    var food = e.Item;
+                    var img = ResolveImg(food.ImagePath);
+                    var ingCount = food.MenuItemIngredients?.Count() ?? 0;
+                    <section class="col-12 screen" id="d-@key">
+                        <div class="phone">
+                            <div class="d-flex justify-content-between mb-1">
+                                <button type="button" class="round-btn" data-act="back" aria-label="بازگشت"><i class="bi bi-chevron-right"></i></button>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="round-btn" data-act="goCart" data-cart-target aria-label="باز کردن سبد خرید"><i class="bi bi-bag"></i><span class="badge rounded-pill text-bg-warning" data-badge>0</span></button>
+                                    @if (showFav)
+                                    {
+                                        <button type="button" class="round-btn dfav" data-act="fav" aria-label="علاقه‌مندی"><i class="bi bi-heart"></i></button>
+                                    }
+                                </div>
+                            </div>
+                            <div class="scroll detail-scroll">
+                                <div class="big-plate"><img src="@img" alt="@food.Name"></div>
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="d-name">@food.Name</div>
+                                        @if (showRating)
+                                        {
+                                            <div class="stars mt-1">
+                                                @for (var s = 1; s <= 5; s++)
+                                                {
+                                                    <i class="bi bi-star-fill @(s <= GetRating(food) ? "on" : "")"></i>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="d-price"><span class="pr"><span class="pn">@PriceShow(food.Price)</span><small>@currency</small></span></div>
+                                        <div class="stepper mt-1">
+                                            <button type="button" data-act="dminus" aria-label="حذف از سبد">−</button>
+                                            <span data-qty-for="@key">۰</span>
+                                            <button type="button" data-act="add" aria-label="افزودن به سبد">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (ingCount > 0)
+                                {
+                                    <div class="sec-label mt-2">مواد اولیه</div>
+                                    <div class="ing-row">
+                                        @foreach (var (mi, ix) in food.MenuItemIngredients!.Select((v, n) => (v, n)))
+                                        {
+                                            <span class="ing" style="--i:@ix">@mi.Ingredient?.Name?.Trim()</span>
+                                        }
+                                    </div>
+                                }
+
+                                @if (showMeta)
+                                {
+                                    <div class="meta d-flex gap-3 mt-3"><span><i class="bi bi-fire text-warning"></i> @food.CalorieCount کالری</span><span><i class="bi bi-clock text-warning"></i> @food.EvaporationDurationMinutes دقیقه</span></div>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(food.Description))
+                                {
+                                    <div class="sec-label mt-3 mb-1">توضیحات</div>
+                                    <p class="d-desc mb-0">@food.Description</p>
+                                }
+
+                                
+                                @if (showSides)
+                                {
+                                    <div class="sec-label mt-3 mb-1">مخلفات</div>
+                                    <div class="sides">
+                                        @foreach (var sk in GetSideKeys(food))
+                                        {
+                                            var sd = sideCatalog[sk];
+                                            <button type="button" class="side" data-act="side" data-k="@sk" data-e="@sd.Emoji" data-n="@sd.Name" data-p="@PriceRaw(sd.Price)" aria-pressed="false">@sd.Emoji @sd.Name <small>+@PriceShow(sd.Price)</small></button>
+                                        }
+                                    </div>
+                                }
+                                
+
+                            </div>
+                        </div>
+                    </section>
+                }
+
+                <!-- ======================== صفحهٔ ۳: سبد خرید ======================== -->
+                <section class="col-12 screen" id="s-cart">
+                    <div class="phone">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <button type="button" class="round-btn" data-act="back" aria-label="بازگشت"><i class="bi bi-chevron-right"></i></button>
+                            <span class="hello">سبد خرید</span>
+                            <div class="avatar">
+                                @if (showLogo)
+                                {
+                                    <img src="@logoSrc" alt="@tenantName">
+                                }
+                                else
+                                {
+
+                                    @Html.Raw(avatarSvg)
+                                }
+                            </div>
+                        </div>
+                        <div class="scroll">
+                            <div id="cartList"></div>
+                            <div class="empty" id="cartEmpty">سبد خرید شما خالی است</div>
+                            <div class="summary">
+                                <div class="d-flex justify-content-between mb-1"><span>جمع جزء</span><span id="sumSub"></span></div>
+                                <div class="d-flex justify-content-between mb-1"><span>هزینهٔ ارسال</span><span id="sumDel"></span></div>
+                                <div class="d-flex justify-content-between mb-1" id="rowTax" hidden><span>مالیات</span><span id="sumTax"></span></div>
+                                <div class="d-flex justify-content-between tot mb-3"><span>مبلغ نهایی</span><span id="sumTot"></span></div>
+                                <div class="text-center"><button type="button" class="btn-yellow" data-act="checkout">ثبت سفارش</button></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================== صفحهٔ ۴: درباره ما ======================== -->
+                <section class="col-12 screen" id="s-about">
+                    <div class="phone">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <button type="button" class="round-btn" data-act="back" aria-label="بازگشت"><i class="bi bi-chevron-right"></i></button>
+                            <span class="hello">درباره ما</span>
+                            <span style="width:36px"></span>
+                        </div>
+                        <div class="scroll">
+                            <div class="text-center mt-2">
+                                <div class="logo">
+                                    @if (showLogo)
+                                    {
+                                        <img src="@logoSrc" alt="@tenantName">
+                                    }
+                                    else
+                                    {
+
+                                        <i class="bi bi-egg-fried"></i>
+                                    }
+                                </div>
+                                <div class="d-name mt-3">@tenantName</div>
+                                @if (showAboutExtras)
+                                {
+                                    <div class="hello">@aboutTagline</div>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(tenant?.Description))
+                            {
+                                <p class="d-desc mt-3 text-center">@tenant!.Description</p>
+                            }
+                            <div class="about-card">
+                                @if (!string.IsNullOrWhiteSpace(tenant?.WorkingTimesJson))
+                                {
+                                    <div class="ab-row"><i class="bi bi-clock"></i><div>ساعت کاری<small>@tenant!.WorkingTimesJson</small></div></div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(tenant?.Address))
+                                {
+                                    <div class="ab-row"><i class="bi bi-geo-alt"></i><div>آدرس<small>@tenant!.Address</small></div></div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(tenant?.Phone))
+                                {
+                                    <div class="ab-row"><i class="bi bi-telephone"></i><div>تلفن<small>@tenant!.Phone</small></div></div>
+                                }
+                                @if (showAboutExtras)
+                                {
+                                    <div class="ab-row"><i class="bi bi-scooter"></i><div>ارسال<small>@aboutDelivery</small></div></div>
+                                }
+                            </div>
+                            @if (showAboutExtras)
+                            {
+                                <div class="social">
+                                    <span class="round-btn"><i class="bi bi-instagram">@tenant.Instagram</i></span>
+                                    <span class="round-btn"><i class="bi bi-telegram"></i></span>
+                                    <span class="round-btn"><i class="bi bi-whatsapp"></i></span>
+
+                                </div>
+                            }
+                            <div class="text-center mt-4"><button type="button" class="btn-yellow" data-act="back">بازگشت به منو</button></div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- قالب ردیف سبد خرید -->
+    <template id="tplCartItem">
+        <div class="cart-item">
+            <div class="mini-plate"><img class="ci-img" alt=""></div>
+            <div class="d-flex justify-content-between align-items-start">
+                <div><div class="ci-name"></div><div class="ci-sub"></div></div>
+                <button type="button" class="trash" data-act="rm" aria-label="حذف"><i class="bi bi-trash3-fill"></i></button>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <div class="stepper sm">
+                    <button type="button" data-act="cq" data-d="-1" aria-label="کم کردن">−</button>
+                    <span class="ci-qty"></span>
+                    <button type="button" data-act="cq" data-d="1" aria-label="زیاد کردن">+</button>
+                </div>
+                <span class="ci-price"></span>
+            </div>
+        </div>
+    </template>
+
+    <!-- Toast + مودال ثبت سفارش -->
+    <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3" style="z-index:1090">
+        <div id="toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" data-bs-delay="1800">
+            <div class="d-flex"><div class="toast-body" id="toast-msg"></div></div>
+        </div>
+    </div>
+    <div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content text-center border-0" style="border-radius:24px;color:var(--ink)">
+                <div class="modal-body p-4">
+                    <div class="display-4" style="color:var(--yellow)"><i class="bi bi-check-circle-fill"></i></div>
+                    <h5 class="fw-bold mt-2">سفارش ثبت شد!</h5>
+                    <p class="small text-secondary mb-3" id="order-sum"></p>
+                    <button type="button" class="btn-yellow" data-act="done">تأیید</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+    <script src="~/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js?v=5.3.3"></script>
+    <script>
+        (() => {
+        /* =====================================================================
+           همهٔ داده‌ها (نام، قیمت، عکس، دسته‌ها، مخلفات) از HTML خوانده می‌شود.
+           این اسکریپت فقط وضعیت (سبد، انتخاب‌ها) و انیمیشن‌ها را مدیریت می‌کند.
+           ===================================================================== */
+        const $ = s => document.querySelector(s);
+        const $$ = s => [...document.querySelectorAll(s)];
+        const B = document.body.dataset;
+        const CUR = B.currency, DELIVERY = +B.delivery || 0, TAX = +B.tax || 0;
+        const num = n => Number(n).toLocaleString('fa-IR', { maximumFractionDigits: 2 });
+        const money = n => (num(n) + ' ' + CUR).trim();
+        const pr = n => `<span class="pr">${num(n)}<small>${CUR}</small></span>`;
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function hl(t, q) {
+          if (!q) return esc(t);
+          const lo = t.toLowerCase(); let i = 0, out = '', j;
+          while ((j = lo.indexOf(q, i)) > -1) { out += esc(t.slice(i, j)) + '<mark>' + esc(t.slice(j, j + q.length)) + '</mark>'; i = j + q.length; }
+          return out + esc(t.slice(i));
+        }
+
+        /* ---------- خواندن داده از HTML ---------- */
+        const ITEMS = $$('.dish-col').map(col => {
+          const card = col.querySelector('.dish-card'), d = card.dataset;
+          return { id: d.id, name: d.name, sub: d.sub, price: +d.price, img: d.img, cats: col.dataset.cats.split(' '), hay: col.dataset.search, col, card };
+        });
+        const item = id => ITEMS.find(i => i.id === id);
+        const SIDE = {};
+        $$('.side').forEach(b => SIDE[b.dataset.k] = { e: b.dataset.e, n: b.dataset.n, p: +b.dataset.p });
+
+        const state = { view: 's-home', sel: null, cat: null, q: '', search: false, sugg: false, si: -1, _sg: [], sheet: false,
+          ready: false, sig: null, fav: new Set(), sides: new Set(), cart: [] };
+
+        const line = (id, qty, sides = []) => ({ key: id + '|' + sides.join(','), id, qty, sides });
+        const unit = c => item(c.id).price + c.sides.reduce((s, k) => s + SIDE[k].p, 0);
+        const cnt = id => state.cart.filter(c => c.id === id).reduce((s, c) => s + c.qty, 0);
+        const imgHtml = el => el.querySelector('img').outerHTML;
+        const toastEl = $('#toast');
+        function toast(m) { $('#toast-msg').textContent = m; bootstrap.Toast.getOrCreateInstance(toastEl).show(); }
+
+        /* ---------- رندر ---------- */
+        function renderHome() {
+          const q = state.q.trim().toLowerCase(), cat = q ? null : state.cat;
+          $$('#chips .chip').forEach(ch => { const on = (cat || '') === ch.dataset.k; ch.classList.toggle('on', on); ch.setAttribute('aria-pressed', on); });
+          const list = ITEMS.filter(i => (!cat || i.cats.includes(cat)) && i.hay.includes(q));
+          const ids = new Set(list.map(i => i.id));
+          ITEMS.forEach(i => {
+            const hide = !ids.has(i.id);
+            if (i.col.hidden && !hide) i.card.classList.remove('in');   // کارتی که دوباره دیده می‌شود، دوباره وارد می‌شود
+            i.col.hidden = hide;
+          });
+          $('#empty').hidden = list.length > 0;
+          $('#sec').textContent = q ? 'نتایج' : 'پیشنهادها';
+          $('#sec').classList.toggle('hot', !!q);
+          const sig = list.map(i => i.id).join(','), fresh = sig !== state.sig; state.sig = sig;
+          if (fresh) observeCards();
+          $('#nb-search').classList.toggle('on', state.search);
+          const n = state.cart.reduce((s, c) => s + c.qty, 0);
+          $$('[data-badge]').forEach(b => { b.textContent = num(n); b.hidden = !n; });
+          $$('[data-qty-for]').forEach(s => s.textContent = num(cnt(s.dataset.qtyFor)));
+        }
+        function renderDetail() {
+          const id = state.sel; if (!id) return;
+          const sc = document.getElementById('d-' + id); if (!sc) return;
+          const i = item(id);
+          sc.querySelectorAll('.side').forEach(b => { const on = state.sides.has(b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+          sc.querySelector('.pn').textContent = num(i.price + [...state.sides].reduce((s, k) => s + SIDE[k].p, 0));
+          const f = sc.querySelector('.dfav');
+          if (f) { const on = state.fav.has(id); f.classList.toggle('on', on); f.querySelector('i').className = 'bi ' + (on ? 'bi-heart-fill' : 'bi-heart'); }
+        }
+        function renderCart() {
+          const list = $('#cartList'), tpl = $('#tplCartItem');
+          list.replaceChildren();
+          state.cart.forEach((c, n) => {
+            const i = item(c.id), f = tpl.content.cloneNode(true);
+            f.querySelector('.ci-img').src = i.img;
+            f.querySelector('.ci-name').textContent = i.name;
+            f.querySelector('.ci-sub').textContent = i.sub + (c.sides.length ? ' · + ' + c.sides.map(k => SIDE[k].n).join('، ') : '');
+            f.querySelector('.ci-qty').textContent = num(c.qty);
+            f.querySelector('.ci-price').innerHTML = pr(unit(c) * c.qty);
+            f.querySelectorAll('[data-act]').forEach(b => b.dataset.i = n);
+            list.appendChild(f);
+          });
+          $('#cartEmpty').hidden = state.cart.length > 0;
+          const sub = state.cart.reduce((s, c) => s + unit(c) * c.qty, 0);
+          $('#sumSub').textContent = money(sub);
+          $('#sumDel').textContent = DELIVERY ? money(DELIVERY) : 'رایگان';
+          $('#rowTax').hidden = !TAX;
+          $('#sumTax').textContent = money(TAX);
+          $('#sumTot').textContent = money(sub + DELIVERY + TAX);
+        }
+        function renderSugg() {
+          const q = state.q.trim().toLowerCase(), box = $('#sugg');
+          const list = q && state.sugg ? ITEMS.filter(i => i.hay.includes(q)).slice(0, 5) : [];
+          state._sg = list;
+          box.classList.toggle('d-none', !list.length);
+          box.innerHTML = list.map((i, n) => `<button type="button" class="sg ${n === state.si ? 'on' : ''}" data-act="sg" data-id="${esc(i.id)}" role="option"><span class="sg-p"><img src="${esc(i.img)}" alt=""></span><span class="sg-t">${hl(i.name, q)}<small>${hl(i.sub, q)}</small></span><b>${money(i.price)}</b></button>`).join('');
+          $('#sw').classList.toggle('searching', !!q);
+        }
+        function pickSugg(i) { state.q = i.name; $('#q').value = i.name; state.sugg = false; renderHome(); }
+        function renderSheet() {
+          $('#sheet').classList.toggle('open', state.sheet);
+          $('#sheet-bg').classList.toggle('open', state.sheet);
+          $('#nb-menu').classList.toggle('on', state.sheet);
+          $$('#sheet-body .sh-head').forEach(h => h.classList.toggle('on', (state.cat || '') === h.dataset.k));
+        }
+        function renderAll() { renderSheet(); renderHome(); renderSugg(); renderDetail(); renderCart(); }
+        function setView(id, from) {
+          const sc = document.getElementById(id); if (!sc) return;
+          state.view = id;
+          sc.classList.remove('anim', 'open'); void sc.offsetWidth;
+          sc.classList.add('anim'); setTimeout(() => sc.classList.remove('anim'), 1500);
+          $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+          $$('.scroll').forEach(s => s.scrollTop = 0);
+          /* باز شدن صفحه از محل کلیک‌شده */
+          const ph = sc.querySelector('.phone');
+          if (from && ph && (id.startsWith('d-') || id === 's-about')) {
+            const r = ph.getBoundingClientRect();
+            ph.style.setProperty('--ox', (from.x - r.left) + 'px');
+            ph.style.setProperty('--oy', (from.y - r.top) + 'px');
+            sc.classList.add('open'); setTimeout(() => sc.classList.remove('open'), 900);
+          }
+        }
+
+        /* ---------- انیمیشن‌های پرواز ---------- */
+        function flyToCart(src, done) {
+          const tg = $('.screen.active [data-cart-target]');
+          if (!src || !tg || !src.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+          const a = src.getBoundingClientRect(), b = tg.getBoundingClientRect();
+          const fly = document.createElement('div'); fly.className = 'fly-plate';
+          fly.innerHTML = imgHtml(src);
+          Object.assign(fly.style, { position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', zIndex: 2000, pointerEvents: 'none', transformOrigin: 'center', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.35))' });
+          document.body.appendChild(fly);
+          const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+          const end = Math.max(.08, 26 / a.width);
+          fly.animate([
+            { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
+            { transform: `translate(${dx * .45}px,${Math.min(dy * .45, 0) - (dy > 0 ? 130 : 60)}px) scale(.55) rotate(160deg)`, opacity: 1, offset: .45 },
+            { transform: `translate(${dx}px,${dy}px) scale(${end}) rotate(360deg)`, opacity: .85 }
+          ], { duration: 850, easing: 'cubic-bezier(.45,.05,.7,.55)', fill: 'forwards' }).onfinish = () => {
+            fly.remove(); done();
+            [tg, ...$$('[data-badge]')].forEach(el => el.animate([{ scale: '1' }, { scale: '1.35' }, { scale: '1' }], { duration: 380 }));
+          };
+        }
+        function flyBack(a, b, html, done) {
+          if (!a || !b || !a.width || !b.width || !document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { done && done(); return; }
+          const fly = document.createElement('div'); fly.className = 'fly-plate'; fly.innerHTML = html;
+          Object.assign(fly.style, { position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', zIndex: 2000, pointerEvents: 'none', transformOrigin: 'center', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.35))' });
+          document.body.appendChild(fly);
+          const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), sc = Math.min(2, b.width / a.width);
+          fly.animate([
+            { transform: 'translate(0,0) scale(1) rotate(0deg)' },
+            { transform: `translate(${dx * .5}px,${dy * .5 - 90}px) scale(${((1 + sc) / 2 * 1.1).toFixed(2)}) rotate(-160deg)`, offset: .5 },
+            { transform: `translate(${dx}px,${dy}px) scale(${sc.toFixed(2)}) rotate(-360deg)` }
+          ], { duration: 750, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' }).onfinish = () => { fly.remove(); done && done(); };
+        }
+        const cardPlate = id => item(id).card.querySelector('.plate');
+        const pulse = el => el && el.animate([{ scale: '1' }, { scale: '1.15' }, { scale: '1' }], { duration: 350 });
+        function returnToCard(el, id) {
+          const src = el.querySelector('.mini-plate'), card = cardPlate(id);
+          const tgt = card && card.getBoundingClientRect().width ? card : $('#s-cart .round-btn');
+          flyBack(src.getBoundingClientRect(), tgt.getBoundingClientRect(), src.innerHTML, () => { if (tgt === card) pulse(cardPlate(id)); });
+        }
+
+        /* ---------- ورود کارت‌ها: کارت و عکسش با هم، یک‌بار ---------- */
+        // عکس باید دیکد شده باشد تا کارت ظاهر شود؛ حداکثر ۱٫۵ ثانیه صبر می‌کنیم تا صفحه معطل نماند.
+        const imgReady = img => (img.complete && img.naturalWidth)
+          ? Promise.resolve()
+          : Promise.race([
+              img.decode ? img.decode().catch(() => {}) : new Promise(r => { img.onload = img.onerror = r; }),
+              new Promise(r => setTimeout(r, 1500))
+            ]);
+
+        let io;
+        function observeCards() {
+          if (io) io.disconnect();
+          if (!state.ready || !window.IntersectionObserver) return;
+          io = new IntersectionObserver(es => {
+            let k = 0;
+            es.forEach(en => {
+              if (!en.isIntersecting) return;
+              const el = en.target, d = (k++) * 80;
+              io.unobserve(el);
+              imgReady(el.querySelector('.plate img')).then(() => {
+                el.style.setProperty('--d', d + 'ms');
+                el.classList.add('in');
+              });
+            });
+          }, { root: $('#s-home .scroll'), threshold: .12 });
+          ITEMS.filter(i => !i.col.hidden && !i.card.classList.contains('in')).forEach(i => io.observe(i.card));
+        }
+
+        /* ---------- رویدادها ---------- */
+        document.addEventListener('click', e => {
+          if (!e.target.closest('#sw') && state.sugg) { state.sugg = false; renderSugg(); }
+          const t = e.target.closest('[data-act]'); if (!t) return;
+          const a = t.dataset.act, id = t.dataset.id, d = +t.dataset.d;
+          if (a === 'open') { state.sheet = false; state.sel = id; state.sides = new Set(); const cr = t.getBoundingClientRect(); setView('d-' + id, { x: cr.left + cr.width / 2, y: cr.top + cr.height / 2 }); }
+          else if (a === 'fav') { const k = state.sel; state.fav.has(k) ? state.fav.delete(k) : state.fav.add(k); }
+          else if (a === 'back') { setView('s-home'); }
+          else if (a === 'goCart') { setView('s-cart'); }
+          else if (a === 'cq') { const n = +t.dataset.i, c = state.cart[n]; c.qty += d; if (c.qty < 1) { returnToCard(t.closest('.cart-item'), c.id); state.cart.splice(n, 1); } }
+          else if (a === 'side') { const k = t.dataset.k; state.sides.has(k) ? state.sides.delete(k) : state.sides.add(k); }
+          else if (a === 'cplus') {
+            const ln = line(id, 1);
+            flyToCart(t.closest('.dish-card').querySelector('.plate'), () => { const ex = state.cart.find(x => x.key === ln.key); ex ? ex.qty++ : state.cart.push(ln); renderAll(); });
+          }
+          else if (a === 'cminus') {
+            const n = state.cart.map(c => c.id).lastIndexOf(id);
+            if (n > -1) {
+              const card = t.closest('.dish-card').querySelector('.plate'), fab = $('#s-home .bottom-nav .fab');
+              flyBack(fab.getBoundingClientRect(), card.getBoundingClientRect(), imgHtml(card), () => pulse(cardPlate(id)));
+              state.cart[n].qty--; if (state.cart[n].qty < 1) state.cart.splice(n, 1);
+            }
+          }
+          else if (a === 'sg') { pickSugg(item(id)); }
+          else if (a === 'rm') { const n = +t.dataset.i; returnToCard(t.closest('.cart-item'), state.cart[n].id); state.cart.splice(n, 1); }
+          else if (a === 'add') {
+            const i = item(state.sel), ln = line(i.id, 1, [...state.sides].sort());
+            flyToCart(document.querySelector('#d-' + CSS.escape(i.id) + ' .big-plate'), () => {
+              const ex = state.cart.find(x => x.key === ln.key); ex ? ex.qty++ : state.cart.push(ln);
+              renderAll(); toast(`${i.name} به سبد خرید اضافه شد`);
+            });
+          }
+          else if (a === 'dminus') {
+            const n = state.cart.map(c => c.id).lastIndexOf(state.sel);
+            if (n > -1) {
+              const bp = document.querySelector('#d-' + CSS.escape(state.sel) + ' .big-plate'), tg = $('.screen.active [data-cart-target]');
+              if (tg) flyBack(tg.getBoundingClientRect(), bp.getBoundingClientRect(), imgHtml(bp), () => pulse(bp));
+              state.cart[n].qty--; if (state.cart[n].qty < 1) state.cart.splice(n, 1);
+            }
+          }
+          else if (a === 'cat') { state.cat = t.dataset.k || null; state.sheet = false; }
+          else if (a === 'closeSheet') { state.sheet = false; }
+          else if (a === 'nav') {
+            const n = t.dataset.n;
+            if (n === 'home') { state.cat = null; state.q = ''; state.search = false; state.sugg = false; $('#q').value = ''; $('#sw').classList.add('d-none'); setView('s-home'); }
+            else if (n === 'search') { state.search = !state.search; if (!state.search) { state.q = ''; state.sugg = false; $('#q').value = ''; } $('#sw').classList.toggle('d-none', !state.search); if (state.search) $('#q').focus(); }
+            else if (n === 'about') { const br = t.getBoundingClientRect(); setView('s-about', { x: br.left + br.width / 2, y: br.top + br.height / 2 }); }
+            else if (n === 'menu') { state.sheet = !state.sheet; }
+          }
+          else if (a === 'checkout') {
+            if (!state.cart.length) { toast('سبد خرید شما خالی است'); return; }
+            const total = state.cart.reduce((s, c) => s + unit(c) * c.qty, 0) + DELIVERY + TAX;
+            const ok = () => { $('#order-sum').textContent = `مبلغ کل ${money(total)} — غذای شما در راه است.`; bootstrap.Modal.getOrCreateInstance($('#orderModal')).show(); };
+            if (!B.orderAction) { ok(); return; }   // حالت دمو
+            // فقط شناسه، تعداد و مخلفات ارسال می‌شود؛ قیمت‌ها را سمت سرور از دیتابیس محاسبه کنید.
+            const tok = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            fetch(B.orderAction, { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': tok },
+              body: JSON.stringify(state.cart.map(c => ({ id: c.id, qty: c.qty, sides: c.sides }))) })
+              .then(r => r.ok ? ok() : toast('ثبت سفارش ناموفق بود'))
+              .catch(() => toast('خطا در ارتباط با سرور'));
+            return;
+          }
+          else if (a === 'done') { state.cart = []; bootstrap.Modal.getOrCreateInstance($('#orderModal')).hide(); setView('s-home'); }
+          renderAll();
+        });
+        $('#q').addEventListener('input', e => { state.q = e.target.value; state.sugg = true; state.si = -1; renderHome(); renderSugg(); });
+        $('#q').addEventListener('focus', () => { state.sugg = true; renderSugg(); });
+        $('#q').addEventListener('keydown', e => {
+          const n = state._sg.length;
+          if (e.key === 'ArrowDown' && n) { e.preventDefault(); state.si = Math.min(state.si + 1, n - 1); renderSugg(); }
+          else if (e.key === 'ArrowUp' && n) { e.preventDefault(); state.si = Math.max(state.si - 1, 0); renderSugg(); }
+          else if (e.key === 'Enter') { e.preventDefault(); const i = state._sg[state.si >= 0 ? state.si : 0]; if (i) pickSugg(i); else { state.sugg = false; renderSugg(); } $('#q').blur(); }
+          else if (e.key === 'Escape') { state.sugg = false; renderSugg(); }
+        });
+
+        /* تصویر جایگزین برای عکس‌های خراب */
+        document.addEventListener('error', e => {
+          const el = e.target;
+          if (el.tagName === 'IMG' && !el.dataset.fb) { el.dataset.fb = '1'; el.src = B.fallback; }
+        }, true);
+
+        renderAll();
+
+        /* اسپلش، سپس نمایش منو */
+        (() => {
+          const sp = $('#splash'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          setTimeout(() => {
+            sp.classList.add('hide'); document.body.classList.add('enter'); state.ready = true; observeCards();
+            setTimeout(() => sp.remove(), 700);
+            setTimeout(() => document.body.classList.remove('enter'), 1500);
+          }, reduce ? 900 : 2600);
+        })();
+        })();
+    </script>
+</body>
+</html>

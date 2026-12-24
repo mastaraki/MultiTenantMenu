@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Entities;
@@ -9,32 +10,36 @@ namespace MultiTenantMenu.Pages.Menu;
 
 public class IndexModel : PageModel
 {
-    private readonly TenantMenuCache _menuCache;
-
     private readonly AppDbContext _db;
+    private readonly TenantMenuCache _menuCache;
+    private readonly OrderService _orders;
+
+    public IndexModel(AppDbContext db, TenantMenuCache menuCache, OrderService orders)
+    {
+        _db = db;
+        _menuCache = menuCache;
+        _orders = orders;
+    }
 
     public Data.Entities.Tenant? Tenant { get; private set; }
     public List<MenuCategory> Categories { get; private set; } = new();
     public MenuPageViewModel ViewModel { get; private set; } = new();
 
-    public IndexModel(AppDbContext db, TenantMenuCache menuCache)
-    {
-        _db = db;
-        _menuCache = menuCache;
-    }
+    private Data.Entities.Tenant? CurrentTenant =>
+        HttpContext.Items["Tenant"] as Data.Entities.Tenant;
 
     public async Task OnGet(string? slug)
     {
-        var tenantFromContext = HttpContext.Items["Tenant"] as Data.Entities.Tenant;
-        if (tenantFromContext == null)
+        if (CurrentTenant is not { Id: var tenantId })
             return;
 
-        var tenantId = tenantFromContext.Id;
+        var key = tenantId.ToString();
+
+        ViewData["OrderOptions"] = await _menuCache.GetOrCreateAsync(
+            key, "order-options", () => _orders.GetOptionsAsync(tenantId));
 
         var vm = await _menuCache.GetOrCreateAsync(
-       tenantId.ToString()!,
-       "menu-vm",
-            () => BuildViewModelAsync(tenantId));
+            key, "menu-vm", () => BuildViewModelAsync(tenantId));
 
         if (vm == null)
             return;
@@ -42,6 +47,27 @@ public class IndexModel : PageModel
         ViewModel = vm;
         Tenant = vm.Tenant;
         Categories = vm.Categories;
+    }
+
+    public async Task<IActionResult> OnPostOrderAsync([FromBody] OrderRequest? request)
+    {
+        if (CurrentTenant is not { } tenant)
+            return NotFound();
+
+        if (request == null)
+            return BadRequest(new { error = "اطلاعات سفارش معتبر نیست." });
+
+        var result = await _orders.CreateAsync(tenant.Id, request);
+
+        if (result.Order is not { } order)
+            return BadRequest(new { error = result.Error });
+
+        return new JsonResult(new
+        {
+            number = order.DailyNumber,
+            total = order.TotalAmount,
+            paymentPending = order.PaymentStatus == PaymentStatus.Pending
+        });
     }
 
     private async Task<MenuPageViewModel?> BuildViewModelAsync(int tenantId)
@@ -55,95 +81,52 @@ public class IndexModel : PageModel
         if (tenant == null)
             return null;
 
-        var categories = await _db.MenuCategories
-            .Where(c => c.TenantId == tenant.Id && c.ParentId == null && c.IsActive)
-            .OrderBy(c => c.SortOrder)
-            // ۱. آیتم‌های فعال دسته‌های اصلی + مواد تشکیل‌دهنده
-            .Include(c => c.Items.Where(i => i.IsActive).OrderBy(i => i.SortOrder))
-                .ThenInclude(i => i.MenuItemIngredients)
-                    .ThenInclude(mi => mi.Ingredient)
-            // ۲. زیردسته‌های فعال
-            .Include(c => c.Children.Where(ch => ch.IsActive).OrderBy(ch => ch.SortOrder))
-                .ThenInclude(ch => ch.Items.Where(i => i.IsActive).OrderBy(i => i.SortOrder))
-                    .ThenInclude(i => i.MenuItemIngredients)
-                        .ThenInclude(mi => mi.Ingredient)
-            // ۳. فرزندان سطح بعدی زیردسته‌ها
-            .Include(c => c.Children.Where(ch => ch.IsActive).OrderBy(ch => ch.SortOrder))
-                .ThenInclude(ch => ch.Children.Where(gch => gch.IsActive).OrderBy(gch => gch.SortOrder))
-            .AsSplitQuery()
+        tenant.QrCodeImage = null; // در منو لازم نیست؛ کش سبک‌تر می‌شود
+
+        // همه دسته‌های فعال، با یک کوئری
+        var allCategories = await _db.MenuCategories
+            .IgnoreQueryFilters()
             .AsNoTracking()
+            .Where(c => c.TenantId == tenantId && c.IsActive)
+            .OrderBy(c => c.SortOrder)
             .ToListAsync();
 
-        var items = categories
-            .SelectMany(c => c.Items ?? Enumerable.Empty<MenuItem>())
-            .Concat(categories
-                .SelectMany(c => c.Children ?? Enumerable.Empty<MenuCategory>())
-                .SelectMany(ch => ch.Items ?? Enumerable.Empty<MenuItem>()))
-            .DistinctBy(i => i.Id)
-            .ToList();
+        // همه آیتم‌های فعال همراه مواد اولیه
+        var allItems = await _db.MenuItems
+            .IgnoreQueryFilters()
+            .AsNoTrackingWithIdentityResolution()
+            .Where(i => i.TenantId == tenantId && i.IsActive)
+            .OrderBy(i => i.SortOrder)
+            .Include(i => i.MenuItemIngredients)
+                .ThenInclude(mi => mi.Ingredient)
+            .AsSplitQuery()
+            .ToListAsync();
+
+        // ساخت درخت در حافظه
+        var itemsByCategory = allItems.ToLookup(i => i.MenuCategoryId);
+        var childrenByParent = allCategories.ToLookup(c => c.ParentId);
+        var visibleItems = new List<MenuItem>();
+
+        void Fill(MenuCategory category)
+        {
+            category.Items = itemsByCategory[category.Id].ToList();
+            category.Children = childrenByParent[category.Id].ToList();
+            visibleItems.AddRange(category.Items);
+
+            foreach (var child in category.Children)
+                Fill(child);
+        }
+
+        var roots = childrenByParent[null].ToList();
+        roots.ForEach(Fill);
 
         return new MenuPageViewModel
         {
             Tenant = tenant,
             Theme = tenant.Theme,
             ThemeSetting = tenant.ThemeSetting,
-            Categories = categories,
-            Items = items
+            Categories = roots,
+            Items = visibleItems
         };
     }
-
-    //public async Task OnGet(string? slug)
-    //{
-    //    var tenantFromContext = HttpContext.Items["Tenant"] as Data.Entities.Tenant;
-    //    if (tenantFromContext == null)
-    //        return;
-
-    //    Tenant = await _db.Tenants
-    //        .AsNoTracking()
-    //        .Include(t => t.Theme)
-    //        .Include(t => t.ThemeSetting)
-    //        .FirstOrDefaultAsync(t => t.Id == tenantFromContext.Id);
-
-    //    if (Tenant == null)
-    //        return;
-
-    //    Categories = await _db.MenuCategories
-    //        .Where(c => c.TenantId == Tenant.Id && c.ParentId == null && c.IsActive)
-    //        .OrderBy(c => c.SortOrder)
-    //        // ۱. آیتم‌های فعال دسته‌های اصلی + مواد تشکیل‌دهنده فعال
-    //        .Include(c => c.Items.Where(i => i.IsActive).OrderBy(i => i.SortOrder))
-    //            .ThenInclude(i => i.MenuItemIngredients)
-    //                .ThenInclude(mi => mi.Ingredient)
-    //        // ۲. زیردسته‌های فعال
-    //        .Include(c => c.Children.Where(ch => ch.IsActive).OrderBy(ch => ch.SortOrder))
-    //            .ThenInclude(ch => ch.Items.Where(i => i.IsActive).OrderBy(i => i.SortOrder))
-    //                .ThenInclude(i => i.MenuItemIngredients)
-    //                    .ThenInclude(mi => mi.Ingredient)
-    //        // ۳. فرزندان سطح بعدی زیردسته‌ها (در صورت وجود)
-    //        .Include(c => c.Children.Where(ch => ch.IsActive).OrderBy(ch => ch.SortOrder))
-    //            .ThenInclude(ch => ch.Children.Where(gch => gch.IsActive).OrderBy(gch => gch.SortOrder))
-    //        .AsSplitQuery() // بهینه‌سازی سرعت و جلوگیری از کراس‌جوین‌های حجیم
-    //        .AsNoTracking()
-    //        .ToListAsync();
-
-    //    // تجمیع کلیه آیتم‌های دسته‌های اصلی و زیردسته‌ها بدون خطر تکرار
-    //    var items = Categories
-    //        .SelectMany(c => c.Items ?? Enumerable.Empty<MenuItem>())
-    //        .Concat(
-    //            Categories
-    //                .SelectMany(c => c.Children ?? Enumerable.Empty<MenuCategory>())
-    //                .SelectMany(ch => ch.Items ?? Enumerable.Empty<MenuItem>())
-    //        )
-    //        .DistinctBy(i => i.Id)
-    //        .ToList();
-
-    //    ViewModel = new MenuPageViewModel
-    //    {
-    //        Tenant = Tenant,
-    //        Theme = Tenant.Theme,
-    //        ThemeSetting = Tenant.ThemeSetting,
-    //        Categories = Categories,
-    //        Items = items
-    //    };
-    //}
 }
