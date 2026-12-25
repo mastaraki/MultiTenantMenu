@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Entities;
+using MultiTenantMenu.Services;
 using MultiTenantMenu.Tenant;
 
 namespace MultiTenantMenu.Pages.Panel.MenuItems;
@@ -14,15 +15,17 @@ public class CreateModel : PageModel
     private readonly TenantContext _tenant;
     private readonly IWebHostEnvironment _env;
     private readonly IMemoryCache _cache;
+    private readonly TenantMenuCache _menuCache;
 
     public List<MenuCategory> Categories { get; set; }
 
-    public CreateModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env, IMemoryCache cache)
+    public CreateModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env, IMemoryCache cache, TenantMenuCache menuCache)
     {
         _db = db;
         _tenant = tenant;
         _env = env;
         _cache = cache;
+        _menuCache = menuCache;
     }
 
     public async Task OnGet()
@@ -77,6 +80,7 @@ public class CreateModel : PageModel
 
         _db.MenuItems.Add(item);
         await _db.SaveChangesAsync();
+        _menuCache.Invalidate(tanantId.ToString());
 
         _cache.Remove($"menu_{_tenant.CurrentTenant.Id}");
 

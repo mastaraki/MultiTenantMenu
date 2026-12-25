@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Entities;
+using MultiTenantMenu.Services;
 using MultiTenantMenu.Tenant;
 
 namespace MultiTenantMenu.Pages.Panel.MenuCategories
@@ -13,13 +14,15 @@ namespace MultiTenantMenu.Pages.Panel.MenuCategories
     {
         private readonly AppDbContext _db;
         private readonly TenantContext _tenant;
+        private readonly TenantMenuCache _menuCache;
 
         public MenuCategory Category { get; set; }
 
-        public DeleteModel(AppDbContext db, TenantContext tenant)
+        public DeleteModel(AppDbContext db, TenantContext tenant, TenantMenuCache menuCache)
         {
             _db = db;
             _tenant = tenant;
+            _menuCache = menuCache;
         }
 
         public async Task<IActionResult> OnGet(int id)
@@ -54,6 +57,7 @@ namespace MultiTenantMenu.Pages.Panel.MenuCategories
             _db.MenuCategories.Remove(category);
 
             await _db.SaveChangesAsync();
+            _menuCache.Invalidate(tenantId.ToString());
 
             return RedirectToPage("Index");
         }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using MultiTenantMenu.Data;
+using MultiTenantMenu.Services;
 using MultiTenantMenu.Tenant;
 
 namespace MultiTenantMenu.Pages.Panel.MenuItems;
@@ -12,14 +13,16 @@ public class DeleteModel : PageModel
     private readonly AppDbContext _db;
     private readonly TenantContext _tenant;
     private readonly IMemoryCache _cache;
+    private readonly TenantMenuCache _menuCache;
 
     public MultiTenantMenu.Data.Entities.MenuItem Item { get; set; }
 
-    public DeleteModel(AppDbContext db, TenantContext tenant, IMemoryCache cache)
+    public DeleteModel(AppDbContext db, TenantContext tenant, IMemoryCache cache, TenantMenuCache menuCache)
     {
         _db = db;
         _tenant = tenant;
         _cache = cache;
+        _menuCache = menuCache;
     }
 
     public async Task<IActionResult> OnGet(int id)
@@ -47,6 +50,7 @@ public class DeleteModel : PageModel
 
         _db.MenuItems.Remove(item);
         await _db.SaveChangesAsync();
+        _menuCache.Invalidate(tanantId.ToString());
 
         _cache.Remove($"menu_{_tenant.CurrentTenant.Id}");
 

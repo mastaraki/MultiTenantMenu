@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Entities;
+using MultiTenantMenu.Services;
 using MultiTenantMenu.Tenant;
 
 namespace MultiTenantMenu.Pages.Panel.MenuCategories
@@ -13,13 +14,15 @@ namespace MultiTenantMenu.Pages.Panel.MenuCategories
     {
         private readonly AppDbContext _db;
         private readonly TenantContext _tenant;
+        private readonly TenantMenuCache _menuCache;
 
         public List<MenuCategory> AllCategories { get; set; }
 
-        public CreateModel(AppDbContext db, TenantContext tenant)
+        public CreateModel(AppDbContext db, TenantContext tenant, TenantMenuCache menuCache)
         {
             _db = db;
             _tenant = tenant;
+            _menuCache = menuCache;
         }
 
         public async Task OnGet()
@@ -46,6 +49,7 @@ namespace MultiTenantMenu.Pages.Panel.MenuCategories
 
             _db.MenuCategories.Add(menuCategory);
             await _db.SaveChangesAsync();
+            _menuCache.Invalidate(tenantId.ToString());
 
             return RedirectToPage("Index");
         }

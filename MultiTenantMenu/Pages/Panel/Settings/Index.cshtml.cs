@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using MultiTenantMenu.Data;
+using MultiTenantMenu.Services;
 using MultiTenantMenu.Tenant;
 
 namespace MultiTenantMenu.Pages.Panel.Settings;
@@ -10,14 +11,16 @@ public class IndexModel : PageModel
     private readonly AppDbContext _db;
     private readonly TenantContext _tenant;
     private readonly IWebHostEnvironment _env;
+    private readonly TenantMenuCache _menuCache;
 
     public MultiTenantMenu.Data.Entities.Tenant Tenant { get; set; }
 
-    public IndexModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env)
+    public IndexModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env, TenantMenuCache menuCache)
     {
         _db = db;
         _tenant = tenant;
         _env = env;
+        _menuCache = menuCache;
     }
 
     public void OnGet()
@@ -62,6 +65,7 @@ public class IndexModel : PageModel
         }
 
         await _db.SaveChangesAsync();
+        _menuCache.Invalidate(tanant.Id.ToString());
 
         return RedirectToPage("Index");
     }
