@@ -1,4 +1,5 @@
-﻿using MultiTenantMenu.Services;
+﻿using Microsoft.EntityFrameworkCore;
+using MultiTenantMenu.Data;
 using MultiTenantMenu.Tenant;
 
 namespace MultiTenantMenu.Middleware
@@ -7,29 +8,32 @@ namespace MultiTenantMenu.Middleware
     {
         private readonly RequestDelegate _next;
 
-        public TenantAdminMiddleware(RequestDelegate next)
-        {
-            _next = next;
-        }
+        public TenantAdminMiddleware(RequestDelegate next) => _next = next;
 
-        public async Task InvokeAsync(HttpContext context,
-        ITenantAuthService auth,
-        TenantContext tenant)
+        public async Task InvokeAsync(HttpContext context, AppDbContext db, TenantContext tenant)
         {
-            var path = context.Request.Path.Value?.ToLower();
+            var path = context.Request.Path;
 
-            if (path.StartsWith("/panel") && !path.StartsWith("/panel/login"))
+            if (path.StartsWithSegments("/panel") && !path.StartsWithSegments("/panel/login"))
             {
-                var user = await auth.GetCurrentUserAsync();
+                var userId = context.Session.GetInt32("TenantUserId");
+
+                var user = userId == null ? null : await db.TenantUsers
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .Include(u => u.Tenant)
+                    .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive && u.Tenant.IsActive);
 
                 if (user == null)
                 {
                     context.Response.Redirect("/panel/login");
                     return;
                 }
-            }
-            await _next(context);
 
+                tenant.CurrentTenant = user.Tenant; // فیلترهای سراسری فعال می‌شوند
+            }
+
+            await _next(context);
         }
     }
 }

@@ -7,6 +7,9 @@ public class SmsSender
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<SmsSender> _log;
 
+    // فقط برای تست در حالت توسعه
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string>
+        DevCodes = new();
     public SmsSender(HttpClient http, IConfiguration config,
         IWebHostEnvironment env, ILogger<SmsSender> log)
     {
@@ -24,6 +27,8 @@ public class SmsSender
         if (string.IsNullOrEmpty(apiKey) && _env.IsDevelopment())
         {
             _log.LogWarning("OTP for {Mobile}: {Code}", mobile, code);
+            System.Diagnostics.Debug.WriteLine($"===== OTP {mobile}: {code} =====");
+            DevCodes[mobile] = code;
             return true;
         }
 

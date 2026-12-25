@@ -1,20 +1,49 @@
-﻿@page
+﻿@page "/panel/login"
 @model MultiTenantMenu.Pages.Panel.LoginModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ورود به پنل رستوران</title>
+    <link rel="stylesheet" href="~/vendor/bootstrap-5.3.3/bootstrap.rtl.min.css" />
+</head>
+<body class="bg-light">
+    <div class="container py-5" style="max-width:380px">
+        <div class="card p-4 shadow-sm">
+            <h5 class="mb-3">ورود به پنل رستوران</h5>
+            @if (Model.Error != null)
+            {
+                <div class="alert alert-danger">@Model.Error</div>
+            }
 
-<h2>ورود مدیر رستوران</h2>
-
-<form method="post">
-
-    <label>نام کاربری</label>
-    <input name="Username" />
-
-    <label>رمز عبور</label>
-    <input type="password" name="Password" />
-
-    <button type="submit">ورود</button>
-
-    @if (Model.Error != null)
-    {
-        <p style="color:red">@Model.Error</p>
-    }
-</form>
+            @if (!Model.CodeSent)
+            {
+                <form method="post" asp-page-handler="Send">
+                    <input asp-for="Phone" class="form-control mb-3" type="tel" dir="ltr"
+                           placeholder="09xxxxxxxxx" required />
+                    <button class="btn btn-primary w-100">دریافت کد</button>
+                </form>
+            }
+            else
+            {
+                @if (Model.Phone != null &&
+                            MultiTenantMenu.Services.SmsSender.DevCodes.TryGetValue(Model.Phone, out var devCode))
+                {
+                    <div class="alert alert-info">کد آزمایشی: <b dir="ltr">@devCode</b></div>
+                }
+                <form method="post" asp-page-handler="Verify">
+                    <input asp-for="Phone" type="hidden" />
+                    <input name="Code" class="form-control mb-3" dir="ltr" inputmode="numeric"
+                           maxlength="5" autocomplete="one-time-code" placeholder="کد ۵ رقمی" required />
+                    <button class="btn btn-primary w-100">ورود</button>
+                </form>
+                <a href="/panel/login" class="d-block text-center mt-3">تغییر شماره یا ارسال دوباره</a>
+            }
+        </div>
+    </div>
+</body>
+</html>
