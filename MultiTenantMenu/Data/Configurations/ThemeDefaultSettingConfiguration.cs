@@ -44,6 +44,22 @@ public class ThemeDefaultSettingConfiguration : IEntityTypeConfiguration<ThemeDe
                 FontFamily = "B Titr",
                 DarkMode = false,
                 CustomCss = null
+            },
+            new ThemeDefaultSetting
+            {
+                Id = 5,
+                ThemeId = 5,
+                PrimaryColor = "#F3C53D",
+                SecondaryColor = "#2B2522",
+                GlassColor = "#6C6B6E8C",
+                PrimaryFontColor = "#2B2522",
+                SecondaryFontColor = "#FFFFFF",
+                BackgroundColor = "#FBF8F5",
+                CardColor = "#FFFFFF",
+                FontFamily = "'Vazirmatn', Tahoma, system-ui, sans-serif",
+                BackgroundImage = "/Themes/Crystal/image/bg-leaves.webp",
+                DarkMode = false,
+                CustomCss = null
             });
     }
 }

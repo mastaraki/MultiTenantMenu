@@ -172,6 +172,9 @@ public class EditModel : PageModel
 
             tenant.ThemeSetting.PrimaryColor = defaults?.PrimaryColor;
             tenant.ThemeSetting.SecondaryColor = defaults?.SecondaryColor;
+            tenant.ThemeSetting.GlassColor = defaults?.GlassColor;
+            tenant.ThemeSetting.PrimaryFontColor = defaults?.PrimaryFontColor;
+            tenant.ThemeSetting.SecondaryFontColor = defaults?.SecondaryFontColor;
             tenant.ThemeSetting.BackgroundColor = defaults?.BackgroundColor;
             tenant.ThemeSetting.CardColor = defaults?.CardColor;
             tenant.ThemeSetting.FontFamily = defaults?.FontFamily;

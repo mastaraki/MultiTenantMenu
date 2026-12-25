@@ -75,6 +75,7 @@ public class IndexModel : PageModel
         var tenant = await _db.Tenants
             .AsNoTracking()
             .Include(t => t.Theme)
+                .ThenInclude(theme => theme.DefaultSetting)
             .Include(t => t.ThemeSetting)
             .FirstOrDefaultAsync(t => t.Id == tenantId);
 

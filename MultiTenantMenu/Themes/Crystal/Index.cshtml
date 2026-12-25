@@ -1,6 +1,7 @@
 ﻿@using System.Globalization
 @using MultiTenantMenu.ViewModels
 @using MultiTenantMenu.Data.Entities
+@using MultiTenantMenu.Helpers
 @model MenuPageViewModel
 @{
     Layout = null;
@@ -14,7 +15,9 @@
     var orderAction = $"{Context.Request.PathBase}{Context.Request.Path}?handler=Order";
     var orderOptions = ViewData["OrderOptions"] as List<MultiTenantMenu.Services.OrderOption> ?? new();
     const int maxIngs = 3;              // حداکثر مواد اولیهٔ نمایش‌داده‌شده روی کارت
-    var accent = "#f3c53d";             // TODO: از Model.ThemeSetting بخوانید
+    var themeStyle = CrystalThemeStyleResolver.Resolve(Model?.ThemeSetting, Model?.Theme);
+    var isDark = themeStyle.IsDark;
+    var isThemePreview = string.Equals(Context.Request.Query["themePreview"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
 
     // =====================================================================
     //  سوئیچ بخش‌هایی که فعلاً در بک‌اند شما نیستند
@@ -109,16 +112,18 @@
     <link rel="preload" href="/fonts/Vazirmatn-variable.woff2" as="font" type="font/woff2" crossorigin>
 
     <link rel="stylesheet" href="~/themes/Crystal/style.css" asp-append-version="true" />
-    <style>
-        :root {
-            --yellow: @accent;
-        }
-    </style>
+    @if (!string.IsNullOrWhiteSpace(themeStyle.CustomCss))
+    {
+        <style>@Html.Raw(themeStyle.CustomCss)</style>
+    }
 </head>
-<body data-currency="@currency"
+<body class="@(isDark ? "theme-dark" : "theme-light")"
+      style="--primary-color: @themeStyle.PrimaryColor; --secondary-color: @themeStyle.SecondaryColor; --glass-color: @themeStyle.GlassColor; --font-primary-color: @themeStyle.PrimaryFontColor; --font-secondary-color: @themeStyle.SecondaryFontColor; --yellow: var(--primary-color); --icon-color: var(--secondary-color); --ink: var(--font-primary-color); --page-background: @themeStyle.BackgroundColor; --card-background: @themeStyle.CardColor; --menu-font: @themeStyle.FontFamily; --menu-bg-image: @themeStyle.BackgroundImageCss; --glass: var(--glass-color); --food-card-background: var(--card-background)"
+      data-currency="@currency"
       data-delivery="@deliveryFee.ToString(CultureInfo.InvariantCulture)"
       data-tax="@taxFee.ToString(CultureInfo.InvariantCulture)"
       data-order-action="@orderAction"
+      data-theme-preview="@isThemePreview.ToString().ToLowerInvariant()"
       data-fallback="@fallbackImage">
     @Html.AntiForgeryToken()
 
@@ -768,6 +773,7 @@
         syncForm();
 
         async function submitOrder(btn) {
+          if (B.themePreview === 'true') { toast('ثبت سفارش در پیش‌نمایش غیرفعال است'); return; }
           if (!state.cart.length) { toast('سبد خرید شما خالی است'); return; }
           const body = {
             type: +selType().value,
@@ -875,6 +881,46 @@
             setTimeout(() => document.body.classList.remove('enter'), 1500);
           }, reduce ? 900 : 2600);
         })();
+        })();
+    </script>
+    <script>
+        (() => {
+            const allowedColor = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+            const allowedFont = /^[\p{L}\p{N}\s,'_-]+$/u;
+            const body = document.body;
+
+            window.addEventListener('message', event => {
+                if (event.source !== window.parent || event.origin !== window.location.origin) return;
+                const data = event.data;
+                if (!data || data.type !== 'crystal-theme-preview') return;
+                body.dataset.themePreview = 'true';
+
+                const colorProperties = {
+                    primaryColor: '--primary-color',
+                    secondaryColor: '--secondary-color',
+                    glassColor: '--glass-color',
+                    primaryFontColor: '--font-primary-color',
+                    secondaryFontColor: '--font-secondary-color',
+                    backgroundColor: '--page-background',
+                    cardColor: '--card-background'
+                };
+
+                for (const [key, property] of Object.entries(colorProperties)) {
+                    const value = data[key];
+                    if (typeof value === 'string' && allowedColor.test(value)) {
+                        body.style.setProperty(property, value);
+                    }
+                }
+
+                if (typeof data.fontFamily === 'string' && allowedFont.test(data.fontFamily)) {
+                    body.style.setProperty('--menu-font', data.fontFamily || "'Vazirmatn', Tahoma, system-ui, sans-serif");
+                }
+
+                if (typeof data.darkMode === 'boolean') {
+                    body.classList.toggle('theme-dark', data.darkMode);
+                    body.classList.toggle('theme-light', !data.darkMode);
+                }
+            });
         })();
     </script>
 </body>

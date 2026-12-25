@@ -106,6 +106,9 @@ public class CreateModel : PageModel
             {
                 PrimaryColor = defaultSetting?.PrimaryColor,
                 SecondaryColor = defaultSetting?.SecondaryColor,
+                GlassColor = defaultSetting?.GlassColor,
+                PrimaryFontColor = defaultSetting?.PrimaryFontColor,
+                SecondaryFontColor = defaultSetting?.SecondaryFontColor,
                 BackgroundColor = defaultSetting?.BackgroundColor,
                 CardColor = defaultSetting?.CardColor,
                 FontFamily = defaultSetting?.FontFamily,

@@ -601,10 +601,19 @@ namespace MultiTenantMenu.Migrations
                     b.Property<string>("FontFamily")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("GlassColor")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PrimaryColor")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PrimaryFontColor")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SecondaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecondaryFontColor")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("TenantId")
@@ -720,6 +729,13 @@ namespace MultiTenantMenu.Migrations
                             IsActive = true,
                             IsDark = false,
                             Name = "Modern"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            IsActive = true,
+                            IsDark = false,
+                            Name = "Crystal"
                         });
                 });
 
@@ -749,10 +765,19 @@ namespace MultiTenantMenu.Migrations
                     b.Property<string>("FontFamily")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("GlassColor")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PrimaryColor")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PrimaryFontColor")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SecondaryColor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecondaryFontColor")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("ThemeId")
@@ -788,6 +813,21 @@ namespace MultiTenantMenu.Migrations
                             PrimaryColor = "#14B8A6",
                             SecondaryColor = "#0F172A",
                             ThemeId = 2
+                        },
+                        new
+                        {
+                            Id = 5,
+                            BackgroundColor = "#FBF8F5",
+                            BackgroundImage = "/Themes/Crystal/image/bg-leaves.webp",
+                            CardColor = "#FFFFFF",
+                            DarkMode = false,
+                            FontFamily = "'Vazirmatn', Tahoma, system-ui, sans-serif",
+                            GlassColor = "#6C6B6E8C",
+                            PrimaryColor = "#F3C53D",
+                            PrimaryFontColor = "#2B2522",
+                            SecondaryColor = "#2B2522",
+                            SecondaryFontColor = "#FFFFFF",
+                            ThemeId = 5
                         });
                 });
 

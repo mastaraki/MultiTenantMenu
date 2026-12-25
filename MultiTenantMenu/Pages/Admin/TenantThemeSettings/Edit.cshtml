@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "ویرایش تنظیمات تم";
+    var isCrystalTheme = string.Equals(Model.ThemeName, "Crystal", StringComparison.OrdinalIgnoreCase);
 }
 
 <link rel="stylesheet"
@@ -117,7 +118,7 @@
 
                                     <div>
                                         <div class="small text-muted mb-1">
-                                            رنگ هدر و دکمه‌ها
+                                            @(isCrystalTheme ? "رنگ برند و تأکیدهای منو" : "رنگ هدر و دکمه‌ها")
                                         </div>
 
                                         <code id="primary-color-value">#14B8A6</code>
@@ -137,7 +138,7 @@
 
                                     <div>
                                         <div class="small text-muted mb-1">
-                                            رنگ متن و جزئیات
+                                            @(isCrystalTheme ? "رنگ آیکن‌ها و کنترل‌های تیره" : "رنگ متن و جزئیات")
                                         </div>
 
                                         <code id="secondary-color-value">#0F172A</code>
@@ -148,6 +149,51 @@
                                        asp-for="Input.SecondaryColor"
                                        id="SecondaryColor" />
                             </div>
+
+                            @if (isCrystalTheme)
+                            {
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">رنگ شیشه</label>
+
+                                    <div class="picker-field">
+                                        <div id="picker-glass"></div>
+                                        <div>
+                                            <div class="small text-muted mb-1">رنگ شفاف لایهٔ شیشه‌ای اصلی</div>
+                                            <code id="glass-color-value">#6C6B6E8C</code>
+                                        </div>
+                                    </div>
+
+                                    <input type="hidden" asp-for="Input.GlassColor" id="GlassColor" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">رنگ متن روی کارت</label>
+
+                                    <div class="picker-field">
+                                        <div id="picker-font-primary"></div>
+                                        <div>
+                                            <div class="small text-muted mb-1">متن غذاها و دسته‌بندی‌ها</div>
+                                            <code id="primary-font-color-value">#2B2522</code>
+                                        </div>
+                                    </div>
+
+                                    <input type="hidden" asp-for="Input.PrimaryFontColor" id="PrimaryFontColor" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">رنگ متن روی شیشه</label>
+
+                                    <div class="picker-field">
+                                        <div id="picker-font-secondary"></div>
+                                        <div>
+                                            <div class="small text-muted mb-1">سلام و عنوان‌های روی شیشه</div>
+                                            <code id="secondary-font-color-value">#FFFFFF</code>
+                                        </div>
+                                    </div>
+
+                                    <input type="hidden" asp-for="Input.SecondaryFontColor" id="SecondaryFontColor" />
+                                </div>
+                            }
 
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">رنگ پس‌زمینه</label>
@@ -177,7 +223,7 @@
 
                                     <div>
                                         <div class="small text-muted mb-1">
-                                            زمینه کارت آیتم‌های منو
+                                            @(isCrystalTheme ? "پس‌زمینهٔ کارت غذا و دسته‌بندی‌ها" : "زمینه کارت آیتم‌های منو")
                                         </div>
 
                                         <code id="card-color-value">#FFFFFF</code>
@@ -319,8 +365,18 @@
                         </div>
 
                         <div class="card-body py-4">
-                            <div class="preview-mobile-frame shadow-sm">
-                                <div class="preview-screen" id="live-preview">
+                            @if (isCrystalTheme && !string.IsNullOrWhiteSpace(Model.TenantSlug))
+                            {
+                                <iframe id="theme-preview-frame"
+                                        class="theme-preview-frame shadow-sm"
+                                        title="پیش‌نمایش زنده قالب کریستال"
+                                        src="@Url.Page("/Menu/Index", new { slug = Model.TenantSlug, themePreview = true })"
+                                        loading="eager"></iframe>
+                            }
+                            else
+                            {
+                                <div class="preview-mobile-frame shadow-sm">
+                                    <div class="preview-screen" id="live-preview">
 
                                     <div class="preview-nav" id="preview-header">
                                         <div class="preview-dot"></div>
@@ -348,11 +404,12 @@
                                             ثبت سفارش آنلاین
                                         </div>
                                     </div>
+                                    </div>
                                 </div>
-                            </div>
+                            }
 
                             <p class="text-center mt-3 mb-0 text-muted small">
-                                تغییر رنگ‌ها و فونت به‌صورت زنده نمایش داده می‌شود.
+                                @(isCrystalTheme ? "پیش‌نمایش از صفحهٔ واقعی منوی این رستوران گرفته شده است." : "تغییر رنگ‌ها و فونت به‌صورت زنده نمایش داده می‌شود.")
                             </p>
                         </div>
                     </div>
@@ -406,6 +463,17 @@
         overflow: hidden;
         border: 12px solid #212529;
         border-radius: 36px;
+        background: #fff;
+    }
+
+    .theme-preview-frame {
+        display: block;
+        width: min(100%, 430px);
+        height: 720px;
+        margin: 0 auto;
+        overflow: hidden;
+        border: 10px solid #212529;
+        border-radius: 30px;
         background: #fff;
     }
 
@@ -491,11 +559,17 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const isCrystalTheme = @(isCrystalTheme ? "true" : "false");
             const primaryInput = document.getElementById('PrimaryColor');
             const secondaryInput = document.getElementById('SecondaryColor');
+            const glassInput = document.getElementById('GlassColor');
             const backgroundInput = document.getElementById('BackgroundColor');
             const cardInput = document.getElementById('CardColor');
             const fontInput = document.getElementById('FontFamilyInput');
+            const primaryFontInput = document.getElementById('PrimaryFontColor');
+            const secondaryFontInput = document.getElementById('SecondaryFontColor');
+            const previewFrame = document.getElementById('theme-preview-frame');
+            const darkModeInput = document.getElementById('DarkModeSwitch');
 
             function updateColorText() {
                 document.getElementById('primary-color-value').textContent =
@@ -504,24 +578,61 @@
                 document.getElementById('secondary-color-value').textContent =
                     secondaryInput.value || '#0F172A';
 
+                if (isCrystalTheme) {
+                    document.getElementById('glass-color-value').textContent =
+                        glassInput.value || '#6C6B6E8C';
+                }
+
                 document.getElementById('background-color-value').textContent =
                     backgroundInput.value || '#F8FAFC';
 
                 document.getElementById('card-color-value').textContent =
                     cardInput.value || '#FFFFFF';
+
+                if (isCrystalTheme) {
+                    document.getElementById('primary-font-color-value').textContent =
+                        primaryFontInput.value || '#2B2522';
+                    document.getElementById('secondary-font-color-value').textContent =
+                        secondaryFontInput.value || '#FFFFFF';
+                }
             }
 
             function updatePreview() {
-                const primary = primaryInput.value || '#14B8A6';
-                const secondary = secondaryInput.value || '#0F172A';
+                const primary = primaryInput.value || (isCrystalTheme ? '#F3C53D' : '#14B8A6');
+                const secondary = secondaryInput.value || (isCrystalTheme ? '#2B2522' : '#0F172A');
+                const glass = isCrystalTheme ? (glassInput.value || '#6C6B6E8C') : '#6C6B6E8C';
                 const background = backgroundInput.value || '#F8FAFC';
                 const card = cardInput.value || '#FFFFFF';
-                const font = fontInput.value || 'inherit';
+                const font = fontInput.value || (isCrystalTheme ? "'Vazirmatn', Tahoma, system-ui, sans-serif" : 'inherit');
 
-                document.getElementById('preview-header').style.backgroundColor = primary;
-                document.getElementById('preview-btn').style.backgroundColor = primary;
+                if (isCrystalTheme && previewFrame?.contentWindow) {
+                    previewFrame.contentWindow.postMessage({
+                        type: 'crystal-theme-preview',
+                        previewOnly: true,
+                        primaryColor: primary,
+                        secondaryColor: secondary,
+                        glassColor: glass,
+                        primaryFontColor: primaryFontInput.value || '#2B2522',
+                        secondaryFontColor: secondaryFontInput.value || '#FFFFFF',
+                        backgroundColor: background,
+                        cardColor: card,
+                        fontFamily: font,
+                        darkMode: darkModeInput.checked
+                    }, window.location.origin);
+                    updateColorText();
+                    return;
+                }
+
+                const previewHeader = document.getElementById('preview-header');
+                const previewButton = document.getElementById('preview-btn');
+                previewHeader.style.background = isCrystalTheme
+                    ? glass
+                    : primary;
+                previewHeader.style.color = isCrystalTheme ? '#2b2522' : '';
+                previewButton.style.backgroundColor = isCrystalTheme ? secondary : primary;
+                previewButton.style.color = isCrystalTheme ? '#2b2522' : '#fff';
                 document.getElementById('live-preview').style.backgroundColor = background;
-                document.getElementById('preview-card-1').style.backgroundColor = card;
+                document.getElementById('preview-card-1').style.background = card;
                 document.getElementById('live-preview').style.fontFamily = font;
 
                 document.querySelectorAll('.preview-text .line')
@@ -577,10 +688,21 @@
                 });
             }
 
-            setupColorPicker('#picker-primary', primaryInput, '#14B8A6');
-            setupColorPicker('#picker-secondary', secondaryInput, '#0F172A');
+            setupColorPicker('#picker-primary', primaryInput, isCrystalTheme ? '#F3C53D' : '#14B8A6');
+            setupColorPicker('#picker-secondary', secondaryInput, isCrystalTheme ? '#2B2522' : '#0F172A');
             setupColorPicker('#picker-bg', backgroundInput, '#F8FAFC');
             setupColorPicker('#picker-card', cardInput, '#FFFFFF');
+
+            if (isCrystalTheme) {
+                setupColorPicker('#picker-glass', glassInput, '#6C6B6E8C');
+                setupColorPicker('#picker-font-primary', primaryFontInput, '#2B2522');
+                setupColorPicker('#picker-font-secondary', secondaryFontInput, '#FFFFFF');
+                previewFrame?.addEventListener('load', updatePreview);
+                darkModeInput.addEventListener('change', updatePreview);
+                glassInput.addEventListener('input', updatePreview);
+                primaryFontInput.addEventListener('input', updatePreview);
+                secondaryFontInput.addEventListener('input', updatePreview);
+            }
 
             fontInput.addEventListener('input', updatePreview);
 

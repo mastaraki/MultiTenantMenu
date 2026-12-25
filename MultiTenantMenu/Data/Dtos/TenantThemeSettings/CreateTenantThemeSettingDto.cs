@@ -17,6 +17,7 @@ namespace MultiTenantMenu.Data.Dtos.TenantThemeSettings
 
         public string PrimaryColor { get; set; } = "#ff6b00";
         public string SecondaryColor { get; set; } = "#2b2b2b";
+        public string GlassColor { get; set; } = "#6C6B6E8C";
         public string BackgroundColor { get; set; } = "#f4f4f4";
         public string CardColor { get; set; } = "#ffffff";
 

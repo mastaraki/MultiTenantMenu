@@ -11,6 +11,9 @@ namespace MultiTenantMenu.Data.Dtos.TenantThemeSettings
 
         public string? PrimaryColor { get; set; }
         public string? SecondaryColor { get; set; }
+        public string? GlassColor { get; set; }
+        public string? PrimaryFontColor { get; set; }
+        public string? SecondaryFontColor { get; set; }
         public string? BackgroundColor { get; set; }
         public string? CardColor { get; set; }
         public string? FontFamily { get; set; }

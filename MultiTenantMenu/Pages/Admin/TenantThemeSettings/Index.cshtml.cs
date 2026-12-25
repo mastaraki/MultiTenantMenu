@@ -29,6 +29,7 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
                     ThemeName = x.Tenant.Theme.Name,
                     PrimaryColor = x.PrimaryColor,
                     SecondaryColor = x.SecondaryColor,
+                    GlassColor = x.GlassColor,
                     BackgroundColor = x.BackgroundColor,
                     FontFamily = x.FontFamily,
                     BackgroundImage = x.BackgroundImage,

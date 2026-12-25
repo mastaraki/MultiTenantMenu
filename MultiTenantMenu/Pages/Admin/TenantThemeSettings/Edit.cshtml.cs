@@ -27,11 +27,14 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
         public EditTenantThemeSettingDto Input { get; set; } = new();
 
         public SelectList TenantList { get; set; }
+        public string? ThemeName { get; set; }
+        public string? TenantSlug { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int id)
         {
             var setting = await _db.TenantThemeSettings
                 .Include(x => x.Tenant)
+                    .ThenInclude(x => x.Theme)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             if (setting == null)
@@ -39,6 +42,8 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
 
             var tenants = await _db.Tenants.ToListAsync();
             TenantList = new SelectList(tenants, "Id", "Name", setting.TenantId);
+            ThemeName = setting.Tenant.Theme.Name;
+            TenantSlug = setting.Tenant.Slug;
 
             Input = new EditTenantThemeSettingDto
             {
@@ -46,6 +51,9 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
                 TenantId = setting.TenantId,
                 PrimaryColor = setting.PrimaryColor,
                 SecondaryColor = setting.SecondaryColor,
+                GlassColor = setting.GlassColor,
+                PrimaryFontColor = setting.PrimaryFontColor,
+                SecondaryFontColor = setting.SecondaryFontColor,
                 BackgroundColor = setting.BackgroundColor,
                 CardColor = setting.CardColor,
                 FontFamily = setting.FontFamily,
@@ -62,6 +70,14 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
             {
                 var tenants = await _db.Tenants.ToListAsync();
                 TenantList = new SelectList(tenants, "Id", "Name", Input.TenantId);
+                ThemeName = await _db.Tenants
+                    .Where(x => x.Id == Input.TenantId)
+                    .Select(x => x.Theme.Name)
+                    .FirstOrDefaultAsync();
+                TenantSlug = await _db.Tenants
+                    .Where(x => x.Id == Input.TenantId)
+                    .Select(x => x.Slug)
+                    .FirstOrDefaultAsync();
                 return Page();
             }
 
@@ -73,28 +89,23 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
 
             setting.PrimaryColor = Input.PrimaryColor;
             setting.SecondaryColor = Input.SecondaryColor;
+            setting.GlassColor = Input.GlassColor;
+            setting.PrimaryFontColor = Input.PrimaryFontColor;
+            setting.SecondaryFontColor = Input.SecondaryFontColor;
             setting.BackgroundColor = Input.BackgroundColor;
             setting.CardColor = Input.CardColor;
             setting.FontFamily = Input.FontFamily;
             setting.DarkMode = Input.DarkMode;
 
+            string? previousBackgroundImage = null;
             if (Input.BackgroundImageFile != null)
             {
                 string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "themes");
                 if (!Directory.Exists(uploadsFolder))
                     Directory.CreateDirectory(uploadsFolder);
 
-                // حذف تصویر قبلی
-                if (!string.IsNullOrEmpty(setting.BackgroundImage))
-                {
-                    var oldFilePath = Path.Combine(_env.WebRootPath, setting.BackgroundImage.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString()));
-                    if (System.IO.File.Exists(oldFilePath))
-                    {
-                        System.IO.File.Delete(oldFilePath);
-                    }
-                }
-
-                string fileName = Guid.NewGuid() + "_" + Input.BackgroundImageFile.FileName;
+                previousBackgroundImage = setting.BackgroundImage;
+                string fileName = Guid.NewGuid() + "_" + Path.GetFileName(Input.BackgroundImageFile.FileName);
                 string filePath = Path.Combine(uploadsFolder, fileName);
 
                 using (var stream = new FileStream(filePath, FileMode.Create))
@@ -106,6 +117,7 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
             }
 
             await _db.SaveChangesAsync();
+            DeleteUploadedBackgroundImage(previousBackgroundImage);
             _menuCache.Invalidate(setting.TenantId.ToString());
 
 
@@ -137,15 +149,15 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
 
             tenantThemeSetting.PrimaryColor = defaultSetting.PrimaryColor;
             tenantThemeSetting.SecondaryColor = defaultSetting.SecondaryColor;
+            tenantThemeSetting.GlassColor = defaultSetting.GlassColor;
+            tenantThemeSetting.PrimaryFontColor = defaultSetting.PrimaryFontColor;
+            tenantThemeSetting.SecondaryFontColor = defaultSetting.SecondaryFontColor;
             tenantThemeSetting.BackgroundColor = defaultSetting.BackgroundColor;
             tenantThemeSetting.CardColor = defaultSetting.CardColor;
             tenantThemeSetting.FontFamily = defaultSetting.FontFamily;
+            tenantThemeSetting.BackgroundImage = defaultSetting.BackgroundImage;
             tenantThemeSetting.DarkMode = defaultSetting.DarkMode;
-
-            // تصویر پس‌زمینه فعلی عمداً حفظ می‌شود.
-            // اگر در ThemeDefaultSetting پراپرتی BackgroundImage دارید و می‌خواهید
-            // تصویر هم ریست شود، خط زیر را فعال و نام پراپرتی را مطابق Entity خودتان تنظیم کنید:
-            // tenantThemeSetting.BackgroundImage = defaultSetting.BackgroundImage;
+            tenantThemeSetting.CustomCss = defaultSetting.CustomCss;
 
             await _db.SaveChangesAsync();
 
@@ -154,6 +166,38 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
             TempData["SuccessMessage"] = "تنظیمات تم با مقادیر پیش‌فرض تم پایه جایگزین شد.";
 
             return RedirectToPage(new { id });
+        }
+
+        private void DeleteUploadedBackgroundImage(string? imageUrl)
+        {
+            const string uploadsUrlPrefix = "/uploads/themes/";
+            if (string.IsNullOrWhiteSpace(imageUrl) ||
+                !imageUrl.StartsWith(uploadsUrlPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var fileName = imageUrl[uploadsUrlPrefix.Length..];
+            if (string.IsNullOrWhiteSpace(fileName) || fileName is "." or ".." ||
+                !string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            var uploadsFolder = Path.GetFullPath(Path.Combine(_env.WebRootPath, "uploads", "themes"));
+            var oldFilePath = Path.GetFullPath(Path.Combine(uploadsFolder, fileName));
+            var relativePath = Path.GetRelativePath(uploadsFolder, oldFilePath);
+            if (relativePath == ".." ||
+                relativePath.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                Path.IsPathRooted(relativePath))
+            {
+                return;
+            }
+
+            if (System.IO.File.Exists(oldFilePath))
+            {
+                System.IO.File.Delete(oldFilePath);
+            }
         }
 
     }
