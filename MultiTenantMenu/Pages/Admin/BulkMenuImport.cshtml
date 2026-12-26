@@ -1,0 +1,226 @@
+@page "{tenantId:int}"
+@model MultiTenantMenu.Pages.Admin.BulkMenuImportModel
+@{
+    ViewData["Title"] = "ورود گروهی منو";
+}
+
+<div class="admin-card bulk-menu-page">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <div>
+            <h4 class="mb-1">ورود گروهی منو</h4>
+            <div class="text-muted small">رستوران: <strong>@Model.TenantName</strong> · Tenant ID: @Model.TenantId</div>
+        </div>
+        <a asp-page="/Admin/Tenants/Index" class="btn btn-outline-secondary">بازگشت به رستوران‌ها</a>
+    </div>
+
+    <div class="alert alert-info py-2 small">
+        دسته‌ها با نام یا مسیر کامل همین رستوران تطبیق داده می‌شوند؛ ID اکسل استفاده نمی‌شود. برای نام‌های تکراری، مسیر کامل مثل «نوشیدنی &gt; قهوه» را وارد کن.
+    </div>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="alert alert-danger">
+            <strong>موارد زیر را اصلاح کن:</strong>
+            <ul class="mb-0 mt-2">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="bulk-upload-card mb-3">
+        <div>
+            <strong>ورود از Excel</strong>
+            <div class="small text-muted mt-1">فایل xlsx با شیت‌های «دسته‌بندی‌ها» و «آیتم‌ها». شیت دسته‌ها اختیاری است اگر دسته‌ها از قبل ثبت شده‌اند.</div>
+        </div>
+        <form method="post" asp-page-handler="LoadWorkbook" asp-route-tenantId="@Model.TenantId" enctype="multipart/form-data" class="d-flex gap-2 align-items-center flex-wrap">
+            <input type="file" name="workbook" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="form-control form-control-sm" required />
+            <button type="submit" class="btn btn-outline-primary btn-sm">خواندن فایل و نمایش ردیف‌ها</button>
+        </form>
+    </div>
+
+    <div class="small text-muted mb-3">
+        <strong>ستون‌های Excel:</strong> دسته‌ها: نام دسته، مسیر والد، ترتیب نمایش، مسیر تصویر، فعال. آیتم‌ها: عنوان، مسیر دسته، قیمت، توضیحات، ترتیب نمایش، مسیر تصویر، تگ، کالری، زمان آماده‌سازی، موجود، فعال.
+        مسیر تصویر می‌تواند خالی باشد؛ برای بارگذاری خود عکس از دکمهٔ کنار هر ردیف در جدول استفاده کن.
+    </div>
+
+    @if (Model.HasPreview)
+    {
+        <div class="alert alert-success py-2 small">
+            پیش‌نمایش آماده است: @Model.NewCategoryCount دستهٔ تازه، @Model.ExistingCategoryCount دستهٔ موجود و @Model.ItemCount آیتم.
+        </div>
+    }
+
+    <form method="post" asp-page-handler="Save" asp-route-tenantId="@Model.TenantId" id="bulk-menu-form">
+        @Html.AntiForgeryToken()
+        <datalist id="category-paths">
+            @foreach (var path in Model.ExistingCategoryPaths)
+            {
+                <option value="@path"></option>
+            }
+        </datalist>
+        <datalist id="parent-paths">
+            @foreach (var path in Model.ExistingCategoryPaths)
+            {
+                <option value="@path"></option>
+            }
+        </datalist>
+
+        <div class="bulk-table-heading">
+            <div><strong>دسته‌بندی‌ها</strong><div class="small text-muted">دستهٔ موجود دوباره ساخته نمی‌شود و اطلاعات فعلی‌اش حفظ می‌شود؛ ردیف والد را پیش از زیردسته وارد کن.</div></div>
+            <input id="category-search" class="form-control form-control-sm" placeholder="جستجوی دسته‌ها..." aria-label="جستجوی دسته‌ها" />
+            <button type="button" class="btn btn-light btn-sm" data-add="categories">+ افزودن دسته</button>
+        </div>
+        <div class="table-responsive bulk-table-wrap">
+            <table class="table table-sm align-middle bulk-table" id="categories-table">
+                <thead><tr><th>نام دسته</th><th>والد / مسیر والد</th><th>ترتیب</th><th>مسیر عکس و بارگذاری</th><th>فعال</th><th></th></tr></thead>
+                <tbody id="categories-grid">
+                @for (var i = 0; i < Model.Input.Categories.Count; i++)
+                {
+                    <tr data-row-kind="category">
+                        <td><input asp-for="Input.Categories[i].Title" class="form-control form-control-sm" data-cell data-property="Title" /></td>
+                        <td><input asp-for="Input.Categories[i].ParentPath" class="form-control form-control-sm" list="parent-paths" data-cell data-property="ParentPath" placeholder="مثلاً نوشیدنی" /></td>
+                        <td><input asp-for="Input.Categories[i].SortOrder" type="number" min="0" class="form-control form-control-sm" data-cell data-property="SortOrder" /></td>
+                        <td class="image-cell">
+                            <div class="image-controls"><input asp-for="Input.Categories[i].ImagePath" class="form-control form-control-sm" data-cell data-property="ImagePath" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="category" hidden /></label></div>
+                            <div class="image-status small text-muted">حداکثر ۵ مگابایت</div>
+                        </td>
+                        <td><select asp-for="Input.Categories[i].IsActive" class="form-select form-select-sm" data-cell data-property="IsActive"><option value="بله">بله</option><option value="خیر">خیر</option></select></td>
+                        <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="حذف ردیف">×</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bulk-table-heading mt-4">
+            <div><strong>آیتم‌های منو</strong><div class="small text-muted">برای دستهٔ مشترک، از پیشنهادها انتخاب کن یا مسیر کامل را بنویس.</div></div>
+            <input id="item-search" class="form-control form-control-sm" placeholder="جستجوی آیتم‌ها..." aria-label="جستجوی آیتم‌ها" />
+            <button type="button" class="btn btn-light btn-sm" data-add="items">+ افزودن آیتم</button>
+        </div>
+        <div class="table-responsive bulk-table-wrap">
+            <table class="table table-sm align-middle bulk-table" id="items-table">
+                <thead><tr><th>عنوان</th><th>دسته</th><th>قیمت</th><th>توضیحات</th><th>ترتیب</th><th>مسیر عکس و بارگذاری</th><th>تگ</th><th>کالری</th><th>زمان دقیقه</th><th>موجود</th><th>فعال</th><th></th></tr></thead>
+                <tbody id="items-grid">
+                @for (var i = 0; i < Model.Input.Items.Count; i++)
+                {
+                    <tr data-row-kind="item">
+                        <td><input asp-for="Input.Items[i].Name" class="form-control form-control-sm" data-cell data-property="Name" /></td>
+                        <td><input asp-for="Input.Items[i].CategoryPath" class="form-control form-control-sm" list="category-paths" data-cell data-property="CategoryPath" placeholder="نام یا مسیر کامل" /></td>
+                        <td><input asp-for="Input.Items[i].Price" type="number" min="0" step="any" class="form-control form-control-sm" data-cell data-property="Price" /></td>
+                        <td><input asp-for="Input.Items[i].Description" class="form-control form-control-sm" data-cell data-property="Description" /></td>
+                        <td><input asp-for="Input.Items[i].SortOrder" type="number" min="0" class="form-control form-control-sm" data-cell data-property="SortOrder" /></td>
+                        <td class="image-cell">
+                            <div class="image-controls"><input asp-for="Input.Items[i].ImagePath" class="form-control form-control-sm" data-cell data-property="ImagePath" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="item" hidden /></label></div>
+                            <div class="image-status small text-muted">حداکثر ۵ مگابایت</div>
+                        </td>
+                        <td><input asp-for="Input.Items[i].Tag" class="form-control form-control-sm" data-cell data-property="Tag" /></td>
+                        <td><input asp-for="Input.Items[i].CalorieCount" class="form-control form-control-sm" data-cell data-property="CalorieCount" /></td>
+                        <td><input asp-for="Input.Items[i].EvaporationDurationMinutes" type="number" min="0" class="form-control form-control-sm" data-cell data-property="EvaporationDurationMinutes" /></td>
+                        <td><select asp-for="Input.Items[i].IsAvailable" class="form-select form-select-sm" data-cell data-property="IsAvailable"><option value="بله">بله</option><option value="خیر">خیر</option></select></td>
+                        <td><select asp-for="Input.Items[i].IsActive" class="form-select form-select-sm" data-cell data-property="IsActive"><option value="بله">بله</option><option value="خیر">خیر</option></select></td>
+                        <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="حذف ردیف">×</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex gap-2 mt-3 flex-wrap">
+            <button type="button" class="btn btn-outline-primary" id="preview-button">پیش‌نمایش ردیف‌ها</button>
+            <button type="submit" class="btn btn-primary" id="save-button">ذخیرهٔ گروهی در دیتابیس</button>
+        </div>
+    </form>
+
+    <div id="client-preview" class="bulk-preview mt-3" hidden></div>
+</div>
+
+<style>
+    .bulk-menu-page{overflow:hidden}.bulk-upload-card,.bulk-table-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 13px;background:#f8fafc;border:1px solid #e4eaf0;border-radius:10px}.bulk-upload-card form{max-width:100%}.bulk-upload-card input[type=file]{max-width:330px}.bulk-table-heading>input{max-width:230px}.bulk-table-wrap{border:1px solid #e4eaf0;border-radius:0 0 10px 10px}.bulk-table{min-width:1120px;margin:0}.bulk-table th{white-space:nowrap;font-size:11px;color:#69788a}.bulk-table td{min-width:95px}.bulk-table td.image-cell{min-width:260px}.image-controls{display:flex;align-items:center;gap:6px}.image-controls input[type=text]{min-width:135px}.image-status{min-height:28px;padding-top:4px}.image-status img{width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid #dce3e8;vertical-align:middle;margin-left:6px}.bulk-preview{border:1px solid #cfe4d8;background:#f1fbf5;border-radius:10px;padding:12px;font-size:12px}.bulk-preview table{width:100%;margin-top:8px}.bulk-preview td,.bulk-preview th{padding:6px;border-bottom:1px solid #dcebe1}
+</style>
+
+<script>
+(() => {
+    const form = document.getElementById('bulk-menu-form');
+    const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
+    const definitions = {
+        categories: [['Title','نام دسته','text'],['ParentPath','والد / مسیر والد','category'],['SortOrder','ترتیب','number'],['ImagePath','مسیر عکس','image'],['IsActive','فعال','boolean']],
+        items: [['Name','عنوان','text'],['CategoryPath','دسته','category'],['Price','قیمت','number'],['Description','توضیحات','text'],['SortOrder','ترتیب','number'],['ImagePath','مسیر عکس','image'],['Tag','تگ','text'],['CalorieCount','کالری','text'],['EvaporationDurationMinutes','زمان دقیقه','number'],['IsAvailable','موجود','boolean'],['IsActive','فعال','boolean']]
+    };
+    function makeCell(kind, field, label, index) {
+        const prefix = kind === 'categories' ? 'Categories' : 'Items';
+        const name = `Input.${prefix}[${index}].${field}`;
+        if (field === 'ImagePath') return `<td class="image-cell"><div class="image-controls"><input class="form-control form-control-sm" data-cell data-property="${field}" name="${name}" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="${kind === 'categories' ? 'category' : 'item'}" hidden /></label></div><div class="image-status small text-muted">حداکثر ۵ مگابایت</div></td>`;
+        if (field === 'IsActive' || field === 'IsAvailable') return `<td><select class="form-select form-select-sm" data-cell data-property="${field}" name="${name}"><option value="بله">بله</option><option value="خیر">خیر</option></select></td>`;
+        const list = field === 'CategoryPath' ? ' list="category-paths"' : field === 'ParentPath' ? ' list="parent-paths"' : '';
+        const type = field === 'Price' || field === 'SortOrder' || field === 'EvaporationDurationMinutes' ? ' type="number" min="0"' : ' type="text"';
+        return `<td><input class="form-control form-control-sm"${type} data-cell data-property="${field}" name="${name}" aria-label="${label}"${list} /></td>`;
+    }
+    function addRow(kind) {
+        const body = document.getElementById(kind + '-grid');
+        const row = document.createElement('tr');
+        row.dataset.rowKind = kind === 'categories' ? 'category' : 'item';
+        row.innerHTML = definitions[kind].map(([field,label]) => makeCell(kind, field, label, body.rows.length)).join('') + '<td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="حذف ردیف">×</button></td>';
+        body.appendChild(row);
+        return row;
+    }
+    function reindex(body) {
+        const kind = body.id === 'categories-grid' ? 'Categories' : 'Items';
+        [...body.rows].forEach((row,index) => row.querySelectorAll('[data-cell]').forEach(cell => cell.name = `Input.${kind}[${index}].${cell.dataset.property}`));
+    }
+    document.addEventListener('click', event => {
+        const add = event.target.closest('[data-add]');
+        if (add) { const row = addRow(add.dataset.add); row.querySelector('[data-cell]').focus(); return; }
+        const remove = event.target.closest('[data-remove-row]');
+        if (remove) { const body = remove.closest('tbody'); remove.closest('tr').remove(); reindex(body); }
+    });
+    document.addEventListener('keydown', event => {
+        const cell = event.target;
+        if (event.key !== 'Tab' || event.shiftKey || !cell.matches('[data-cell]')) return;
+        const row = cell.closest('tr'), body = row.parentElement, cells = row.querySelectorAll('[data-cell]');
+        if (row === body.lastElementChild && cell === cells[cells.length - 1]) { event.preventDefault(); addRow(body.id === 'categories-grid' ? 'categories' : 'items').querySelector('[data-cell]').focus(); }
+    });
+    document.addEventListener('change', async event => {
+        const fileInput = event.target.closest('[data-image-upload]');
+        if (!fileInput || !fileInput.files[0]) return;
+        const file = fileInput.files[0], row = fileInput.closest('tr'), status = row.querySelector('.image-status'), pathInput = row.querySelector('[data-property="ImagePath"]');
+        if (file.size > 5 * 1024 * 1024) { status.textContent = 'حجم تصویر از ۵ مگابایت بیشتر است.'; fileInput.value = ''; return; }
+        const localUrl = URL.createObjectURL(file);
+        status.innerHTML = `<img src="${localUrl}" alt="پیش‌نمایش"> در حال بارگذاری ${esc(file.name)}...`;
+        const body = new FormData(); body.append('image', file); body.append('kind', fileInput.dataset.imageUpload); body.append('__RequestVerificationToken', token);
+        try {
+            const response = await fetch(`${location.pathname}?handler=UploadImage`, { method: 'POST', body, headers: { 'RequestVerificationToken': token } });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'بارگذاری تصویر انجام نشد.');
+            pathInput.value = result.path;
+            status.innerHTML = `<img src="${esc(result.path)}" alt="پیش‌نمایش"> بارگذاری شد`;
+        } catch (error) {
+            status.innerHTML = `<img src="${localUrl}" alt="پیش‌نمایش"> <span class="text-danger">${esc(error.message)}</span>`;
+        }
+    });
+    document.addEventListener('paste', event => {
+        const cell = event.target;
+        if (!cell.matches('input[data-cell]')) return;
+        const text = event.clipboardData.getData('text');
+        if (!text.includes('\t') && !text.includes('\n')) return;
+        event.preventDefault();
+        const start = cell.closest('tr'), body = start.parentElement, rowIndex = [...body.rows].indexOf(start), colIndex = [...start.querySelectorAll('[data-cell]')].indexOf(cell);
+        text.replace(/\r/g, '').split('\n').filter(Boolean).map(line => line.split('\t')).forEach((values, offset) => {
+            let row = body.rows[rowIndex + offset]; if (!row) row = addRow(body.id === 'categories-grid' ? 'categories' : 'items');
+            const cells = [...row.querySelectorAll('[data-cell]')]; values.forEach((value, i) => { if (cells[colIndex + i] && cells[colIndex + i].tagName !== 'SELECT') cells[colIndex + i].value = value; });
+        });
+    });
+    document.getElementById('preview-button').addEventListener('click', () => {
+        const rows = [...document.querySelectorAll('#items-grid tr')].map(row => Object.fromEntries([...row.querySelectorAll('[data-cell]')].map(input => [input.dataset.property, input.value]))).filter(row => row.Name?.trim());
+        const panel = document.getElementById('client-preview');
+        panel.hidden = false;
+        panel.innerHTML = `<strong>پیش‌نمایش ${rows.length} آیتم</strong><table><thead><tr><th>آیتم</th><th>دسته</th><th>قیمت</th><th>عکس</th></tr></thead><tbody>${rows.map(row => `<tr><td>${esc(row.Name)}</td><td>${esc(row.CategoryPath)}</td><td>${esc(row.Price)}</td><td>${row.ImagePath ? `<img src="${esc(row.ImagePath)}" alt="" width="36">` : '—'}</td></tr>`).join('')}</tbody></table>`;
+    });
+    function filterRows(bodyId, query) { document.querySelectorAll(`#${bodyId} tr`).forEach(row => row.hidden = !row.textContent.toLocaleLowerCase().includes(query.toLocaleLowerCase())); }
+    document.getElementById('category-search').addEventListener('input', event => filterRows('categories-grid', event.target.value));
+    document.getElementById('item-search').addEventListener('input', event => filterRows('items-grid', event.target.value));
+})();
+</script>
