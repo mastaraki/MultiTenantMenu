@@ -32,9 +32,18 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
         public List<Ingredient> AvailableIngredients { get; set; } = new();
 
-        public async Task<IActionResult> OnGetAsync(int tenantId)
+        public async Task<IActionResult> OnGetAsync(int tenantId, int? categoryId)
         {
             await LoadData(tenantId);
+
+            if (categoryId.HasValue)
+            {
+                if (!Categories.Any(x => x.Id == categoryId.Value))
+                    return NotFound();
+
+                Input.MenuCategoryId = categoryId.Value;
+            }
+
             return Page();
         }
 
@@ -56,6 +65,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
         public async Task<IActionResult> OnPostAsync()
         {
+            var validCategory = Input.MenuCategoryId > 0 && await _db.MenuCategories
+                .IgnoreQueryFilters()
+                .AnyAsync(x => x.Id == Input.MenuCategoryId && x.TenantId == Input.TenantId);
+
+            if (!validCategory)
+                ModelState.AddModelError("Input.MenuCategoryId", "دستهٔ انتخاب‌شده برای این تنانت معتبر نیست.");
+
             if (!ModelState.IsValid)
             {
                 await LoadData(Input.TenantId);
@@ -168,7 +184,11 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
 
             TempData["Success"] = "عملیات با موفقیت انجام شد.";
-            return RedirectToPage("Index", new { tenantId = Input.TenantId });
+            return RedirectToPage("Index", new
+            {
+                tenantId = Input.TenantId,
+                categoryId = entity.MenuCategoryId
+            });
         }
     }
 }

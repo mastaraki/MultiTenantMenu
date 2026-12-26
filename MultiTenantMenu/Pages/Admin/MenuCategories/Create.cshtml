@@ -12,6 +12,7 @@
     <div class="form-group">
         <label>نام دسته</label>
         <input asp-for="CreateMenuCategoryDto.Title" class="form-control" />
+        <span asp-validation-for="CreateMenuCategoryDto.Title" class="text-danger"></span>
     </div>
 
     
@@ -25,11 +26,19 @@
                 <option value="@p.Id">@p.Title</option>
             }
         </select>
+        <span asp-validation-for="CreateMenuCategoryDto.ParentId" class="text-danger"></span>
+    </div>
+
+    <div class="form-group mt-3">
+        <label asp-for="CreateMenuCategoryDto.SortOrder">ترتیب نمایش</label>
+        <input asp-for="CreateMenuCategoryDto.SortOrder" class="form-control" type="number" />
+        <span asp-validation-for="CreateMenuCategoryDto.SortOrder" class="text-danger"></span>
     </div>
 
     <div class="form-group">
         <label>تصویر</label>
-        <input type="file" class="form-control" asp-for="CreateMenuCategoryDto.Image" />
+        <input type="file" class="form-control" accept="image/*" asp-for="CreateMenuCategoryDto.Image" />
+        <span asp-validation-for="CreateMenuCategoryDto.Image" class="text-danger"></span>
     </div>
 
 

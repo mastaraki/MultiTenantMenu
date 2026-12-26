@@ -67,6 +67,7 @@
 
         <input type="hidden" asp-for="Input.Id" />
         <input type="hidden" asp-for="Input.TenantId" />
+        <input type="hidden" asp-for="CategoryId" />
 
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
@@ -196,6 +197,7 @@
             <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
             <a asp-page="Index"
                asp-route-tenantId="@Model.Input.TenantId"
+               asp-route-categoryId="@Model.CategoryId"
                class="btn btn-light">بازگشت</a>
         </div>
     </form>

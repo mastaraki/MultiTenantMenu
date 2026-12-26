@@ -24,12 +24,16 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
         // ⭐ DTO برای نمایش اطلاعات در صفحه Delete
         public DeleteMenuItemDto Item { get; set; }
 
+        [BindProperty(SupportsGet = true)]
+        public int? CategoryId { get; set; }
+
 
         // ============================
         //        GET - نمایش
         // ============================
-        public async Task<IActionResult> OnGetAsync(int id)
+        public async Task<IActionResult> OnGetAsync(int id, int? categoryId)
         {
+            CategoryId = categoryId;
             var entity = await _db.MenuItems
                 .IgnoreQueryFilters()
                 .Include(x => x.MenuCategory)
@@ -98,7 +102,11 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
             TempData["Success"] = "عملیات با موفقیت انجام شد.";
 
-            return RedirectToPage("Index", new { tenantId });
+            return RedirectToPage("Index", new
+            {
+                tenantId,
+                categoryId = CategoryId
+            });
         }
     }
 }

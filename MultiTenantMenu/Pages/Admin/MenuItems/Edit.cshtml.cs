@@ -24,6 +24,9 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
         [BindProperty]
         public EditMenuItemDto Input { get; set; } = new();
 
+        [BindProperty(SupportsGet = true)]
+        public int? CategoryId { get; set; }
+
         // این فیلدها از Tom Select ارسال می‌شوند:
         // شناسه مواد موجود یا متن مواد جدید
         [BindProperty]
@@ -32,8 +35,9 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
         public List<MenuCategory> Categories { get; set; } = new();
         public List<Ingredient> AvailableIngredients { get; set; } = new();
 
-        public async Task<IActionResult> OnGetAsync(int id, int tenantId)
+        public async Task<IActionResult> OnGetAsync(int id, int tenantId, int? categoryId)
         {
+            CategoryId = categoryId;
             var entity = await _db.MenuItems
                 .IgnoreQueryFilters()
                 .Include(m => m.MenuItemIngredients)
@@ -70,6 +74,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (ModelState.IsValid && !await _db.MenuCategories
+                    .IgnoreQueryFilters()
+                    .AnyAsync(x => x.Id == Input.MenuCategoryId && x.TenantId == Input.TenantId))
+            {
+                ModelState.AddModelError("Input.MenuCategoryId", "دستهٔ انتخاب‌شده برای این تنانت معتبر نیست.");
+            }
+
             // در صورت نامعتبر بودن فرم، لیست‌های لازم برای نمایش دوباره صفحه بارگذاری شوند.
             if (!ModelState.IsValid)
             {
@@ -215,7 +226,11 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
             _menuCache.Invalidate(entity.TenantId.ToString());
 
             TempData["Success"] = "تغییرات با موفقیت ذخیره شد.";
-            return RedirectToPage("Index", new { tenantId = Input.TenantId });
+            return RedirectToPage("Index", new
+            {
+                tenantId = Input.TenantId,
+                categoryId = CategoryId
+            });
         }
 
         private async Task LoadDataAsync(int tenantId)

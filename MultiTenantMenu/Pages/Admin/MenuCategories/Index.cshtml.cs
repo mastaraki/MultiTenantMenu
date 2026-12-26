@@ -27,22 +27,58 @@ public class IndexModel : PageModel
     [BindProperty(SupportsGet = true, Name = "p")]
     public int PageIndex { get; set; } = 1;
 
+    [BindProperty(SupportsGet = true, Name = "q")]
+    public string? SearchTerm { get; set; }
+
     public async Task OnGetAsync(int tenantId)
     {
         TenantId = tenantId;
-
-        // ... کدهای قبلی برای گرفتن لیست رستوران‌ها ...
+        PageIndex = Math.Max(1, PageIndex);
+        SearchTerm = SearchTerm?.Trim();
 
         var allCategories = await _db.MenuCategories
             .AsNoTracking()
+            .IgnoreQueryFilters()
             .Where(x => x.TenantId == TenantId)
             .OrderBy(x => x.ParentId) // ابتدا بر اساس والد
             .ThenBy(x => x.SortOrder) // سپس بر اساس ترتیب
             .ToListAsync();
 
+
+      
+
+
+        var itemCounts = await _db.MenuItems
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(x => x.TenantId == TenantId)
+            .GroupBy(x => x.MenuCategoryId)
+            .Select(group => new { CategoryId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(x => x.CategoryId, x => x.Count);
+
         // تبدیل به ساختار درختی در حافظه (برای تعداد کم دسته‌بندی‌ها این روش عالی است)
         var flatTree = new List<MenuCategoryDto>();
-        BuildFlatTree(allCategories, null, 0, flatTree);
+        BuildFlatTree(allCategories, itemCounts, null, 0, flatTree);
+
+        if (!string.IsNullOrWhiteSpace(SearchTerm))
+        {
+            var categoriesById = allCategories.ToDictionary(x => x.Id);
+            var includedIds = new HashSet<int>();
+
+            foreach (var match in allCategories.Where(x =>
+                         x.Title.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)))
+            {
+                var current = match;
+                while (includedIds.Add(current.Id) &&
+                       current.ParentId is int parentId &&
+                       categoriesById.TryGetValue(parentId, out var parent))
+                {
+                    current = parent;
+                }
+            }
+
+            flatTree = flatTree.Where(x => includedIds.Contains(x.Id)).ToList();
+        }
 
         // اعمال Paging دستی روی لیست ساخته شده
         int pageSize = 15;
@@ -55,7 +91,12 @@ public class IndexModel : PageModel
     }
 
     // یک متد کمکی برای مرتب‌سازی درختی
-    private void BuildFlatTree(List<MenuCategory> source, int? parentId, int level, List<MenuCategoryDto> result)
+    private void BuildFlatTree(
+        List<MenuCategory> source,
+        Dictionary<int, int> itemCounts,
+        int? parentId,
+        int level,
+        List<MenuCategoryDto> result)
     {
         var children = source.Where(x => x.ParentId == parentId).OrderBy(x => x.SortOrder);
         foreach (var child in children)
@@ -66,10 +107,12 @@ public class IndexModel : PageModel
                 Title = child.Title,
                 ParentId = child.ParentId,
                 Level = level,
-                SortOrder = child.SortOrder
+                SortOrder = child.SortOrder,
+                ImagePath = child.ImagePath,
+                ItemCount = itemCounts.GetValueOrDefault(child.Id)
             });
             // فراخوانی بازگشتی برای پیدا کردن فرزندانِ این آیتم
-            BuildFlatTree(source, child.Id, level + 1, result);
+            BuildFlatTree(source, itemCounts, child.Id, level + 1, result);
         }
     }
 }

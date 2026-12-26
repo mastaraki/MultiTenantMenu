@@ -18,14 +18,29 @@
         </a>
     </div>
 
-  
+    <form method="get" asp-page="./Index" asp-route-tenantId="@Model.TenantId" class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+            <label class="visually-hidden" for="category-search">جستجوی دسته‌بندی</label>
+            <input id="category-search" name="q" value="@Model.SearchTerm" class="form-control"
+                   placeholder="جستجو بر اساس نام دسته‌بندی..." />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">جستجو</button>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+            {
+                <a asp-page="./Index" asp-route-tenantId="@Model.TenantId" class="btn btn-light">پاک کردن</a>
+            }
+        </div>
+    </form>
 
     <div class="table-responsive-mobile">
         <table class="table-modern">
             <thead>
                 <tr>
+                    <th style="width:70px">تصویر</th>
                     <th style="width:70px">ID</th>
                     <th>عنوان دسته</th>
+                    <th>تعداد آیتم</th>
                     <th>ترتیب</th>
                     <th class="text-center">عملیات</th>
                 </tr>
@@ -34,6 +49,21 @@
                 @foreach (var item in Model.Categories)
                 {
                     <tr>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                            {
+                                var imagePath = item.ImagePath.StartsWith("/") ? item.ImagePath : "/" + item.ImagePath;
+                                <img src="@imagePath" alt="تصویر @item.Title" loading="lazy"
+                                     style="width:48px;height:48px;object-fit:cover;border-radius:8px;" />
+                            }
+                            else
+                            {
+                                <span class="d-inline-flex align-items-center justify-content-center bg-light border rounded"
+                                      style="width:48px;height:48px" aria-label="بدون تصویر">
+                                    <i class="bi bi-folder2-open text-muted"></i>
+                                </span>
+                            }
+                        </td>
                         <td>@item.Id</td>
                         <td>
                             @* ایجاد تورفتگی بر اساس Level *@
@@ -50,11 +80,17 @@
                                 }
                             </div>
                         </td>
+                        <td>@item.ItemCount</td>
                         <td>
                             @item.SortOrder
                         </td>
                         <td class="text-center">
-                           
+                            <a asp-page="/Admin/MenuItems/Index"
+                               asp-route-tenantId="@Model.TenantId"
+                               asp-route-categoryId="@item.Id"
+                               class="btn btn-sm btn-outline-success mb-1">
+                                آیتم‌ها (@item.ItemCount)
+                            </a>
                             <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
                                 جزئیات
                             </a>
@@ -74,7 +110,37 @@
         </table>
     </div>
 
-    <partial name="~/Pages/Shared/_Pagination.cshtml"
-             model="Model.Categories" />
+    @if (Model.Categories.Count == 0)
+    {
+        <div class="alert alert-light border mt-3 mb-0">
+            @(string.IsNullOrWhiteSpace(Model.SearchTerm) ? "هنوز دسته‌بندی‌ای ثبت نشده است." : "دسته‌بندی‌ای با این عبارت پیدا نشد.")
+        </div>
+    }
+
+    @if (Model.Categories.TotalPages > 1)
+    {
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <p class="text-muted small mb-0">صفحه @Model.Categories.PageIndex از @Model.Categories.TotalPages</p>
+            <nav aria-label="صفحه‌بندی دسته‌بندی‌ها">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(!Model.Categories.HasPreviousPage ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-tenantId="@Model.TenantId"
+                           asp-route-q="@Model.SearchTerm" asp-route-p="@(Model.Categories.PageIndex - 1)">قبلی</a>
+                    </li>
+                    @for (var pageNumber = 1; pageNumber <= Model.Categories.TotalPages; pageNumber++)
+                    {
+                        <li class="page-item @(pageNumber == Model.Categories.PageIndex ? "active" : "")">
+                            <a class="page-link" asp-page="./Index" asp-route-tenantId="@Model.TenantId"
+                               asp-route-q="@Model.SearchTerm" asp-route-p="@pageNumber">@pageNumber</a>
+                        </li>
+                    }
+                    <li class="page-item @(!Model.Categories.HasNextPage ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-tenantId="@Model.TenantId"
+                           asp-route-q="@Model.SearchTerm" asp-route-p="@(Model.Categories.PageIndex + 1)">بعدی</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 
 </div>

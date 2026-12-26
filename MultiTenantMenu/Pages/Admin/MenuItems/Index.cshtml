@@ -1,20 +1,76 @@
 ﻿@page "{tenantId:int}"
 @model MultiTenantMenu.Pages.Admin.MenuItems.IndexModel
 
+@{
+    ViewData["Title"] = "مدیریت آیتم‌های منو";
+}
+
 <div class="admin-card">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h4 class="mb-1">مدیریت آیتم‌های منو</h4>
-            <small class="text-muted">Tenant ID : @Model.TenantId</small>
+            <h4 class="mb-1">
+                @if (!string.IsNullOrWhiteSpace(Model.SelectedCategoryTitle))
+                {
+                    <span>آیتم‌های دستهٔ @Model.SelectedCategoryTitle</span>
+                }
+                else
+                {
+                    <span>مدیریت آیتم‌های منو</span>
+                }
+            </h4>
+            <small class="text-muted">Tenant ID: @Model.TenantId</small>
         </div>
 
         <a asp-page="Create"
            asp-route-tenantId="@Model.TenantId"
+           asp-route-categoryId="@Model.CategoryId"
            class="btn btn-primary btn-modern">
-            افزودن آیتم جدید
+            <i class="bi bi-plus-lg"></i>
+            @(Model.CategoryId.HasValue ? $"افزودن آیتم به {Model.SelectedCategoryTitle}" : "افزودن آیتم جدید")
         </a>
     </div>
+
+    <form method="get" asp-page="./Index" asp-route-tenantId="@Model.TenantId" class="row g-2 align-items-end mb-3">
+        <div class="col-md-4">
+            <label for="item-category" class="form-label">دسته‌بندی</label>
+            <select id="item-category" name="categoryId" class="form-select">
+                <option value="">همهٔ دسته‌بندی‌ها</option>
+                @foreach (var category in Model.Categories)
+                {
+                    if (Model.CategoryId == category.Id)
+                    {
+                        <option value="@category.Id" selected>@category.Title</option>
+                    }
+                    else
+                    {
+                        <option value="@category.Id">@category.Title</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label for="item-search" class="form-label">جستجوی آیتم</label>
+            <input id="item-search" name="q" value="@Model.SearchTerm" class="form-control"
+                   placeholder="جستجو بر اساس نام آیتم..." />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">جستجو</button>
+            @if (Model.CategoryId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm))
+            {
+                <a asp-page="./Index" asp-route-tenantId="@Model.TenantId" class="btn btn-light">پاک کردن</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.CategoryId.HasValue)
+    {
+        <div class="mb-3">
+            <a asp-page="/Admin/MenuCategories/Index" asp-route-tenantId="@Model.TenantId" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-right"></i> بازگشت به دسته‌بندی‌ها
+            </a>
+        </div>
+    }
 
     <div class="table-responsive-mobile">
 
@@ -26,6 +82,7 @@
                     <th>عنوان</th>
                     <th>دسته</th>
                     <th>قیمت</th>
+                    <th>ترتیب نمایش</th>
                     <th>موجود؟</th>
                     <th>وضعیت</th>
 
@@ -42,9 +99,17 @@
                         <td style="width:70px">
                             @if (!string.IsNullOrEmpty(item.ImagePath))
                             {
-                                <img src="@item.ImagePath"
+                                var imagePath = item.ImagePath.StartsWith("/") ? item.ImagePath : "/" + item.ImagePath;
+                                <img src="@imagePath" alt="تصویر @item.Name" loading="lazy"
                                      style="width:55px;height:55px;object-fit:cover"
                                      class="rounded shadow-sm" />
+                            }
+                            else
+                            {
+                                <span class="d-inline-flex align-items-center justify-content-center bg-light border rounded"
+                                      style="width:55px;height:55px" aria-label="بدون تصویر">
+                                    <i class="bi bi-image text-muted"></i>
+                                </span>
                             }
                         </td>
 
@@ -53,6 +118,7 @@
                         <td>@item.CategoryTitle</td>
 
                         <td>@item.Price.ToString("N0") تومان</td>
+                        <td>@item.SortOrder</td>
                         <td>
                             @if (item.IsAvaiable)
                             {
@@ -76,17 +142,15 @@
                         </td>
 
                         <td>
-                            <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="جزئیات">
-                                جزئیات
-                            </a>
-                            
                             <a asp-page="./Edit"
                                asp-route-tenantId="@Model.TenantId"
                                asp-route-id="@item.Id"
+                               asp-route-categoryId="@Model.CategoryId"
                                class="btn btn-sm btn-outline-primary" title="ویرایش">
                                 ویرایش
                             </a>
-                            <a asp-page="./Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger" title="حذف">
+                            <a asp-page="./Delete" asp-route-id="@item.Id" asp-route-categoryId="@Model.CategoryId"
+                               class="btn btn-sm btn-outline-danger" title="حذف">
                                 حذف
                             </a>
                             
@@ -102,7 +166,42 @@
     </div>
 
 
-    <!-- بخش Paging -->
-    <partial name="_Pagination" model="Model.ItemsDto" />
+    @if (Model.ItemsDto.Count == 0)
+    {
+        <div class="alert alert-light border mt-3 mb-0">
+            @(string.IsNullOrWhiteSpace(Model.SearchTerm) && !Model.CategoryId.HasValue
+                ? "هنوز آیتمی ثبت نشده است."
+                : "آیتمی با این جستجو یا دسته‌بندی پیدا نشد.")
+        </div>
+    }
+
+    @if (Model.ItemsDto.TotalPages > 1)
+    {
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <p class="text-muted small mb-0">صفحه @Model.ItemsDto.PageIndex از @Model.ItemsDto.TotalPages</p>
+            <nav aria-label="صفحه‌بندی آیتم‌ها">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(!Model.ItemsDto.HasPreviousPage ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-tenantId="@Model.TenantId"
+                           asp-route-categoryId="@Model.CategoryId" asp-route-q="@Model.SearchTerm"
+                           asp-route-p="@(Model.ItemsDto.PageIndex - 1)">قبلی</a>
+                    </li>
+                    @for (var pageNumber = 1; pageNumber <= Model.ItemsDto.TotalPages; pageNumber++)
+                    {
+                        <li class="page-item @(pageNumber == Model.ItemsDto.PageIndex ? "active" : "")">
+                            <a class="page-link" asp-page="./Index" asp-route-tenantId="@Model.TenantId"
+                               asp-route-categoryId="@Model.CategoryId" asp-route-q="@Model.SearchTerm"
+                               asp-route-p="@pageNumber">@pageNumber</a>
+                        </li>
+                    }
+                    <li class="page-item @(!Model.ItemsDto.HasNextPage ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-tenantId="@Model.TenantId"
+                           asp-route-categoryId="@Model.CategoryId" asp-route-q="@Model.SearchTerm"
+                           asp-route-p="@(Model.ItemsDto.PageIndex + 1)">بعدی</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 
 </div>

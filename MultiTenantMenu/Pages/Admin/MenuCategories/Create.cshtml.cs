@@ -31,15 +31,22 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
         public async Task<IActionResult> OnGetAsync(int tenantId)
         {
             CreateMenuCategoryDto = new CreateMenuCategoryDto { TenantId = tenantId };
+            await LoadParentOptionsAsync(tenantId);
             return Page();
         }
 
-
-
         public async Task<IActionResult> OnPostAsync()
         {
+            if (CreateMenuCategoryDto.ParentId is int parentId &&
+                !await _db.MenuCategories.IgnoreQueryFilters().AnyAsync(x =>
+                    x.Id == parentId && x.TenantId == CreateMenuCategoryDto.TenantId))
+            {
+                ModelState.AddModelError("CreateMenuCategoryDto.ParentId", "دستهٔ والد معتبر نیست.");
+            }
+
             if (!ModelState.IsValid)
             {
+                await LoadParentOptionsAsync(CreateMenuCategoryDto.TenantId);
                 TempData["Error"] = "لطفاً خطاهای فرم را بررسی کنید";
                 return Page();
             }
@@ -88,6 +95,16 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
 
 
             return RedirectToPage("Index", new { tenantId = category.TenantId });
+        }
+
+        private async Task LoadParentOptionsAsync(int tenantId)
+        {
+            ParentOptions = await _db.MenuCategories
+                .IgnoreQueryFilters()
+                .Where(x => x.TenantId == tenantId)
+                .OrderBy(x => x.ParentId)
+                .ThenBy(x => x.SortOrder)
+                .ToListAsync();
         }
     }
 
