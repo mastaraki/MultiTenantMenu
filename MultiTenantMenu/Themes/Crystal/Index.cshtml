@@ -416,7 +416,7 @@
                                             {
                                                 <label class="form-check-label">
                                                     <input type="radio" class="form-check-input" name="oType" value="@((int)o.Type)" checked="@(n == 0)"
-                                                           data-mode="@((int?)o.TableMode ?? 0)" data-pay="@((int)o.Payment)">
+                                                           data-mode="@((int?)o.TableMode ?? 0)" data-pay="@((int)o.Payment)" data-verify="@(o.Verify ? 1 : 0)">
                                                     @(o.Type == OrderType.DineIn ? "سر میز" : o.Type == OrderType.Takeaway ? "بیرون‌بر" : "ارسال")
                                                 </label>
                                             }
@@ -424,7 +424,13 @@
                                         <div id="oTableInfo" class="text-center fw-bold"></div>
                                         <input id="oTable" class="form-control" type="number" min="1" inputmode="numeric" placeholder="شماره میز" aria-label="شماره میز">
                                         <input id="oName" class="form-control" maxlength="100" placeholder="نام (اختیاری)" aria-label="نام">
-                                        <input id="oPhone" class="form-control" type="tel" maxlength="15" placeholder="شماره موبایل" aria-label="شماره موبایل">
+                                        <input id="oPhone" class="form-control" type="tel" maxlength="15" placeholder="شماره موبایل" aria-label="شماره موبایل" value="@ViewData["VerifiedPhone"]">
+                                        <div id="oOtp" class="text-center" data-verified="@ViewData["VerifiedPhone"]" hidden>
+                                            <button type="button" id="oSend" class="btn-yellow">دریافت کد تأیید</button>
+                                            <input id="oCode" class="form-control my-2" inputmode="numeric" maxlength="5" autocomplete="one-time-code" placeholder="کد ۵ رقمی" aria-label="کد تأیید">
+                                            <button type="button" id="oCheck" class="btn-yellow">تأیید کد</button>
+                                            <small id="oDev" class="text-center"></small>
+                                        </div>
                                         <input id="oAddress" class="form-control" maxlength="500" placeholder="آدرس" aria-label="آدرس">
                                         <input id="oNote" class="form-control" maxlength="500" placeholder="توضیحات سفارش" aria-label="توضیحات">
                                         <label id="oPayBox" class="form-check-label"><input id="oPay" type="checkbox" class="form-check-input"> پرداخت آنلاین</label>
@@ -755,6 +761,39 @@
         const dineIn = $('input[name="oType"][value="1"]');
         const fromTableQr = dineIn?.dataset.mode === '1' && qrTable > 0;
         if (fromTableQr) dineIn.checked = true;   // QR میز یعنی سر میز
+        // ---------- تأیید موبایل بیرون‌بر ----------
+        let verified = $('#oOtp')?.dataset.verified || '';
+        const phoneNow = () => toEn(val('#oPhone'));
+        const needsVerify = () => selType()?.dataset.verify === '1' && phoneNow() !== verified;
+
+        async function otp(btn, handler, data, done) {
+          if (B.themePreview === 'true') { toast('در پیش‌نمایش غیرفعال است'); return; }
+          btn.disabled = true;
+          try {
+            const res = await fetch(`${location.pathname}?handler=${handler}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json',
+                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').value },
+              body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            if (res.ok) done(json); else toast(json.error || 'ناموفق بود');
+          } catch { toast('خطا در ارتباط با سرور'); }
+          finally { btn.disabled = false; }
+        }
+        $('#oSend')?.addEventListener('click', e =>
+          otp(e.currentTarget, 'SendCode', { phone: phoneNow() }, d => {
+            $('#oDev').textContent = d.devCode ? `کد آزمایشی: ${d.devCode}` : 'کد پیامک شد';
+          }));
+        $('#oCheck')?.addEventListener('click', e =>
+          otp(e.currentTarget, 'VerifyCode', { phone: phoneNow(), code: toEn(val('#oCode')) }, d => {
+            verified = d.phone;
+            $('#oPhone').value = d.phone;
+            syncForm();
+            toast('شماره تأیید شد');
+          }));
+        $('#oPhone')?.addEventListener('input', () => syncForm());
+
         function syncForm() {
           const o = selType(); if (!o) return;
           const isDine = o.value === '1', mode = o.dataset.mode;
@@ -765,6 +804,7 @@
           $('#oAddress').hidden = o.value !== '3';
           // سر میز: نیازی به نام و موبایل نیست
           $('#oName').hidden = $('#oPhone').hidden = o.value === '1';
+          $('#oOtp').hidden = !needsVerify();
           $('#oPayBox').hidden = o.dataset.pay === '0';
           $('#oPay').checked = o.dataset.pay === '2';     // الزامی: تیک‌خورده و قفل
           $('#oPay').disabled = o.dataset.pay === '2';
@@ -775,6 +815,7 @@
         async function submitOrder(btn) {
           if (B.themePreview === 'true') { toast('ثبت سفارش در پیش‌نمایش غیرفعال است'); return; }
           if (!state.cart.length) { toast('سبد خرید شما خالی است'); return; }
+          if (needsVerify()) { toast('ابتدا شماره موبایل را تأیید کنید'); return; }
           const body = {
             type: +selType().value,
             lines: state.cart.map(c => ({ menuItemId: +c.id, quantity: c.qty })),

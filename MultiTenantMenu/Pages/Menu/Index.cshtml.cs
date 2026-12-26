@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Entities;
 using MultiTenantMenu.Services;
@@ -10,20 +11,31 @@ namespace MultiTenantMenu.Pages.Menu;
 
 public class IndexModel : PageModel
 {
+    private const string VerifiedKey = "VerifiedPhone";
+
     private readonly AppDbContext _db;
     private readonly TenantMenuCache _menuCache;
     private readonly OrderService _orders;
+    private readonly OtpService _otp;
+    private readonly IMemoryCache _cache;
 
-    public IndexModel(AppDbContext db, TenantMenuCache menuCache, OrderService orders)
+    public IndexModel(AppDbContext db, TenantMenuCache menuCache, OrderService orders,
+        OtpService otp, IMemoryCache cache)
     {
         _db = db;
         _menuCache = menuCache;
         _orders = orders;
+        _otp = otp;
+        _cache = cache;
     }
 
     public Data.Entities.Tenant? Tenant { get; private set; }
     public List<MenuCategory> Categories { get; private set; } = new();
     public MenuPageViewModel ViewModel { get; private set; } = new();
+
+    public record PhoneRequest(string? Phone, string? Code);
+
+    private class Counter { public int Count; }
 
     private Data.Entities.Tenant? CurrentTenant =>
         HttpContext.Items["Tenant"] as Data.Entities.Tenant;
@@ -37,6 +49,7 @@ public class IndexModel : PageModel
 
         ViewData["OrderOptions"] = await _menuCache.GetOrCreateAsync(
             key, "order-options", () => _orders.GetOptionsAsync(tenantId));
+        ViewData[VerifiedKey] = HttpContext.Session.GetString(VerifiedKey);
 
         var vm = await _menuCache.GetOrCreateAsync(
             key, "menu-vm", () => BuildViewModelAsync(tenantId));
@@ -49,18 +62,52 @@ public class IndexModel : PageModel
         Categories = vm.Categories;
     }
 
+    public async Task<IActionResult> OnPostSendCodeAsync([FromBody] PhoneRequest? request)
+    {
+        if (CurrentTenant is not { } tenant) return NotFound();
+
+        var phone = OtpService.Normalize(request?.Phone);
+        if (phone == null) return Error("شماره موبایل معتبر نیست.");
+
+        var options = await _orders.GetOptionsAsync(tenant.Id);
+        if (!options.Any(o => o.Verify)) return Error("تأیید موبایل فعال نیست.");
+
+        var counter = _cache.GetOrCreate($"otp-ip:{HttpContext.Connection.RemoteIpAddress}", e =>
+        {
+            e.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
+            return new Counter();
+        })!;
+        if (Interlocked.Increment(ref counter.Count) > 20)
+            return Error("تعداد درخواست زیاد است. بعداً تلاش کنید.");
+
+        if (await _otp.SendAsync("order", phone) is { } error)
+            return Error(error);
+
+        SmsSender.DevCodes.TryGetValue(phone, out var devCode);
+        return new JsonResult(new { devCode });
+    }
+
+    public IActionResult OnPostVerifyCode([FromBody] PhoneRequest? request)
+    {
+        var phone = OtpService.Normalize(request?.Phone);
+
+        if (phone == null || !_otp.Verify("order", phone, request!.Code))
+            return Error("کد اشتباه یا منقضی شده است.");
+
+        HttpContext.Session.SetString(VerifiedKey, phone);
+        return new JsonResult(new { phone });
+    }
+
     public async Task<IActionResult> OnPostOrderAsync([FromBody] OrderRequest? request)
     {
-        if (CurrentTenant is not { } tenant)
-            return NotFound();
+        if (CurrentTenant is not { } tenant) return NotFound();
+        if (request == null) return Error("اطلاعات سفارش معتبر نیست.");
 
-        if (request == null)
-            return BadRequest(new { error = "اطلاعات سفارش معتبر نیست." });
-
-        var result = await _orders.CreateAsync(tenant.Id, request);
+        var result = await _orders.CreateAsync(
+            tenant.Id, request, HttpContext.Session.GetString(VerifiedKey));
 
         if (result.Order is not { } order)
-            return BadRequest(new { error = result.Error });
+            return Error(result.Error!);
 
         return new JsonResult(new
         {
@@ -70,21 +117,21 @@ public class IndexModel : PageModel
         });
     }
 
+    private BadRequestObjectResult Error(string message) => BadRequest(new { error = message });
+
     private async Task<MenuPageViewModel?> BuildViewModelAsync(int tenantId)
     {
         var tenant = await _db.Tenants
             .AsNoTracking()
             .Include(t => t.Theme)
-                .ThenInclude(theme => theme.DefaultSetting)
             .Include(t => t.ThemeSetting)
             .FirstOrDefaultAsync(t => t.Id == tenantId);
 
         if (tenant == null)
             return null;
 
-        tenant.QrCodeImage = null; // در منو لازم نیست؛ کش سبک‌تر می‌شود
+        tenant.QrCodeImage = null;
 
-        // همه دسته‌های فعال، با یک کوئری
         var allCategories = await _db.MenuCategories
             .IgnoreQueryFilters()
             .AsNoTracking()
@@ -92,7 +139,6 @@ public class IndexModel : PageModel
             .OrderBy(c => c.SortOrder)
             .ToListAsync();
 
-        // همه آیتم‌های فعال همراه مواد اولیه
         var allItems = await _db.MenuItems
             .IgnoreQueryFilters()
             .AsNoTrackingWithIdentityResolution()
@@ -103,7 +149,6 @@ public class IndexModel : PageModel
             .AsSplitQuery()
             .ToListAsync();
 
-        // ساخت درخت در حافظه
         var itemsByCategory = allItems.ToLookup(i => i.MenuCategoryId);
         var childrenByParent = allCategories.ToLookup(c => c.ParentId);
         var visibleItems = new List<MenuItem>();

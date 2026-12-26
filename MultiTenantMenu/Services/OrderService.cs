@@ -11,7 +11,7 @@ public record OrderRequest(OrderType Type, List<CartLine> Lines, bool PayOnline,
 
 public record OrderResult(Order? Order, string? Error);
 
-public record OrderOption(OrderType Type, TableMode? TableMode, PaymentMode Payment);
+public record OrderOption(OrderType Type, TableMode? TableMode, PaymentMode Payment, bool Verify);
 
 public class OrderService
 {
@@ -24,7 +24,6 @@ public class OrderService
         _features = features;
     }
 
-    // آیا پلن تننت این نوع سفارش را دارد؟
     private static bool PlanAllows(HashSet<string> f, OrderType type) =>
         f.Contains(FeatureKeys.Ordering) && type switch
         {
@@ -34,13 +33,12 @@ public class OrderService
             _ => false
         };
 
-    // گزینه‌هایی که در منو به مشتری نمایش داده می‌شود
     public async Task<List<OrderOption>> GetOptionsAsync(int tenantId)
     {
         var f = await _features.GetTenantFeaturesAsync(tenantId);
 
         var settings = await _db.TenantOrderSettings.IgnoreQueryFilters().AsNoTracking()
-            .Where(s => s.TenantId == tenantId && s.IsEnabled && !s.RequirePhoneVerification)
+            .Where(s => s.TenantId == tenantId && s.IsEnabled)
             .OrderBy(s => s.OrderType)
             .ToListAsync();
 
@@ -51,36 +49,34 @@ public class OrderService
                 s.TableMode == TableMode.FromQr && !f.Contains(FeatureKeys.PerTableQr)
                     ? TableMode.ManualEntry
                     : s.TableMode,
-                f.Contains(FeatureKeys.OnlinePayment) ? s.PaymentMode : PaymentMode.NoOnlinePayment))
+                f.Contains(FeatureKeys.OnlinePayment) ? s.PaymentMode : PaymentMode.NoOnlinePayment,
+                s.OrderType != OrderType.DineIn && s.RequirePhoneVerification))
             .ToList();
     }
 
-    public async Task<OrderResult> CreateAsync(int tenantId, OrderRequest r)
+    public async Task<OrderResult> CreateAsync(int tenantId, OrderRequest r, string? verifiedPhone)
     {
         static OrderResult Fail(string m) => new(null, m);
 
         // ۱) پلن و تنظیمات
         var features = await _features.GetTenantFeaturesAsync(tenantId);
-        var setting = await _db.TenantOrderSettings.IgnoreQueryFilters()
-            .AsNoTracking()
+        var setting = await _db.TenantOrderSettings.IgnoreQueryFilters().AsNoTracking()
             .FirstOrDefaultAsync(s => s.TenantId == tenantId && s.OrderType == r.Type);
 
         if (!PlanAllows(features, r.Type) || setting is not { IsEnabled: true })
             return Fail("این نوع سفارش فعال نیست.");
 
-        if (setting.RequirePhoneVerification)
-            return Fail("تأیید پیامکی هنوز راه‌اندازی نشده.");
-
         // ۲) اطلاعات مشتری
-        var phone = r.Phone?.Trim();
+        var phone = r.Type == OrderType.DineIn ? null : OtpService.Normalize(r.Phone);
         var address = r.Address?.Trim();
 
-        if (r.Type != OrderType.DineIn && string.IsNullOrEmpty(phone))
-            return Fail("شماره موبایل لازم است.");
+        if (r.Type != OrderType.DineIn && phone == null)
+            return Fail("شماره موبایل معتبر لازم است.");
+        if (r.Type != OrderType.DineIn && setting.RequirePhoneVerification && phone != verifiedPhone)
+            return Fail("ابتدا شماره موبایل را تأیید کنید.");
         if (r.Type == OrderType.Delivery && string.IsNullOrEmpty(address))
             return Fail("آدرس لازم است.");
-        if (phone?.Length > 15 || address?.Length > 500 ||
-            r.Name?.Length > 100 || r.Note?.Length > 500)
+        if (address?.Length > 500 || r.Name?.Length > 100 || r.Note?.Length > 500)
             return Fail("طول یکی از فیلدها زیاد است.");
 
         int? table = null;
@@ -90,7 +86,7 @@ public class OrderService
             table = r.TableNumber > 0 ? r.TableNumber : null; // صفر = عمومی
         }
 
-        // ۳) سبد خرید؛ قیمت فقط از دیتابیس
+        // ۳) سبد خرید
         if (r.Lines is not { Count: > 0 and <= 50 } ||
             r.Lines.Any(l => l.Quantity is < 1 or > 50))
             return Fail("سبد خرید معتبر نیست.");
@@ -99,9 +95,7 @@ public class OrderService
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
         var ids = quantities.Keys.ToList();
 
-        var items = await _db.MenuItems
-            .IgnoreQueryFilters() // تننت را پایین صریح فیلتر می‌کنیم
-            .AsNoTracking()
+        var items = await _db.MenuItems.IgnoreQueryFilters().AsNoTracking()
             .Where(i => ids.Contains(i.Id) && i.TenantId == tenantId &&
                         i.IsActive && i.IsAvalable && i.MenuCategory.IsActive)
             .ToListAsync();
@@ -118,7 +112,7 @@ public class OrderService
                       (mode == PaymentMode.Optional && r.PayOnline);
 
         // ۵) ساخت و ذخیره
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(210)); // ایران
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(210));
 
         var order = new Order
         {
@@ -153,7 +147,7 @@ public class OrderService
                 await _db.SaveChangesAsync();
                 return new(order, null);
             }
-            catch (DbUpdateException) when (attempt < 3) { } // شماره تکراری
+            catch (DbUpdateException) when (attempt < 3) { }
         }
     }
 }
