@@ -17,7 +17,6 @@ public class OrdersModel : PageModel
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(210));
 
-        // فیلتر سراسری فقط سفارش‌های همین رستوران را برمی‌گرداند
         Orders = await _db.Orders
             .AsNoTracking()
             .Include(o => o.Items)
@@ -28,7 +27,6 @@ public class OrdersModel : PageModel
             .ToListAsync();
     }
 
-    // شماره زبانه: 0 جدید، 1 آماده‌سازی، 2 آماده تحویل، 3 تحویل‌شده
     public static int Tab(OrderStatus s) => s switch
     {
         OrderStatus.Preparing => 1,
@@ -56,6 +54,18 @@ public class OrdersModel : PageModel
         if (!allowed) return BadRequest();
 
         order.Status = status;
+        await _db.SaveChangesAsync();
+        return new OkResult();
+    }
+
+    // دکمه «واریز را دیدم، تأیید» این متد را صدا می‌زند
+    public async Task<IActionResult> OnPostConfirmPaymentAsync(int id)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == id);
+        if (order?.PaymentStatus != PaymentStatus.AwaitingConfirmation)
+            return BadRequest();
+
+        order.PaymentStatus = PaymentStatus.Paid;
         await _db.SaveChangesAsync();
         return new OkResult();
     }
