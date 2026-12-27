@@ -50,6 +50,9 @@ try
     builder.Services.AddScoped<FeatureService>();
     builder.Services.AddScoped<OrderService>();
 
+    builder.Services.AddHttpClient<MultiTenantMenu.Services.IPaymentGateway,
+                               MultiTenantMenu.Services.ZarinpalGateway>();
+    builder.Services.AddScoped<MultiTenantMenu.Services.PaymentService>();
 
     builder.Services.AddSession();
 

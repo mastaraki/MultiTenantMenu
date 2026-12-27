@@ -17,16 +17,18 @@ public class IndexModel : PageModel
     private readonly TenantMenuCache _menuCache;
     private readonly OrderService _orders;
     private readonly OtpService _otp;
+    private readonly PaymentService _payments;
     private readonly IMemoryCache _cache;
 
     public IndexModel(AppDbContext db, TenantMenuCache menuCache, OrderService orders,
-        OtpService otp, IMemoryCache cache)
+        OtpService otp, IMemoryCache cache, PaymentService payments)
     {
         _db = db;
         _menuCache = menuCache;
         _orders = orders;
         _otp = otp;
         _cache = cache;
+        _payments = payments;
     }
 
     public Data.Entities.Tenant? Tenant { get; private set; }
@@ -113,6 +115,18 @@ public class IndexModel : PageModel
         if (result.Order is not { } order)
             return Error(result.Error!);
 
+        // درگاه: مشتری به صفحه پرداخت فرستاده می‌شود
+        if (order.PaymentStatus == PaymentStatus.Pending)
+        {
+            var callback = $"{Request.Scheme}://{Request.Host}{Request.PathBase}{Request.Path}" +
+                           $"?handler=PayCallback&token={order.PublicToken:N}";
+
+            var redirectUrl = await _payments.StartAsync(tenant.Id, order.PublicToken, callback);
+            return redirectUrl == null
+                ? Error("اتصال به درگاه ناموفق بود. دوباره تلاش کنید.")
+                : new JsonResult(new { redirectUrl });
+        }
+
         return new JsonResult(new
         {
             number = order.DailyNumber,
@@ -120,6 +134,32 @@ public class IndexModel : PageModel
             paymentPending = order.PaymentStatus == PaymentStatus.Pending,
             paymentReview = order.PaymentStatus == PaymentStatus.AwaitingConfirmation
         });
+    }
+
+    // آدرس بازگشت از درگاه
+    public async Task<IActionResult> OnGetPayCallbackAsync(Guid token,
+        [FromQuery(Name = "Authority")] string? authority,
+        [FromQuery(Name = "Status")] string? status)
+    {
+        if (CurrentTenant is not { } tenant) return NotFound();
+
+        var order = await _payments.CompleteAsync(tenant.Id, token, authority, status);
+        if (order == null) return NotFound();
+
+        var message = order.PaymentStatus == PaymentStatus.Paid
+            ? $"پرداخت موفق بود. شماره سفارش: {order.DailyNumber} — پیگیری: {order.PaymentReference}"
+            : "پرداخت انجام نشد. اگر مبلغی کسر شده، بانک آن را برمی‌گرداند. لطفاً دوباره سفارش دهید.";
+
+        var back = $"{Request.PathBase}{Request.Path}";
+        var enc = System.Text.Encodings.Web.HtmlEncoder.Default;
+
+        return Content($"""
+            <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1"></head>
+            <body style="font-family:Tahoma;text-align:center;padding:48px 16px">
+            <h3>{enc.Encode(message)}</h3><a href="{enc.Encode(back)}">بازگشت به منو</a>
+            </body></html>
+            """, "text/html; charset=utf-8");
     }
 
     private BadRequestObjectResult Error(string message) => BadRequest(new { error = message });

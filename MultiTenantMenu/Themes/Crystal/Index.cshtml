@@ -866,6 +866,10 @@
               body: JSON.stringify(body) });
             const data = await res.json();
             if (!res.ok) { toast(data.error || 'ثبت سفارش ناموفق بود'); return; }
+
+            // ===== جدید: پرداخت آنلاین، رفتن به درگاه =====
+            if (data.redirectUrl) { location.href = data.redirectUrl; return; }
+
             const where = body.type === 1 && body.tableNumber > 0 ? `سر میز ${num(body.tableNumber)} تحویل می‌گیرید` : 'با همین شماره تحویل بگیرید';
             $('#order-sum').textContent = `شماره سفارش ${num(data.number)} — مبلغ ${money(data.total)} — ${where}` +
               (data.paymentPending ? ' — در انتظار پرداخت' : '') +
@@ -875,7 +879,6 @@
           } catch { toast('خطا در ارتباط با سرور'); }
           finally { btn.disabled = false; }
         }
-
         /* ---------- رویدادها ---------- */
         document.addEventListener('click', e => {
           if (!e.target.closest('#sw') && state.sugg) { state.sugg = false; renderSugg(); }
