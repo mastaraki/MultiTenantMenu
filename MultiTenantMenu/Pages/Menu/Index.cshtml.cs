@@ -49,6 +49,8 @@ public class IndexModel : PageModel
 
         ViewData["OrderOptions"] = await _menuCache.GetOrCreateAsync(
             key, "order-options", () => _orders.GetOptionsAsync(tenantId));
+        ViewData["PaymentMethods"] = await _menuCache.GetOrCreateAsync(
+            key, "payment-methods", () => _orders.GetPaymentMethodsAsync(tenantId));
         ViewData[VerifiedKey] = HttpContext.Session.GetString(VerifiedKey);
 
         var vm = await _menuCache.GetOrCreateAsync(
@@ -69,9 +71,11 @@ public class IndexModel : PageModel
         var phone = OtpService.Normalize(request?.Phone);
         if (phone == null) return Error("شماره موبایل معتبر نیست.");
 
+        // فقط وقتی رستوران تأیید موبایل خواسته، پیامک ارسال می‌شود
         var options = await _orders.GetOptionsAsync(tenant.Id);
         if (!options.Any(o => o.Verify)) return Error("تأیید موبایل فعال نیست.");
 
+        // محدودیت هر IP تا کسی با شماره‌های مختلف هزینه پیامک نسازد
         var counter = _cache.GetOrCreate($"otp-ip:{HttpContext.Connection.RemoteIpAddress}", e =>
         {
             e.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
@@ -83,7 +87,7 @@ public class IndexModel : PageModel
         if (await _otp.SendAsync("order", phone) is { } error)
             return Error(error);
 
-        SmsSender.DevCodes.TryGetValue(phone, out var devCode);
+        SmsSender.DevCodes.TryGetValue(phone, out var devCode); // فقط در توسعه پر می‌شود
         return new JsonResult(new { devCode });
     }
 
@@ -113,7 +117,8 @@ public class IndexModel : PageModel
         {
             number = order.DailyNumber,
             total = order.TotalAmount,
-            paymentPending = order.PaymentStatus == PaymentStatus.Pending
+            paymentPending = order.PaymentStatus == PaymentStatus.Pending,
+            paymentReview = order.PaymentStatus == PaymentStatus.AwaitingConfirmation
         });
     }
 

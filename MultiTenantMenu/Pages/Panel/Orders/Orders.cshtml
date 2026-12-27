@@ -4,7 +4,6 @@
 @using MultiTenantMenu.Data.Entities
 @{
     Layout = null;
-    var names = new[] { "جدید", "در حال آماده‌سازی", "آماده تحویل", "تحویل‌شده" };
 }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -14,169 +13,245 @@
     <title>سفارش‌های امروز</title>
     <link rel="stylesheet" href="~/vendor/bootstrap-5.3.3/bootstrap.rtl.min.css" />
     <style>
-        body { background: #f2f4f7; }
-        .tabs { display: flex; gap: 6px; overflow-x: auto; }
-        .tabs button { white-space: nowrap; border-radius: 12px; padding: 10px 14px; }
-        .order { border: 0; border-radius: 16px; border-top: 6px solid var(--c); }
-        .order[data-s="0"] { --c: #fbbf24; }
-        .order[data-s="1"] { --c: #60a5fa; }
-        .order[data-s="2"] { --c: #4ade80; }
-        .order[data-s="3"] { --c: #9ca3af; }
-        .go { background: var(--c); color: #1b2430; border: 0; font-weight: 700; padding: 14px; border-radius: 12px; }
-        .item.done { text-decoration: line-through; opacity: .45; }
+        body {
+            background: #f2f4f7;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+        }
+
+            .tabs button {
+                white-space: nowrap;
+                border-radius: 12px;
+                padding: 10px 14px;
+            }
+
+        .order {
+            border: 0;
+            border-radius: 16px;
+            border-top: 6px solid var(--c);
+        }
+
+            .order[data-s="0"] {
+                --c: #fbbf24;
+            }
+
+            .order[data-s="1"] {
+                --c: #60a5fa;
+            }
+
+            .order[data-s="2"] {
+                --c: #4ade80;
+            }
+
+            .order[data-s="3"] {
+                --c: #9ca3af;
+            }
+
+        .go {
+            background: var(--c);
+            color: #1b2430;
+            border: 0;
+            font-weight: 700;
+            padding: 14px;
+            border-radius: 12px;
+        }
+
+        .item.done {
+            text-decoration: line-through;
+            opacity: .45;
+        }
     </style>
 </head>
 <body>
-<div class="container py-3">
-    @Html.AntiForgeryToken()
-    <div class="d-flex justify-content-between mb-3">
-        <h5>سفارش‌های امروز</h5>
-        <div class="d-flex gap-2">
-            <button id="sound" type="button" class="btn btn-outline-secondary btn-sm">فعال‌کردن صدا</button>
-            <form method="post" asp-page-handler="Logout">
-                <button class="btn btn-outline-danger btn-sm">خروج</button>
-            </form>
+    <div class="container py-3">
+        @Html.AntiForgeryToken()
+        <div class="d-flex justify-content-between mb-3">
+            <h5>سفارش‌های امروز</h5>
+            <div class="d-flex gap-2">
+                <button id="sound" type="button" class="btn btn-outline-secondary btn-sm">فعال‌کردن صدا</button>
+                <form method="post" asp-page-handler="Logout">
+                    <button class="btn btn-outline-danger btn-sm">خروج</button>
+                </form>
+            </div>
         </div>
-    </div>
 
-    <div class="tabs mb-3">
-        @for (var t = 0; t < names.Length; t++)
-        {
-            <button type="button" class="btn btn-light" data-tab="@t">@names[t] (<span>0</span>)</button>
-        }
-    </div>
+        <div class="tabs mb-3">
+            @{
+                var names = new[] { "جدید", "در حال آماده‌سازی", "آماده تحویل", "تحویل‌شده" };
+            }
+            @for (var t = 0; t < names.Length; t++)
+            {
+                <button type="button" class="btn btn-light" data-tab="@t">@names[t] (<span>0</span>)</button>
+            }
+        </div>
 
-    <div id="orders" class="row g-3">
-        @foreach (var o in Model.Orders)
-        {
-            var tab = OrdersModel.Tab(o.Status);
-            <div class="col-md-6 col-lg-4 col-order" data-id="@o.Id" data-s="@tab">
-                <div class="card order shadow-sm p-3 h-100" data-s="@tab">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0">
-                            @if (o.OrderType == OrderType.DineIn)
+        <div id="orders" class="row g-3">
+            @foreach (var o in Model.Orders)
+            {
+                var tab = OrdersModel.Tab(o.Status);
+                <div class="col-md-6 col-lg-4 col-order" data-id="@o.Id" data-s="@tab">
+                    <div class="card order shadow-sm p-3 h-100" data-s="@tab">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0">
+                                @if (o.OrderType == OrderType.DineIn)
+                                {
+                                    @(o.TableNumber == null ? "سر میز (عمومی)" : $"میز {o.TableNumber}")
+                                }
+                                else
+                                {
+
+                                    @(o.OrderType == OrderType.Takeaway ? "بیرون‌بر" : "ارسال")
+                                }
+                            </h4>
+                            <small class="text-muted">#@o.DailyNumber · @((int)(DateTime.UtcNow - o.CreatedAt).TotalMinutes) دقیقه پیش</small>
+                        </div>
+                        @if (o.CustomerPhone != null)
+                        {
+                            <div dir="ltr" class="text-end">@o.CustomerPhone</div>
+                        }
+                        @if (o.Address != null)
+                        {
+                            <small>@o.Address</small>
+                        }
+
+                        <div class="d-grid gap-2 my-2">
+                            @foreach (var i in o.Items)
                             {
-                                @(o.TableNumber == null ? "سر میز (عمومی)" : $"میز {o.TableNumber}")
+                                <button type="button" class="btn btn-outline-secondary item d-flex justify-content-between"
+                                        data-item="@i.Id" aria-pressed="false">
+                                    <span>@i.ItemName</span><b>× @i.Quantity</b>
+                                </button>
                             }
-                            else
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(o.Note))
+                        {
+                            <div class="alert alert-warning py-1">@o.Note</div>
+                        }
+                        <b class="mb-2">@o.TotalAmount.ToString("N0")</b>
+                        @if (o.PaymentStatus == PaymentStatus.AwaitingConfirmation)
+                        {
+                            <div class="alert alert-info py-2">
+                                کارت به کارت · پیگیری <b>@o.PaymentReference</b>
+                                <button type="button" class="btn btn-sm btn-primary d-block mt-1" data-pay="1">واریز را دیدم، تأیید</button>
+                            </div>
+                        }
+                        else if (o.PaymentStatus == PaymentStatus.Paid)
+                        {
+
+                            <div class="text-success mb-2">پرداخت شد ✓</div>
+                        }
+
+                        <div class="d-flex gap-2 mt-auto">
+                            @if (OrdersModel.Next(o.Status) is { } next)
                             {
-                                @(o.OrderType == OrderType.Takeaway ? "بیرون‌بر" : "ارسال")
+                                <button type="button" class="go flex-fill" data-status="@next">
+                                    @(tab == 0 ? "شروع آماده‌سازی" : tab == 1 ? "آماده شد" : "تحویل دادم")
+                                </button>
                             }
-                        </h4>
-                        <small class="text-muted">#@o.DailyNumber · @((int)(DateTime.UtcNow - o.CreatedAt).TotalMinutes) دقیقه پیش</small>
-                    </div>
-                    @if (o.CustomerPhone != null) { <div dir="ltr" class="text-end">@o.CustomerPhone</div> }
-                    @if (o.Address != null) { <small>@o.Address</small> }
-
-                    <div class="d-grid gap-2 my-2">
-                        @foreach (var i in o.Items)
-                        {
-                            <button type="button" class="btn btn-outline-secondary item d-flex justify-content-between"
-                                    data-item="@i.Id" aria-pressed="false">
-                                <span>@i.ItemName</span><b>× @i.Quantity</b>
-                            </button>
-                        }
-                    </div>
-                    @if (!string.IsNullOrWhiteSpace(o.Note)) { <div class="alert alert-warning py-1">@o.Note</div> }
-                    <b class="mb-2">@o.TotalAmount.ToString("N0")</b>
-
-                    <div class="d-flex gap-2 mt-auto">
-                        @if (OrdersModel.Next(o.Status) is { } next)
-                        {
-                            <button type="button" class="go flex-fill" data-status="@next">
-                                @(tab == 0 ? "شروع آماده‌سازی" : tab == 1 ? "آماده شد" : "تحویل دادم")
-                            </button>
-                        }
-                        @if (o.Status < OrderStatus.Ready)
-                        {
-                            <button type="button" class="btn btn-outline-danger" data-status="Cancelled">لغو</button>
-                        }
+                            @if (o.Status < OrderStatus.Ready)
+                            {
+                                <button type="button" class="btn btn-outline-danger" data-status="Cancelled">لغو</button>
+                            }
+                        </div>
                     </div>
                 </div>
-            </div>
-        }
-    </div>
-    <p id="empty" class="text-muted mt-3" hidden>سفارشی در این بخش نیست.</p>
-</div>
-
-<script>
-    const $$ = s => [...document.querySelectorAll(s)];
-    const token = document.querySelector('[name="__RequestVerificationToken"]').value;
-    let tab = 0, audio = null, busy = false;
-
-    // خط‌خوردن غذاها روی همین دستگاه ذخیره می‌شود
-    const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
-    const write = (key, on) => { try { on ? localStorage.setItem(key, '1') : localStorage.removeItem(key); } catch { } };
-
-    function apply() {
-        let visible = 0;
-        $$('.col-order').forEach(c => {
-            const show = +c.dataset.s === tab;
-            c.classList.toggle('d-none', !show);
-            if (show) visible++;
-        });
-        $$('[data-tab]').forEach(b => {
-            b.classList.toggle('btn-dark', +b.dataset.tab === tab);
-            b.classList.toggle('btn-light', +b.dataset.tab !== tab);
-            b.querySelector('span').textContent = $$(`.col-order[data-s="${b.dataset.tab}"]`).length;
-        });
-        $$('[data-item]').forEach(b => {
-            const done = read('done:' + b.dataset.item) === '1';
-            b.classList.toggle('done', done);
-            b.setAttribute('aria-pressed', done);
-        });
-        document.getElementById('empty').hidden = visible > 0;
-    }
-
-    const maxId = () => Math.max(0, ...$$('.col-order').map(c => +c.dataset.id));
-    let last = maxId();
-
-    function beep() {
-        if (!audio) return;
-        const osc = audio.createOscillator();
-        osc.connect(audio.destination);
-        osc.start();
-        osc.stop(audio.currentTime + 0.4);
-    }
-
-    async function refresh() {
-        try {
-            const res = await fetch(location.pathname);
-            if (res.url.includes('/panel/login')) { location.reload(); return; }
-            if (!res.ok) return;
-            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-            document.getElementById('orders').innerHTML = doc.getElementById('orders').innerHTML;
-            apply();
-            if (maxId() > last) beep();
-            last = maxId();
-        } catch { /* قطعی موقت شبکه */ }
-    }
-
-    document.addEventListener('click', async e => {
-        const b = e.target.closest('button');
-        if (!b) return;
-
-        if (b.id === 'sound') { audio = new AudioContext(); b.textContent = 'صدا فعال است'; }
-        else if (b.dataset.tab) { tab = +b.dataset.tab; apply(); }
-        else if (b.dataset.item) { const k = 'done:' + b.dataset.item; write(k, read(k) !== '1'); apply(); }
-        else if (b.dataset.status && !busy) {
-            // لغو دو بار لمس می‌خواهد
-            if (b.dataset.status === 'Cancelled' && !b.dataset.sure) {
-                b.dataset.sure = '1'; b.textContent = 'لغو شود؟'; return;
             }
-            busy = true;
-            const id = b.closest('.col-order').dataset.id;
-            try {
-                await fetch(`${location.pathname}?handler=Status&id=${id}&status=${b.dataset.status}`,
-                    { method: 'POST', headers: { RequestVerificationToken: token } });
-            } catch { alert('ارتباط با سرور برقرار نشد.'); }
-            await refresh();
-            busy = false;
-        }
-    });
+        </div>
+        <p id="empty" class="text-muted mt-3" hidden>سفارشی در این بخش نیست.</p>
+    </div>
 
-    apply();
-    setInterval(refresh, 10000);
-</script>
+    <script>
+        const $$ = s => [...document.querySelectorAll(s)];
+        const token = document.querySelector('[name="__RequestVerificationToken"]').value;
+        let tab = 0, audio = null, busy = false;
+
+        // خط‌خوردن غذاها روی همین دستگاه ذخیره می‌شود
+        const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+        const write = (key, on) => { try { on ? localStorage.setItem(key, '1') : localStorage.removeItem(key); } catch { } };
+
+        function apply() {
+            let visible = 0;
+            $$('.col-order').forEach(c => {
+                const show = +c.dataset.s === tab;
+                c.classList.toggle('d-none', !show);
+                if (show) visible++;
+            });
+            $$('[data-tab]').forEach(b => {
+                b.classList.toggle('btn-dark', +b.dataset.tab === tab);
+                b.classList.toggle('btn-light', +b.dataset.tab !== tab);
+                b.querySelector('span').textContent = $$(`.col-order[data-s="${b.dataset.tab}"]`).length;
+            });
+            $$('[data-item]').forEach(b => {
+                const done = read('done:' + b.dataset.item) === '1';
+                b.classList.toggle('done', done);
+                b.setAttribute('aria-pressed', done);
+            });
+            document.getElementById('empty').hidden = visible > 0;
+        }
+
+        const maxId = () => Math.max(0, ...$$('.col-order').map(c => +c.dataset.id));
+        let last = maxId();
+
+        function beep() {
+            if (!audio) return;
+            const osc = audio.createOscillator();
+            osc.connect(audio.destination);
+            osc.start();
+            osc.stop(audio.currentTime + 0.4);
+        }
+
+        async function refresh() {
+            try {
+                const res = await fetch(location.pathname);
+                if (res.url.includes('/panel/login')) { location.reload(); return; }
+                if (!res.ok) return;
+                const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                document.getElementById('orders').innerHTML = doc.getElementById('orders').innerHTML;
+                apply();
+                if (maxId() > last) beep();
+                last = maxId();
+            } catch { /* قطعی موقت شبکه */ }
+        }
+
+        document.addEventListener('click', async e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+
+            if (b.id === 'sound') { audio = new AudioContext(); b.textContent = 'صدا فعال است'; }
+            else if (b.dataset.tab) { tab = +b.dataset.tab; apply(); }
+            else if (b.dataset.item) { const k = 'done:' + b.dataset.item; write(k, read(k) !== '1'); apply(); }
+            else if (b.dataset.pay && !busy) {
+                busy = true;
+                const id = b.closest('.col-order').dataset.id;
+                try {
+                    await fetch(`${location.pathname}?handler=ConfirmPayment&id=${id}`,
+                        { method: 'POST', headers: { RequestVerificationToken: token } });
+                } catch { alert('ارتباط با سرور برقرار نشد.'); }
+                await refresh();
+                busy = false;
+            }
+            else if (b.dataset.status && !busy) {
+                // لغو دو بار لمس می‌خواهد
+                if (b.dataset.status === 'Cancelled' && !b.dataset.sure) {
+                    b.dataset.sure = '1'; b.textContent = 'لغو شود؟'; return;
+                }
+                busy = true;
+                const id = b.closest('.col-order').dataset.id;
+                try {
+                    await fetch(`${location.pathname}?handler=Status&id=${id}&status=${b.dataset.status}`,
+                        { method: 'POST', headers: { RequestVerificationToken: token } });
+                } catch { alert('ارتباط با سرور برقرار نشد.'); }
+                await refresh();
+                busy = false;
+            }
+        });
+
+        apply();
+        setInterval(refresh, 10000);
+    </script>
 </body>
 </html>

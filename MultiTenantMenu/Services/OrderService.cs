@@ -6,8 +6,11 @@ namespace MultiTenantMenu.Services;
 
 public record CartLine(int MenuItemId, int Quantity);
 
-public record OrderRequest(OrderType Type, List<CartLine> Lines, bool PayOnline,
-    int? TableNumber, string? Name, string? Phone, string? Address, string? Note);
+public record OrderRequest(OrderType Type, List<CartLine> Lines, PaymentMethodType? Method,
+    int? TableNumber, string? Name, string? Phone, string? Address, string? Note,
+    string? PaymentReference);
+
+public record PaymentChoice(PaymentMethodType Type, string? CardNumber, string? CardHolder);
 
 public record OrderResult(Order? Order, string? Error);
 
@@ -24,6 +27,7 @@ public class OrderService
         _features = features;
     }
 
+    // آیا پلن تننت این نوع سفارش را دارد؟
     private static bool PlanAllows(HashSet<string> f, OrderType type) =>
         f.Contains(FeatureKeys.Ordering) && type switch
         {
@@ -33,6 +37,7 @@ public class OrderService
             _ => false
         };
 
+    // گزینه‌هایی که در منو به مشتری نمایش داده می‌شود
     public async Task<List<OrderOption>> GetOptionsAsync(int tenantId)
     {
         var f = await _features.GetTenantFeaturesAsync(tenantId);
@@ -54,29 +59,45 @@ public class OrderService
             .ToList();
     }
 
+    // روش‌هایی که ادمین برای این رستوران روشن کرده است
+    public async Task<List<PaymentChoice>> GetPaymentMethodsAsync(int tenantId)
+    {
+        var f = await _features.GetTenantFeaturesAsync(tenantId);
+        if (!f.Contains(FeatureKeys.OnlinePayment)) return new();
+
+        return await _db.TenantPaymentMethods.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.IsEnabled)
+            .OrderBy(x => x.Method)
+            .Select(x => new PaymentChoice(x.Method, x.CardNumber, x.CardHolder))
+            .ToListAsync();
+    }
+
     public async Task<OrderResult> CreateAsync(int tenantId, OrderRequest r, string? verifiedPhone)
     {
         static OrderResult Fail(string m) => new(null, m);
 
         // ۱) پلن و تنظیمات
         var features = await _features.GetTenantFeaturesAsync(tenantId);
-        var setting = await _db.TenantOrderSettings.IgnoreQueryFilters().AsNoTracking()
+        var setting = await _db.TenantOrderSettings.IgnoreQueryFilters()
+            .AsNoTracking()
             .FirstOrDefaultAsync(s => s.TenantId == tenantId && s.OrderType == r.Type);
 
         if (!PlanAllows(features, r.Type) || setting is not { IsEnabled: true })
             return Fail("این نوع سفارش فعال نیست.");
 
         // ۲) اطلاعات مشتری
+        // سر میز شماره لازم ندارد؛ بقیه با فرمت یکسان 09xxxxxxxxx
         var phone = r.Type == OrderType.DineIn ? null : OtpService.Normalize(r.Phone);
         var address = r.Address?.Trim();
 
-        if (r.Type != OrderType.DineIn && phone == null)
+        if (r.Type != OrderType.DineIn && string.IsNullOrEmpty(phone))
             return Fail("شماره موبایل معتبر لازم است.");
         if (r.Type != OrderType.DineIn && setting.RequirePhoneVerification && phone != verifiedPhone)
             return Fail("ابتدا شماره موبایل را تأیید کنید.");
         if (r.Type == OrderType.Delivery && string.IsNullOrEmpty(address))
             return Fail("آدرس لازم است.");
-        if (address?.Length > 500 || r.Name?.Length > 100 || r.Note?.Length > 500)
+        if (phone?.Length > 15 || address?.Length > 500 ||
+            r.Name?.Length > 100 || r.Note?.Length > 500)
             return Fail("طول یکی از فیلدها زیاد است.");
 
         int? table = null;
@@ -86,7 +107,7 @@ public class OrderService
             table = r.TableNumber > 0 ? r.TableNumber : null; // صفر = عمومی
         }
 
-        // ۳) سبد خرید
+        // ۳) سبد خرید؛ قیمت فقط از دیتابیس
         if (r.Lines is not { Count: > 0 and <= 50 } ||
             r.Lines.Any(l => l.Quantity is < 1 or > 50))
             return Fail("سبد خرید معتبر نیست.");
@@ -95,7 +116,9 @@ public class OrderService
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
         var ids = quantities.Keys.ToList();
 
-        var items = await _db.MenuItems.IgnoreQueryFilters().AsNoTracking()
+        var items = await _db.MenuItems
+            .IgnoreQueryFilters() // تننت را پایین صریح فیلتر می‌کنیم
+            .AsNoTracking()
             .Where(i => ids.Contains(i.Id) && i.TenantId == tenantId &&
                         i.IsActive && i.IsAvalable && i.MenuCategory.IsActive)
             .ToListAsync();
@@ -108,17 +131,47 @@ public class OrderService
             ? setting.PaymentMode
             : PaymentMode.NoOnlinePayment;
 
-        bool online = mode == PaymentMode.Required ||
-                      (mode == PaymentMode.Optional && r.PayOnline);
+        var methods = mode == PaymentMode.NoOnlinePayment
+            ? new List<PaymentChoice>()
+            : await GetPaymentMethodsAsync(tenantId);
+
+        PaymentMethodType? method = null;
+        string? reference = null;
+        var paymentStatus = PaymentStatus.NotRequired;
+
+        if (methods.Count > 0)
+        {
+            if (r.Method == null)
+            {
+                if (mode == PaymentMode.Required) return Fail("روش پرداخت را انتخاب کنید.");
+            }
+            else
+            {
+                if (!methods.Any(m => m.Type == r.Method)) return Fail("این روش پرداخت فعال نیست.");
+                method = r.Method;
+
+                if (method == PaymentMethodType.CardToCard)
+                {
+                    reference = r.PaymentReference?.Trim();
+                    if (reference is not { Length: >= 4 and <= 30 } || !reference.All(char.IsDigit))
+                        return Fail("شماره پیگیری واریز را وارد کنید.");
+                    paymentStatus = PaymentStatus.AwaitingConfirmation;
+                }
+                else
+                    paymentStatus = PaymentStatus.Pending; // تا پرداخت موفق در درگاه
+            }
+        }
 
         // ۵) ساخت و ذخیره
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(210));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(210)); // ایران
 
         var order = new Order
         {
             TenantId = tenantId,
             OrderType = r.Type,
-            PaymentStatus = online ? PaymentStatus.Pending : PaymentStatus.NotRequired,
+            PaymentStatus = paymentStatus,
+            PaymentMethod = method,
+            PaymentReference = reference,
             OrderDate = today,
             TableNumber = table,
             CustomerName = r.Name?.Trim(),
@@ -147,7 +200,7 @@ public class OrderService
                 await _db.SaveChangesAsync();
                 return new(order, null);
             }
-            catch (DbUpdateException) when (attempt < 3) { }
+            catch (DbUpdateException) when (attempt < 3) { } // شماره تکراری
         }
     }
 }

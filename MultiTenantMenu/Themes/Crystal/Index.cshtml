@@ -13,6 +13,7 @@
     const decimal deliveryFee = 0;      // 0 => "رایگان"
     const decimal taxFee = 0;           // 0 => ردیف مالیات مخفی
     var orderAction = $"{Context.Request.PathBase}{Context.Request.Path}?handler=Order";
+    var payMethods = ViewData["PaymentMethods"] as List<MultiTenantMenu.Services.PaymentChoice> ?? new();
     var orderOptions = ViewData["OrderOptions"] as List<MultiTenantMenu.Services.OrderOption> ?? new();
     const int maxIngs = 3;              // حداکثر مواد اولیهٔ نمایش‌داده‌شده روی کارت
     var themeStyle = CrystalThemeStyleResolver.Resolve(Model?.ThemeSetting, Model?.Theme);
@@ -433,7 +434,21 @@
                                         </div>
                                         <input id="oAddress" class="form-control" maxlength="500" placeholder="آدرس" aria-label="آدرس">
                                         <input id="oNote" class="form-control" maxlength="500" placeholder="توضیحات سفارش" aria-label="توضیحات">
-                                        <label id="oPayBox" class="form-check-label"><input id="oPay" type="checkbox" class="form-check-input"> پرداخت آنلاین</label>
+                                        <div id="oPayBox" class="text-center">
+                                            @foreach (var m in payMethods)
+                                            {
+                                                <label class="form-check-label d-block">
+                                                    <input type="radio" class="form-check-input" name="oMethod" value="@((int)m.Type)" data-card="@m.CardNumber" data-holder="@m.CardHolder">
+                                                    @(m.Type == PaymentMethodType.Zarinpal ? "پرداخت آنلاین (زرین‌پال)" : "کارت به کارت")
+                                                </label>
+                                            }
+                                            <label class="form-check-label d-block" id="oCashBox"><input type="radio" class="form-check-input" name="oMethod" value="0"> پرداخت در رستوران</label>
+                                            <div id="oCard" hidden>
+                                                <div>واریز به کارت <b id="oCardNo" dir="ltr"></b></div>
+                                                <div>به نام <span id="oCardName"></span></div>
+                                                <input id="oRef" class="form-control mt-2" inputmode="numeric" maxlength="30" placeholder="شماره پیگیری واریز" aria-label="شماره پیگیری واریز">
+                                            </div>
+                                        </div>
                                     </div>
                                     <div class="text-center"><button type="button" class="btn-yellow" data-act="checkout">ثبت سفارش</button></div>
                                 }
@@ -794,6 +809,25 @@
           }));
         $('#oPhone')?.addEventListener('input', () => syncForm());
 
+        // ---------- روش پرداخت ----------
+        // data-pay: 0 = بدون پرداخت، 1 = اختیاری، 2 = الزامی
+        const selMethod = () => $('input[name="oMethod"]:checked');
+        const hasMethods = () => $$('input[name="oMethod"]').length > 1;
+        function syncPay() {
+          const pay = selType().dataset.pay, cash = $('input[name="oMethod"][value="0"]');
+          $('#oPayBox').hidden = pay === '0' || !hasMethods();
+          $('#oCashBox').classList.toggle('d-none', pay === '2');
+          if (!selMethod() || (pay === '2' && cash.checked))
+            $$('input[name="oMethod"]')[pay === '2' ? 0 : $$('input[name="oMethod"]').length - 1].checked = true;
+          const m = selMethod(), isCard = !$('#oPayBox').hidden && m.value === '2';
+          $('#oCard').hidden = !isCard;
+          if (isCard) {
+            $('#oCardNo').textContent = m.dataset.card.replace(/(.{4})(?=.)/g, '$1-');
+            $('#oCardName').textContent = m.dataset.holder;
+          }
+        }
+        $$('input[name="oMethod"]').forEach(r => r.addEventListener('change', () => syncPay()));
+
         function syncForm() {
           const o = selType(); if (!o) return;
           const isDine = o.value === '1', mode = o.dataset.mode;
@@ -805,9 +839,7 @@
           // سر میز: نیازی به نام و موبایل نیست
           $('#oName').hidden = $('#oPhone').hidden = o.value === '1';
           $('#oOtp').hidden = !needsVerify();
-          $('#oPayBox').hidden = o.dataset.pay === '0';
-          $('#oPay').checked = o.dataset.pay === '2';     // الزامی: تیک‌خورده و قفل
-          $('#oPay').disabled = o.dataset.pay === '2';
+          syncPay();
         }
         $$('input[name="oType"]').forEach(r => r.addEventListener('change', syncForm));
         syncForm();
@@ -819,7 +851,8 @@
           const body = {
             type: +selType().value,
             lines: state.cart.map(c => ({ menuItemId: +c.id, quantity: c.qty })),
-            payOnline: $('#oPay').checked,
+            method: $('#oPayBox').hidden ? null : (+selMethod().value || null),
+            paymentReference: toEn(val('#oRef')),
             tableNumber: selType().value !== '1' || selType().dataset.mode === '3' ? null
               : selType().dataset.mode === '1' ? (qrTable ?? 0) : (+val('#oTable') || null),
             name: selType().value === '1' ? '' : val('#oName'),
@@ -835,7 +868,8 @@
             if (!res.ok) { toast(data.error || 'ثبت سفارش ناموفق بود'); return; }
             const where = body.type === 1 && body.tableNumber > 0 ? `سر میز ${num(body.tableNumber)} تحویل می‌گیرید` : 'با همین شماره تحویل بگیرید';
             $('#order-sum').textContent = `شماره سفارش ${num(data.number)} — مبلغ ${money(data.total)} — ${where}` +
-              (data.paymentPending ? ' — در انتظار پرداخت' : '');
+              (data.paymentPending ? ' — در انتظار پرداخت' : '') +
+              (data.paymentReview ? ' — منتظر تأیید واریز' : '');
             state.cart = []; renderAll();
             bootstrap.Modal.getOrCreateInstance($('#orderModal')).show();
           } catch { toast('خطا در ارتباط با سرور'); }
