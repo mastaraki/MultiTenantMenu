@@ -575,6 +575,43 @@ namespace MultiTenantMenu.Migrations
                     b.ToTable("TenantOrderSettings", "dbo");
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantPaymentMethod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CardHolder")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CardNumber")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MerchantId")
+                        .HasMaxLength(36)
+                        .HasColumnType("nvarchar(36)");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Method")
+                        .IsUnique();
+
+                    b.ToTable("TenantPaymentMethods", "dbo");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantThemeSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -980,6 +1017,17 @@ namespace MultiTenantMenu.Migrations
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
                         .WithMany("OrderSettings")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantPaymentMethod", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
+                        .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

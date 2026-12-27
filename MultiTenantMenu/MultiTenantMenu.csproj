@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Pages\Admin\Payments\" />
     <Folder Include="wwwroot\Themes\Crystal\image\" />
   </ItemGroup>
 

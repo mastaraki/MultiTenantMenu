@@ -30,4 +30,9 @@ namespace MultiTenantMenu.Data.Entities
         public Tenant Tenant { get; set; } = null!;
         public List<OrderItem> Items { get; set; } = new();
     }
+
+
+
+
+
 }

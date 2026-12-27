@@ -40,6 +40,8 @@ namespace MultiTenantMenu.Data
         public DbSet<Theme> Themes { get; set; }
         public DbSet<ThemeDefaultSetting> ThemeDefaultSettings { get; set; }
 
+        public DbSet<TenantPaymentMethod> TenantPaymentMethods { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("dbo");
@@ -64,6 +66,7 @@ namespace MultiTenantMenu.Data
 
             m.Entity<Order>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
             m.Entity<OrderItem>().HasQueryFilter(x => x.Order.TenantId == CurrentTenantId);
+            m.Entity<TenantPaymentMethod>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         }
     }
 }
