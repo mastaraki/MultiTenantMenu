@@ -2,8 +2,6 @@
 
 namespace MultiTenantMenu.Data.Entities
 {
-    public enum OrderStatus { Pending = 1, Confirmed = 2, Preparing = 3, Ready = 4, Completed = 5, Cancelled = 6 }
-    public enum PaymentStatus { NotRequired = 0, Pending = 1, Paid = 2, Failed = 3 }
 
     public class Order
     {
@@ -14,6 +12,10 @@ namespace MultiTenantMenu.Data.Entities
         public OrderType OrderType { get; set; }
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
         public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.NotRequired;
+        public PaymentMethodType? PaymentMethod { get; set; }
+
+        [MaxLength(30)]
+        public string? PaymentReference { get; set; }  // شماره پیگیری واریز
 
         public DateOnly OrderDate { get; set; }
         public int DailyNumber { get; set; }
@@ -33,6 +35,16 @@ namespace MultiTenantMenu.Data.Entities
 
 
 
+    public enum OrderStatus { Pending = 1, Confirmed = 2, Preparing = 3, Ready = 4, Completed = 5, Cancelled = 6 }
+    public enum PaymentStatus
+    {
+        NotRequired = 0,
+        Pending = 1,
+        Paid = 2,
+        Failed = 3,
+        AwaitingConfirmation = 4   // کارت‌به‌کارت، منتظر تأیید رستوران
+
+    }
 
 
 }
