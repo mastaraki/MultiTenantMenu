@@ -29,6 +29,8 @@ namespace MultiTenantMenu.Data.Entities
         public decimal TotalAmount { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        [MaxLength(50)]
+        public string? PaymentAuthority { get; set; }  // شناسه تراکنش درگاه
         public Tenant Tenant { get; set; } = null!;
         public List<OrderItem> Items { get; set; } = new();
     }

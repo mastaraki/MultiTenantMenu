@@ -313,6 +313,10 @@ namespace MultiTenantMenu.Migrations
                     b.Property<int>("OrderType")
                         .HasColumnType("int");
 
+                    b.Property<string>("PaymentAuthority")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<int?>("PaymentMethod")
                         .HasColumnType("int");
 
