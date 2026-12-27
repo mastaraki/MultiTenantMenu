@@ -9,6 +9,7 @@ using MultiTenantMenu.Services;
 
 namespace MultiTenantMenu.Pages.Admin;
 
+[RequestFormLimits(ValueCountLimit = 60000, MultipartBodyLengthLimit = 12 * 1024 * 1024)]
 public sealed class BulkMenuImportModel : PageModel
 {
     private const int MaxCategoryRows = 500;
@@ -31,6 +32,7 @@ public sealed class BulkMenuImportModel : PageModel
     public int TenantId { get; private set; }
     public string TenantName { get; private set; } = string.Empty;
     public List<string> ExistingCategoryPaths { get; private set; } = new();
+    public List<string> ExistingIngredientNames { get; private set; } = new();
     public List<string> Errors { get; private set; } = new();
     public bool HasPreview { get; private set; }
     public int NewCategoryCount { get; private set; }
@@ -44,7 +46,6 @@ public sealed class BulkMenuImportModel : PageModel
         return Page();
     }
 
-    [RequestFormLimits(ValueCountLimit = 60000, MultipartBodyLengthLimit = 12 * 1024 * 1024)]
     public async Task<IActionResult> OnPostLoadWorkbookAsync(int tenantId, IFormFile? workbook, CancellationToken cancellationToken)
     {
         if (!await LoadPageDataAsync(tenantId)) return NotFound();
@@ -83,7 +84,6 @@ public sealed class BulkMenuImportModel : PageModel
         return Page();
     }
 
-    [RequestFormLimits(ValueCountLimit = 60000, MultipartBodyLengthLimit = 12 * 1024 * 1024)]
     public async Task<IActionResult> OnPostUploadImageAsync(int tenantId, string? kind, IFormFile? image, CancellationToken cancellationToken)
     {
         if (!await LoadPageDataAsync(tenantId)) return NotFound();
@@ -115,7 +115,6 @@ public sealed class BulkMenuImportModel : PageModel
         return new JsonResult(new { path = $"/uploads/menuimports/{tenantId}/{kind}/{fileName}" });
     }
 
-    [RequestFormLimits(ValueCountLimit = 60000, MultipartBodyLengthLimit = 12 * 1024 * 1024)]
     public async Task<IActionResult> OnPostSaveAsync(int tenantId, CancellationToken cancellationToken)
     {
         if (!await LoadPageDataAsync(tenantId)) return NotFound();
@@ -157,9 +156,23 @@ public sealed class BulkMenuImportModel : PageModel
             if (plan.NewCategories.Count > 0)
                 await _db.SaveChangesAsync(cancellationToken);
 
+            var ingredientByName = (await _db.Ingredients.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ToListAsync(cancellationToken))
+                .GroupBy(x => NormalizeIngredientName(x.Name), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(x => x.Key, x => x.First(), StringComparer.OrdinalIgnoreCase);
+            foreach (var name in plan.Items.SelectMany(x => x.IngredientNames).DistinctBy(NormalizeIngredientName, StringComparer.OrdinalIgnoreCase))
+            {
+                var key = NormalizeIngredientName(name);
+                if (ingredientByName.ContainsKey(key)) continue;
+                var ingredient = new Ingredient { TenantId = tenantId, Name = name, IsActive = true };
+                _db.Ingredients.Add(ingredient);
+                ingredientByName[key] = ingredient;
+            }
+            if (_db.ChangeTracker.Entries<Ingredient>().Any(x => x.State == EntityState.Added))
+                await _db.SaveChangesAsync(cancellationToken);
+
             foreach (var item in plan.Items)
             {
-                _db.MenuItems.Add(new MenuItem
+                var entity = new MenuItem
                 {
                     TenantId = tenantId,
                     MenuCategoryId = categoryEntities[NormalizePath(item.CategoryPath)].Id,
@@ -173,7 +186,15 @@ public sealed class BulkMenuImportModel : PageModel
                     SortOrder = item.SortOrder,
                     IsAvalable = item.IsAvailable,
                     IsActive = item.IsActive
-                });
+                };
+                foreach (var ingredientName in item.IngredientNames)
+                {
+                    entity.MenuItemIngredients.Add(new MenuItemIngredient
+                    {
+                        IngredientId = ingredientByName[NormalizeIngredientName(ingredientName)].Id
+                    });
+                }
+                _db.MenuItems.Add(entity);
             }
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -208,6 +229,8 @@ public sealed class BulkMenuImportModel : PageModel
             .Where(x => x.TenantId == tenantId).ToListAsync();
         ExistingCategoryPaths = BuildExistingPaths(categories).Values.Select(x => x.Path)
             .OrderBy(x => x, StringComparer.CurrentCulture).ToList();
+        ExistingIngredientNames = await _db.Ingredients.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.TenantId == tenantId).OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
         return true;
     }
 
@@ -286,8 +309,12 @@ public sealed class BulkMenuImportModel : PageModel
             { Errors.Add($"آیتم «{name}»: طول توضیحات، مسیر تصویر، تگ یا کالری از حد مجاز بیشتر است."); continue; }
             if (!ValidateImagePath(row.ImagePath)) { Errors.Add($"آیتم «{name}»: مسیر تصویر معتبر نیست."); continue; }
 
+            var ingredientNames = ParseIngredientNames(row.Ingredients);
+            var invalidIngredient = ingredientNames.FirstOrDefault(x => x.Length > 100);
+            if (invalidIngredient != null) { Errors.Add($"آیتم «{name}»: نام هر مادهٔ تشکیل‌دهنده حداکثر ۱۰۰ نویسه است."); continue; }
+
             items.Add(new ItemPlan(categoryPath, name, price.Value, CleanOptional(row.Description), sort, CleanOptional(row.ImagePath),
-                CleanOptional(row.Tag), CleanOptional(row.CalorieCount), duration, available, active));
+                CleanOptional(row.Tag), CleanOptional(row.CalorieCount), duration, available, active, ingredientNames));
         }
 
         NewCategoryCount = newCategories.Count;
@@ -385,6 +412,7 @@ public sealed class BulkMenuImportModel : PageModel
         var price = Col("قیمت", "price"); var description = Col("توضیحات", "description");
         var sort = Col("ترتیب نمایش", "ترتیب", "sort order", "sort"); var image = Col("مسیر تصویر", "مسیر عکس", "تصویر", "image path", "image");
         var tag = Col("برچسب", "تگ", "tag"); var calories = Col("کالری", "calorie count", "calories");
+        var ingredients = Col("مواد تشکیل دهنده", "مواد تشکیل‌دهنده", "محتویات غذا", "محتویات", "ingredients", "ingredient");
         var duration = Col("زمان آماده سازی", "زمان آماده‌سازی", "زمان دقیق", "duration");
         var available = Col("موجود", "موجود بودن", "available", "is available"); var active = Col("فعال", "وضعیت", "active", "is active");
         foreach (var row in rows.Skip(1))
@@ -394,7 +422,7 @@ public sealed class BulkMenuImportModel : PageModel
             {
                 Name = At(name), CategoryPath = At(category), Price = At(price), Description = At(description), SortOrder = At(sort),
                 ImagePath = At(image), Tag = At(tag), CalorieCount = At(calories), EvaporationDurationMinutes = At(duration),
-                IsAvailable = At(available), IsActive = At(active)
+                IsAvailable = At(available), IsActive = At(active), Ingredients = At(ingredients)
             };
             if (!item.IsEmpty) result.Add(item);
         }
@@ -485,6 +513,11 @@ public sealed class BulkMenuImportModel : PageModel
     }
 
     private static string NormalizeHeader(string? value) => Normalize(value).Replace(" ", string.Empty).Replace("‌", string.Empty);
+    private static string NormalizeIngredientName(string? value) => Normalize(value);
+    private static List<string> ParseIngredientNames(string? value) => (value ?? string.Empty)
+        .Split(new[] { ',', '،', ';', '؛', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .DistinctBy(NormalizeIngredientName, StringComparer.OrdinalIgnoreCase)
+        .ToList();
     private static string NormalizePath(string? value) => string.Join(" > ", Clean(value).Split('>').Select(Normalize).Where(x => x.Length > 0));
     private static string Normalize(string? value) => Clean(value).Replace('ي', 'ی').Replace('ك', 'ک').ToLowerInvariant();
     private static string Clean(string? value) => (value ?? string.Empty).Trim();
@@ -526,14 +559,15 @@ public sealed class BulkMenuImportModel : PageModel
         public string? Tag { get; set; }
         public string? CalorieCount { get; set; }
         public string? EvaporationDurationMinutes { get; set; }
+        public string? Ingredients { get; set; }
         public string? IsAvailable { get; set; }
         public string? IsActive { get; set; }
-        public bool IsEmpty => new[] { Name, CategoryPath, Price, Description, SortOrder, ImagePath, Tag, CalorieCount, EvaporationDurationMinutes }.All(string.IsNullOrWhiteSpace);
+        public bool IsEmpty => new[] { Name, CategoryPath, Price, Description, SortOrder, ImagePath, Tag, CalorieCount, EvaporationDurationMinutes, Ingredients }.All(string.IsNullOrWhiteSpace);
     }
 
     private sealed record CategoryReference(string Path, int? ExistingId);
     private sealed record CategoryPlan(string Path, string Title, string? ParentPath, int SortOrder, string? ImagePath, bool IsActive);
     private sealed record ItemPlan(string CategoryPath, string Name, decimal Price, string? Description, int SortOrder,
-        string? ImagePath, string? Tag, string? CalorieCount, int? Duration, bool IsAvailable, bool IsActive);
+        string? ImagePath, string? Tag, string? CalorieCount, int? Duration, bool IsAvailable, bool IsActive, List<string> IngredientNames);
     private sealed record ImportPlan(List<CategoryPlan> NewCategories, List<ItemPlan> Items, Dictionary<string, CategoryReference> Paths);
 }

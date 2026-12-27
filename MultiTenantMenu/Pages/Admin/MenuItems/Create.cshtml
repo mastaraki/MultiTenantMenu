@@ -75,11 +75,13 @@
                 <div class="form-group mb-3">
                     <label asp-for="Input.MenuCategoryId">دسته</label>
                     <select class="form-select"
+                            id="category-select"
                             asp-for="Input.MenuCategoryId"
-                            asp-items="@(new SelectList(Model.Categories, "Id", "Title"))">
+                            asp-items="Model.CategoryOptions">
                         <option value="">انتخاب کنید</option>
                     </select>
                     <span asp-validation-for="Input.MenuCategoryId" class="text-danger"></span>
+                    <small class="text-muted">نام یا مسیر دسته را تایپ کن و از پیشنهادها انتخاب کن.</small>
                 </div>
             </div>
 
@@ -180,7 +182,7 @@
                         }
                     </select>
                     <small class="text-muted d-block mt-1">
-                        می‌توانید از لیست موجود انتخاب کنید یا نام جدید تایپ کرده و Enter بزنید تا انتخاب شود.
+                        از لیست موجود انتخاب کن یا هر مادهٔ تازه را تایپ کن و Enter بزن. چند نام با کاما یا سمی‌کالن بعد از Enter به چیپ‌های جدا تبدیل می‌شوند.
                     </small>
                 </div>
             </div>
@@ -225,17 +227,34 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            const categoryEl = document.getElementById("category-select");
+            if (categoryEl) {
+                new TomSelect(categoryEl, {
+                    create: false,
+                    maxItems: 1,
+                    allowEmptyOption: true,
+                    openOnFocus: true,
+                    dropdownParent: 'body',
+                    placeholder: 'نام دسته را جست‌وجو یا انتخاب کن...',
+                    searchField: ['text']
+                });
+            }
+
             const selectEl = document.getElementById("ingredient-select");
             if (!selectEl) return;
 
-            new TomSelect(selectEl, {
+            const ingredientSelect = new TomSelect(selectEl, {
                 plugins: ['remove_button'],
                 persist: false,
-                create: true,
-                createOnBlur: true,
+                create: input => {
+                    const name = String(input ?? '').trim();
+                    return name ? { value: `new-ingredient:${name}`, text: name } : false;
+                },
+                createOnBlur: false,
                 duplicates: false,
                 openOnFocus: true,
                 dropdownParent: 'body',
+                delimiter: ',',
                 placeholder: 'یک نام تایپ کنید و Enter بزنید...',
                 render: {
                     option_create: function(data, escape) {
@@ -246,6 +265,40 @@
                     }
                 }
             });
+
+            const normalizeIngredient = value => String(value ?? '').trim().replaceAll('ي', 'ی').replaceAll('ك', 'ک').toLocaleLowerCase();
+            const splitIngredients = value => String(value ?? '').split(/[,;،؛\n\r]+/).map(name => name.trim()).filter(Boolean);
+            const addIngredientTokens = value => {
+                const seen = new Set();
+                for (const name of splitIngredients(value)) {
+                    const key = normalizeIngredient(name);
+                    if (!key || seen.has(key)) continue;
+                    seen.add(key);
+                    const existingValue = Object.keys(ingredientSelect.options).find(optionValue =>
+                        normalizeIngredient(ingredientSelect.options[optionValue].text) === key);
+                    if (existingValue !== undefined) {
+                        ingredientSelect.addItem(existingValue, true);
+                    } else {
+                        const value = `new-ingredient:${name}`;
+                        ingredientSelect.addOption({ value, text: name });
+                        ingredientSelect.addItem(value, true);
+                    }
+                }
+                ingredientSelect.clearTextbox();
+            };
+
+            ingredientSelect.control_input.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' || !/[,;،؛\n\r]/.test(ingredientSelect.control_input.value)) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                addIngredientTokens(ingredientSelect.control_input.value);
+            }, true);
+            ingredientSelect.control_input.addEventListener('paste', event => {
+                const pasted = event.clipboardData?.getData('text') ?? '';
+                if (!/[,;،؛\n\r]/.test(pasted)) return;
+                event.preventDefault();
+                addIngredientTokens(pasted);
+            }, true);
         });
     </script>
 }

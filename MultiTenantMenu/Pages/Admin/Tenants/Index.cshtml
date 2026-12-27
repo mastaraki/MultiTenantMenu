@@ -73,6 +73,7 @@
                                     <li><a class="dropdown-item" asp-page="/Admin/MenuCategories/Index" asp-route-tenantId="@item.Id">دسته‌بندی‌ها</a></li>
                                     <li><a class="dropdown-item" asp-page="/Admin/MenuItems/Index" asp-route-tenantId="@item.Id">آیتم‌ها</a></li>
                                     <li><a class="dropdown-item" asp-page="/Admin/BulkMenuImport" asp-route-tenantId="@item.Id"><i class="bi bi-upload me-1"></i> ورود گروهی منو</a></li>
+                                    <li><a class="dropdown-item" asp-page="/Admin/BulkMenuEdit" asp-route-tenantId="@item.Id"><i class="bi bi-pencil-square me-1"></i> ویرایش گروهی منو</a></li>
                                     <li><a class="dropdown-item" asp-page="/Admin/TenantThemeSettings/Index" asp-route-tenantId="@item.Id">تنظیمات تم</a></li>
                                     <a asp-page="./Payments" asp-route-id="@item.Id" class="btn btn-sm btn-outline-success"> تنظیمات پرداخت</a>
                                     <li><hr class="dropdown-divider"></li>

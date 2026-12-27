@@ -1,0 +1,236 @@
+@page "{tenantId:int}"
+@model MultiTenantMenu.Pages.Admin.BulkMenuEditModel
+@{
+    ViewData["Title"] = "ویرایش گروهی منو";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+
+<div class="admin-card bulk-menu-edit">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <div>
+            <h4 class="mb-1">ویرایش گروهی منو</h4>
+            <div class="text-muted small">رستوران: <strong>@Model.TenantName</strong> · @Model.Input.Items.Count آیتم</div>
+        </div>
+        <a asp-page="/Admin/Tenants/Index" class="btn btn-outline-secondary">بازگشت به رستوران‌ها</a>
+    </div>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="alert alert-danger">
+            <strong>موارد زیر را بررسی کن:</strong>
+            <ul class="mb-0 mt-2">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (Model.Input.Items.Count == 0)
+    {
+        <div class="alert alert-info">برای این رستوران هنوز آیتم منویی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="alert alert-info py-2 small mb-3">
+            مقدارهای فعلی همهٔ آیتم‌ها در جدول قرار دارند. هر تعداد ردیف را تغییر بده و یک‌بار ذخیره کن؛ ردیف‌های پنهان‌شده با جست‌وجو هم ذخیره می‌شوند. مواد را با کاما یا سمی‌کالن جدا کن؛ چیپ‌های زیر خانه نشان می‌دهند هرکدام جداگانه ذخیره می‌شوند. پاک‌کردن همهٔ مواد، ارتباط آن‌ها را حذف می‌کند.
+        </div>
+
+        <div class="bulk-edit-toolbar mb-2">
+            <input id="item-search" class="form-control form-control-sm" placeholder="جست‌وجو بر اساس عنوان، دسته یا مواد...» aria-label="جست‌وجوی آیتم‌ها" />
+            <span id="visible-count" class="small text-muted"></span>
+        </div>
+        <div class="small text-muted mb-2">برای ستون‌های دیگر داخل جدول به راست یا چپ اسکرول کن؛ انتخاب دسته با جست‌وجو انجام می‌شود.</div>
+
+        <datalist id="ingredient-names">
+            @foreach (var name in Model.IngredientNames)
+            {
+                <option value="@name"></option>
+            }
+        </datalist>
+
+        <form method="post" asp-page-handler="Save" asp-route-tenantId="@Model.TenantId" id="bulk-edit-form">
+            @Html.AntiForgeryToken()
+            <div class="table-responsive bulk-edit-table-wrap">
+                <table class="table table-sm align-middle bulk-edit-table">
+                    <thead>
+                        <tr>
+                            <th>دسته</th><th>عنوان</th><th>قیمت</th><th>توضیحات</th><th>مواد تشکیل‌دهنده</th>
+                            <th>ترتیب</th><th>مسیر عکس و بارگذاری</th><th>تگ</th><th>کالری</th><th>زمان دقیقه</th><th>موجود</th><th>فعال</th>
+                        </tr>
+                    </thead>
+                    <tbody id="items-grid">
+                    @for (var i = 0; i < Model.Input.Items.Count; i++)
+                    {
+                        <tr data-item-row>
+                            <td>
+                                <input type="hidden" asp-for="Input.Items[i].Id" />
+                                <select asp-for="Input.Items[i].CategoryId" class="form-select form-select-sm" data-cell data-property="CategoryId" data-category-select>
+                                    @foreach (var category in Model.Categories)
+                                    {
+                                        <option value="@category.Id">@category.Path</option>
+                                    }
+                                </select>
+                            </td>
+                            <td><input asp-for="Input.Items[i].Name" class="form-control form-control-sm" data-cell data-property="Name" /></td>
+                            <td><input asp-for="Input.Items[i].Price" type="number" min="0" step="any" class="form-control form-control-sm" data-cell data-property="Price" /></td>
+                            <td><input asp-for="Input.Items[i].Description" class="form-control form-control-sm" data-cell data-property="Description" /></td>
+                            <td>
+                                <div class="ingredient-editor">
+                                    <input asp-for="Input.Items[i].Ingredients" class="form-control form-control-sm" list="ingredient-names" data-cell data-property="Ingredients" data-ingredient-input placeholder="پنیر، قارچ، سس" />
+                                    <div class="ingredient-tokens" data-ingredient-preview aria-live="polite"></div>
+                                </div>
+                            </td>
+                            <td><input asp-for="Input.Items[i].SortOrder" type="number" min="0" class="form-control form-control-sm" data-cell data-property="SortOrder" /></td>
+                            <td class="image-cell">
+                                <div class="image-controls">
+                                    <input asp-for="Input.Items[i].ImagePath" class="form-control form-control-sm" data-cell data-property="ImagePath" placeholder="/uploads/..." />
+                                    <label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload hidden /></label>
+                                </div>
+                                <div class="image-status small text-muted">
+                                    @if (!string.IsNullOrWhiteSpace(Model.Input.Items[i].ImagePath))
+                                    {
+                                        <img src="@Model.Input.Items[i].ImagePath" alt="" />
+                                    }
+                                    حداکثر ۵ مگابایت
+                                </div>
+                            </td>
+                            <td><input asp-for="Input.Items[i].Tag" class="form-control form-control-sm" data-cell data-property="Tag" /></td>
+                            <td><input asp-for="Input.Items[i].CalorieCount" class="form-control form-control-sm" data-cell data-property="CalorieCount" /></td>
+                            <td><input asp-for="Input.Items[i].EvaporationDurationMinutes" type="number" min="0" class="form-control form-control-sm" data-cell data-property="EvaporationDurationMinutes" /></td>
+                            <td>
+                                <select asp-for="Input.Items[i].IsAvailable" class="form-select form-select-sm" data-cell data-property="IsAvailable">
+                                    <option value="true">بله</option><option value="false">خیر</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select asp-for="Input.Items[i].IsActive" class="form-select form-select-sm" data-cell data-property="IsActive">
+                                    <option value="true">بله</option><option value="false">خیر</option>
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-primary">ذخیرهٔ همهٔ تغییرات</button>
+                <a asp-page="/Admin/Tenants/Index" class="btn btn-light">انصراف</a>
+            </div>
+        </form>
+    }
+</div>
+
+<style>
+    .bulk-edit-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bulk-edit-toolbar input{max-width:360px}.bulk-edit-table-wrap{max-width:100%;overflow:auto;overscroll-behavior:contain;border:1px solid #e4eaf0;border-radius:9px}.bulk-edit-table{min-width:1900px;margin:0}.bulk-edit-table th{white-space:nowrap;font-size:11px;color:#69788a}.bulk-edit-table td{min-width:110px}.bulk-edit-table td.image-cell{min-width:280px}.image-controls{display:flex;align-items:center;gap:6px}.image-controls input[type=text]{min-width:150px}.image-status{min-height:28px;padding-top:4px}.image-status img{width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid #dce3e8;vertical-align:middle;margin-left:6px}.ingredient-editor{min-width:150px}.ingredient-tokens{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.ingredient-token{display:inline-block;padding:2px 6px;border-radius:10px;background:#edf4ff;color:#315883;font-size:10px;line-height:1.5}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+<script>
+(() => {
+    const form = document.getElementById('bulk-edit-form');
+    if (!form) return;
+    const splitIngredients = value => String(value ?? '').split(/[,;،؛\n\r]+/).map(name => name.trim()).filter(Boolean);
+    function renderIngredientPreview(input) {
+        const host = input.closest('.ingredient-editor')?.querySelector('[data-ingredient-preview]');
+        if (!host) return;
+        host.replaceChildren(...splitIngredients(input.value).map(name => {
+            const chip = document.createElement('span');
+            chip.className = 'ingredient-token';
+            chip.textContent = name;
+            return chip;
+        }));
+    }
+    function revealControl(control) {
+        control?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    document.querySelectorAll('[data-category-select]').forEach(select => {
+        new TomSelect(select, {
+            create: false,
+            maxItems: 1,
+            closeAfterSelect: true,
+            openOnFocus: true,
+            dropdownParent: 'body',
+            searchField: ['text'],
+            placeholder: 'جست‌وجو یا انتخاب دسته...',
+            onFocus() { revealControl(this.control); }
+        });
+    });
+    document.querySelectorAll('[data-ingredient-input]').forEach(renderIngredientPreview);
+    document.addEventListener('input', event => {
+        const input = event.target.closest('[data-ingredient-input]');
+        if (input) renderIngredientPreview(input);
+    });
+    document.addEventListener('focusin', event => {
+        const cell = event.target.closest('[data-cell]');
+        if (cell) revealControl(cell);
+    });
+    const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
+    const rows = [...document.querySelectorAll('#items-grid tr')];
+    const counter = document.getElementById('visible-count');
+
+    function updateCount() {
+        counter.textContent = `${rows.filter(row => !row.hidden).length} از ${rows.length} آیتم`;
+    }
+    document.getElementById('item-search').addEventListener('input', event => {
+        const query = event.target.value.trim().toLocaleLowerCase();
+        rows.forEach(row => {
+            const name = row.querySelector('[data-property="Name"]').value;
+            const category = row.querySelector('[data-property="CategoryId"]').selectedOptions[0]?.textContent ?? '';
+            const ingredients = row.querySelector('[data-property="Ingredients"]').value;
+            row.hidden = !`${name} ${category} ${ingredients}`.toLocaleLowerCase().includes(query);
+        });
+        updateCount();
+    });
+    updateCount();
+
+    document.addEventListener('change', async event => {
+        const fileInput = event.target.closest('[data-image-upload]');
+        if (!fileInput || !fileInput.files[0]) return;
+        const file = fileInput.files[0], row = fileInput.closest('tr'), status = row.querySelector('.image-status'), pathInput = row.querySelector('[data-property="ImagePath"]');
+        if (file.size > 5 * 1024 * 1024) { status.textContent = 'حجم تصویر از ۵ مگابایت بیشتر است.'; fileInput.value = ''; return; }
+        const localUrl = URL.createObjectURL(file);
+        status.innerHTML = `<img src="${localUrl}" alt="پیش‌نمایش"> در حال بارگذاری ${esc(file.name)}...`;
+        const body = new FormData(); body.append('image', file); body.append('__RequestVerificationToken', token);
+        try {
+            const response = await fetch(`${location.pathname}?handler=UploadImage`, { method: 'POST', body, headers: { 'RequestVerificationToken': token } });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'بارگذاری تصویر انجام نشد.');
+            pathInput.value = result.path;
+            status.innerHTML = `<img src="${esc(result.path)}" alt="پیش‌نمایش"> بارگذاری شد`;
+        } catch (error) {
+            status.innerHTML = `<img src="${localUrl}" alt="پیش‌نمایش"> <span class="text-danger">${esc(error.message)}</span>`;
+        }
+    });
+
+    document.addEventListener('paste', event => {
+        const cell = event.target;
+        if (!cell.matches('[data-cell]')) return;
+        const text = event.clipboardData.getData('text');
+        if (!text.includes('\t') && !text.includes('\n')) return;
+        event.preventDefault();
+        const startRow = rows.indexOf(cell.closest('tr'));
+        const cells = [...cell.closest('tr').querySelectorAll('[data-cell]')];
+        const startColumn = cells.indexOf(cell);
+        const lines = text.replace(/\r/g, '').split('\n').filter(Boolean).map(line => line.split('\t'));
+        lines.forEach((values, rowOffset) => {
+            const row = rows[startRow + rowOffset];
+            if (!row) return;
+            const rowCells = [...row.querySelectorAll('[data-cell]')];
+            values.forEach((value, columnOffset) => {
+                const target = rowCells[startColumn + columnOffset];
+                if (!target) return;
+                if (target.tagName === 'SELECT') {
+                    const option = [...target.options].find(item => item.value === value.trim() || item.textContent.trim() === value.trim());
+                    if (option) target.value = option.value;
+                } else target.value = value;
+            });
+        });
+        cell.closest('tr').parentElement.querySelectorAll('[data-ingredient-input]').forEach(renderIngredientPreview);
+    });
+})();
+</script>

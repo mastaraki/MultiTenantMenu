@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.MenuItems;
@@ -30,6 +31,8 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
         public List<MenuCategory> Categories { get; set; } = new();
 
+        public List<SelectListItem> CategoryOptions { get; set; } = new();
+
         public List<Ingredient> AvailableIngredients { get; set; } = new();
 
         public async Task<IActionResult> OnGetAsync(int tenantId, int? categoryId)
@@ -53,6 +56,23 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 .IgnoreQueryFilters()
                 .Where(c => c.TenantId == tenantId)
                 .ToListAsync();
+
+            var categoriesById = Categories.ToDictionary(x => x.Id);
+            CategoryOptions = Categories.Select(category =>
+            {
+                var parts = new Stack<string>();
+                MenuCategory? current = category;
+                var seen = new HashSet<int>();
+                while (current != null && seen.Add(current.Id))
+                {
+                    parts.Push(current.Title.Trim());
+                    current = current.ParentId.HasValue && categoriesById.TryGetValue(current.ParentId.Value, out var parent)
+                        ? parent
+                        : null;
+                }
+
+                return new SelectListItem(string.Join(" > ", parts), category.Id.ToString());
+            }).OrderBy(option => option.Text, StringComparer.CurrentCulture).ToList();
 
             AvailableIngredients = await _db.Ingredients
                 .IgnoreQueryFilters()
@@ -125,7 +145,8 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 // ۱. پاکسازی موارد خالی و یکتا کردن مقادیر ارسال‌شده
                 var uniqueInputs = SelectedIngredients
                     .Where(s => !string.IsNullOrWhiteSpace(s))
-                    .Select(s => s.Trim())
+                    .SelectMany(s => s.Split(new[] { ',', '،', ';', '؛', '\n', '\r' },
+                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
@@ -134,14 +155,16 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 foreach (var rawValue in uniqueInputs)
                 {
                     // اگر ورودی عدد بود (شناسه آیتم موجود)
-                    if (int.TryParse(rawValue, out int existingId))
+                    var isNewIngredientName = rawValue.StartsWith("new-ingredient:", StringComparison.Ordinal);
+                    if (!isNewIngredientName && int.TryParse(rawValue, out int existingId))
                     {
                         finalIngredientIds.Add(existingId);
                     }
                     else
                     {
                         // اگر متن بود، چک می‌کنیم در این تننت از قبل هست یا نه
-                        var cleanName = rawValue.Trim();
+                        var cleanName = isNewIngredientName ? rawValue["new-ingredient:".Length..].Trim() : rawValue.Trim();
+                        if (cleanName.Length == 0) continue;
                         var existingIng = await _db.Ingredients
                             .IgnoreQueryFilters()
                             .FirstOrDefaultAsync(x => x.TenantId == Input.TenantId && x.Name.ToLower() == cleanName.ToLower());

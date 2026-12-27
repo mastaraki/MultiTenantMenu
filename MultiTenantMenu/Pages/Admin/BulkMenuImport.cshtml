@@ -42,7 +42,7 @@
     </div>
 
     <div class="small text-muted mb-3">
-        <strong>ستون‌های Excel:</strong> دسته‌ها: نام دسته، مسیر والد، ترتیب نمایش، مسیر تصویر، فعال. آیتم‌ها: عنوان، مسیر دسته، قیمت، توضیحات، ترتیب نمایش، مسیر تصویر، تگ، کالری، زمان آماده‌سازی، موجود، فعال.
+        <strong>ستون‌های Excel:</strong> دسته‌ها: نام دسته، مسیر والد، ترتیب نمایش، مسیر تصویر، فعال. آیتم‌ها: عنوان، مسیر دسته، قیمت، توضیحات، مواد تشکیل‌دهنده، ترتیب نمایش، مسیر تصویر، تگ، کالری، زمان آماده‌سازی، موجود، فعال. مواد را با ویرگول یا سمی‌کالن جدا کن؛ هر مورد به‌صورت جداگانه ثبت می‌شود.
         مسیر تصویر می‌تواند خالی باشد؛ برای بارگذاری خود عکس از دکمهٔ کنار هر ردیف در جدول استفاده کن.
     </div>
 
@@ -67,9 +67,15 @@
                 <option value="@path"></option>
             }
         </datalist>
+        <datalist id="ingredient-names">
+            @foreach (var name in Model.ExistingIngredientNames)
+            {
+                <option value="@name"></option>
+            }
+        </datalist>
 
         <div class="bulk-table-heading">
-            <div><strong>دسته‌بندی‌ها</strong><div class="small text-muted">دستهٔ موجود دوباره ساخته نمی‌شود و اطلاعات فعلی‌اش حفظ می‌شود؛ ردیف والد را پیش از زیردسته وارد کن.</div></div>
+            <div><strong>دسته‌بندی‌ها</strong><div class="small text-muted">پیشنهادها از دسته‌های ذخیره‌شده و ردیف‌های بالاتر می‌آیند؛ ردیف والد را پیش از زیردسته وارد کن.</div></div>
             <input id="category-search" class="form-control form-control-sm" placeholder="جستجوی دسته‌ها..." aria-label="جستجوی دسته‌ها" />
             <button type="button" class="btn btn-light btn-sm" data-add="categories">+ افزودن دسته</button>
         </div>
@@ -96,21 +102,33 @@
         </div>
 
         <div class="bulk-table-heading mt-4">
-            <div><strong>آیتم‌های منو</strong><div class="small text-muted">برای دستهٔ مشترک، از پیشنهادها انتخاب کن یا مسیر کامل را بنویس.</div></div>
+            <div><strong>آیتم‌های منو</strong><div class="small text-muted">با ورود به خانهٔ دسته، فهرست باز می‌شود؛ برای دستهٔ تازه نامش را تایپ و گزینهٔ افزودن را انتخاب کن.</div></div>
             <input id="item-search" class="form-control form-control-sm" placeholder="جستجوی آیتم‌ها..." aria-label="جستجوی آیتم‌ها" />
             <button type="button" class="btn btn-light btn-sm" data-add="items">+ افزودن آیتم</button>
         </div>
+        <div class="small text-muted px-2 py-1">برای دیدن ستون‌های دیگر، داخل جدول به راست یا چپ اسکرول کن؛ با Tab از آخرین خانه، ردیف بعدی ساخته می‌شود و تمرکز به عنوان برمی‌گردد.</div>
         <div class="table-responsive bulk-table-wrap">
             <table class="table table-sm align-middle bulk-table" id="items-table">
-                <thead><tr><th>عنوان</th><th>دسته</th><th>قیمت</th><th>توضیحات</th><th>ترتیب</th><th>مسیر عکس و بارگذاری</th><th>تگ</th><th>کالری</th><th>زمان دقیقه</th><th>موجود</th><th>فعال</th><th></th></tr></thead>
+                <thead><tr><th>عنوان</th><th>دسته</th><th>قیمت</th><th>توضیحات</th><th>مواد تشکیل‌دهنده</th><th>ترتیب</th><th>مسیر عکس و بارگذاری</th><th>تگ</th><th>کالری</th><th>زمان دقیقه</th><th>موجود</th><th>فعال</th><th></th></tr></thead>
                 <tbody id="items-grid">
                 @for (var i = 0; i < Model.Input.Items.Count; i++)
                 {
                     <tr data-row-kind="item">
                         <td><input asp-for="Input.Items[i].Name" class="form-control form-control-sm" data-cell data-property="Name" /></td>
-                        <td><input asp-for="Input.Items[i].CategoryPath" class="form-control form-control-sm" list="category-paths" data-cell data-property="CategoryPath" placeholder="نام یا مسیر کامل" /></td>
+                        <td>
+                            <div class="category-autocomplete">
+                                <input asp-for="Input.Items[i].CategoryPath" class="form-control form-control-sm" data-cell data-property="CategoryPath" data-category-input autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="جست‌وجو یا انتخاب دسته" />
+                                <div class="category-suggestions" role="listbox" hidden></div>
+                            </div>
+                        </td>
                         <td><input asp-for="Input.Items[i].Price" type="number" min="0" step="any" class="form-control form-control-sm" data-cell data-property="Price" /></td>
                         <td><input asp-for="Input.Items[i].Description" class="form-control form-control-sm" data-cell data-property="Description" /></td>
+                        <td>
+                            <div class="ingredient-editor">
+                                <input asp-for="Input.Items[i].Ingredients" class="form-control form-control-sm" list="ingredient-names" data-cell data-property="Ingredients" data-ingredient-input placeholder="پنیر، قارچ، سس" />
+                                <div class="ingredient-tokens" data-ingredient-preview aria-live="polite"></div>
+                            </div>
+                        </td>
                         <td><input asp-for="Input.Items[i].SortOrder" type="number" min="0" class="form-control form-control-sm" data-cell data-property="SortOrder" /></td>
                         <td class="image-cell">
                             <div class="image-controls"><input asp-for="Input.Items[i].ImagePath" class="form-control form-control-sm" data-cell data-property="ImagePath" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="item" hidden /></label></div>
@@ -138,7 +156,7 @@
 </div>
 
 <style>
-    .bulk-menu-page{overflow:hidden}.bulk-upload-card,.bulk-table-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 13px;background:#f8fafc;border:1px solid #e4eaf0;border-radius:10px}.bulk-upload-card form{max-width:100%}.bulk-upload-card input[type=file]{max-width:330px}.bulk-table-heading>input{max-width:230px}.bulk-table-wrap{border:1px solid #e4eaf0;border-radius:0 0 10px 10px}.bulk-table{min-width:1120px;margin:0}.bulk-table th{white-space:nowrap;font-size:11px;color:#69788a}.bulk-table td{min-width:95px}.bulk-table td.image-cell{min-width:260px}.image-controls{display:flex;align-items:center;gap:6px}.image-controls input[type=text]{min-width:135px}.image-status{min-height:28px;padding-top:4px}.image-status img{width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid #dce3e8;vertical-align:middle;margin-left:6px}.bulk-preview{border:1px solid #cfe4d8;background:#f1fbf5;border-radius:10px;padding:12px;font-size:12px}.bulk-preview table{width:100%;margin-top:8px}.bulk-preview td,.bulk-preview th{padding:6px;border-bottom:1px solid #dcebe1}
+    .bulk-upload-card,.bulk-table-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 13px;background:#f8fafc;border:1px solid #e4eaf0;border-radius:10px}.bulk-upload-card form{max-width:100%}.bulk-upload-card input[type=file]{max-width:330px}.bulk-table-heading>input{max-width:230px}.bulk-table-wrap{max-width:100%;overflow:auto;overscroll-behavior:contain;border:1px solid #e4eaf0;border-radius:0 0 10px 10px}.bulk-table{min-width:1120px;margin:0}.bulk-table th{white-space:nowrap;font-size:11px;color:#69788a}.bulk-table td{min-width:95px}.bulk-table td.image-cell{min-width:260px}.image-controls{display:flex;align-items:center;gap:6px}.image-controls input[type=text]{min-width:135px}.image-status{min-height:28px;padding-top:4px}.image-status img{width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid #dce3e8;vertical-align:middle;margin-left:6px}.category-autocomplete{position:relative;min-width:150px}.category-suggestions{position:fixed;z-index:1200;max-height:240px;overflow:auto;padding:4px;background:#fff;border:1px solid #ccd6e0;border-radius:7px;box-shadow:0 8px 20px #1f29371f}.category-suggestion{display:block;width:100%;padding:7px 9px;border:0;border-radius:4px;background:transparent;text-align:start;color:#263445;font-size:12px}.category-suggestion:hover,.category-suggestion.active{background:#eaf2fb}.category-empty{padding:7px 9px;color:#69788a;font-size:11px}.ingredient-editor{min-width:150px}.ingredient-tokens{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.ingredient-token{display:inline-block;padding:2px 6px;border-radius:10px;background:#edf4ff;color:#315883;font-size:10px;line-height:1.5}.bulk-preview{border:1px solid #cfe4d8;background:#f1fbf5;border-radius:10px;padding:12px;font-size:12px}.bulk-preview table{width:100%;margin-top:8px}.bulk-preview td,.bulk-preview th{padding:6px;border-bottom:1px solid #dcebe1}
 </style>
 
 <script>
@@ -146,16 +164,166 @@
     const form = document.getElementById('bulk-menu-form');
     const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
+    const savedCategoryPaths = [...document.querySelectorAll('#category-paths option')].map(option => option.value);
+    const normalizedPath = value => String(value ?? '').trim().replaceAll('ي', 'ی').replaceAll('ك', 'ک').toLocaleLowerCase();
+    const splitIngredients = value => String(value ?? '').split(/[,;،؛\n\r]+/).map(name => name.trim()).filter(Boolean);
+    let categorySuggestions = [];
+    function renderIngredientPreview(input) {
+        const host = input.closest('.ingredient-editor')?.querySelector('[data-ingredient-preview]');
+        if (!host) return;
+        host.replaceChildren(...splitIngredients(input.value).map(name => {
+            const chip = document.createElement('span');
+            chip.className = 'ingredient-token';
+            chip.textContent = name;
+            return chip;
+        }));
+    }
+    function getCategoryMenu(input) {
+        if (input._categoryMenu) return input._categoryMenu;
+        const menu = input.closest('.category-autocomplete')?.querySelector('.category-suggestions');
+        if (menu) {
+            document.body.appendChild(menu);
+            input._categoryMenu = menu;
+        }
+        return menu;
+    }
+    function positionCategoryMenu(input, menu) {
+        const rect = input.getBoundingClientRect();
+        const menuHeight = Math.min(menu.scrollHeight, 240);
+        const below = rect.bottom + 3;
+        const top = below + menuHeight <= window.innerHeight - 4 ? below : Math.max(4, rect.top - menuHeight - 3);
+        menu.style.left = `${Math.max(4, rect.left)}px`;
+        menu.style.top = `${top}px`;
+        menu.style.width = `${rect.width}px`;
+    }
+    function closeCategoryMenu(input) {
+        const menu = getCategoryMenu(input);
+        if (menu) menu.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+    }
+    function appendNewCategoryOption(input, menu) {
+        const rawPath = input.value.trim();
+        const parts = rawPath.split('>').map(part => part.trim()).filter(Boolean);
+        const parentPath = parts.length > 1 ? parts.slice(0, -1).join(' > ') : '';
+        const parentExists = parts.length > 0 && (!parentPath || categorySuggestions.some(path => normalizedPath(path) === normalizedPath(parentPath)));
+        if (!parentExists) {
+            const empty = document.createElement('div');
+            empty.className = 'category-empty';
+            empty.textContent = parts.length ? 'والد این مسیر هنوز ثبت نشده؛ ابتدا والد را در جدول دسته‌بندی‌ها اضافه کن.' : 'نام دسته را وارد کن.';
+            menu.appendChild(empty);
+            return;
+        }
+
+        const create = document.createElement('button');
+        create.type = 'button';
+        create.className = 'category-suggestion';
+        create.textContent = `➕ افزودن دستهٔ تازه: ${rawPath}`;
+        create.addEventListener('mousedown', event => event.preventDefault());
+        create.addEventListener('click', () => {
+            const categories = document.getElementById('categories-grid');
+            const row = addRow('categories');
+            row.querySelector('[data-property="Title"]').value = parts.at(-1);
+            if (parentPath) row.querySelector('[data-property="ParentPath"]').value = parentPath;
+            row.querySelector('[data-property="SortOrder"]').value = String(Math.max(0, categories.rows.length - 1));
+            refreshCategorySuggestions();
+            input.value = parts.join(' > ');
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            closeCategoryMenu(input);
+            focusAndReveal(input);
+        });
+        menu.appendChild(create);
+    }
+    function renderCategoryMenu(input) {
+        const menu = getCategoryMenu(input);
+        if (!menu) return;
+        const rawQuery = input.value.trim();
+        const query = normalizedPath(rawQuery);
+        const matches = categorySuggestions.filter(path => !query || normalizedPath(path).includes(query) || normalizedPath(path.split('>').at(-1)).includes(query)).slice(0, 80);
+        menu.replaceChildren();
+        for (const path of matches) {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'category-suggestion';
+            option.setAttribute('role', 'option');
+            option.textContent = path;
+            option.addEventListener('mousedown', event => event.preventDefault());
+            option.addEventListener('click', () => {
+                input.value = path;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                closeCategoryMenu(input);
+                input.focus({ preventScroll: true });
+            });
+            menu.appendChild(option);
+        }
+        if (query && !categorySuggestions.some(path => normalizedPath(path) === query)) appendNewCategoryOption(input, menu);
+        else if (!matches.length) {
+            const empty = document.createElement('div');
+            empty.className = 'category-empty';
+            empty.textContent = 'دسته‌ای برای انتخاب وجود ندارد؛ نام دسته را تایپ کن.';
+            menu.appendChild(empty);
+        }
+        menu.dataset.activeIndex = '-1';
+        menu.hidden = false;
+        positionCategoryMenu(input, menu);
+        input.setAttribute('aria-expanded', 'true');
+    }
+    function moveCategorySelection(input, direction) {
+        const menu = getCategoryMenu(input);
+        if (!menu || menu.hidden) return false;
+        const options = [...menu.querySelectorAll('.category-suggestion')];
+        if (!options.length) return false;
+        const current = Number(menu.dataset.activeIndex ?? -1);
+        const next = Math.max(0, Math.min(options.length - 1, current + direction));
+        menu.dataset.activeIndex = String(next);
+        options.forEach((option, index) => option.classList.toggle('active', index === next));
+        options[next].scrollIntoView({ block: 'nearest' });
+        return true;
+    }
+    function refreshCategorySuggestions() {
+        const known = [...savedCategoryPaths];
+        const parentPaths = [...savedCategoryPaths];
+        for (const row of document.querySelectorAll('#categories-grid tr')) {
+            const title = row.querySelector('[data-property="Title"]')?.value.trim();
+            const rawParent = row.querySelector('[data-property="ParentPath"]')?.value.trim();
+            if (!title) continue;
+            let parent = rawParent || '';
+            if (parent) {
+                const exact = known.find(path => normalizedPath(path) === normalizedPath(parent));
+                if (exact) parent = exact;
+                else if (!parent.includes('>')) {
+                    const matches = known.filter(path => normalizedPath(path.split('>').at(-1)) === normalizedPath(parent));
+                    if (matches.length === 1) parent = matches[0];
+                }
+            }
+            const path = parent ? `${parent} > ${title}` : title;
+            if (!known.some(value => normalizedPath(value) === normalizedPath(path))) known.push(path);
+            if (!parentPaths.some(value => normalizedPath(value) === normalizedPath(path))) parentPaths.push(path);
+        }
+        const fill = (id, values) => {
+            const list = document.getElementById(id);
+            list.replaceChildren(...values.map(value => { const option = document.createElement('option'); option.value = value; return option; }));
+        };
+        fill('category-paths', known);
+        fill('parent-paths', parentPaths);
+        categorySuggestions = known;
+        document.querySelectorAll('[data-category-input]').forEach(input => {
+            const menu = input._categoryMenu ?? input.closest('.category-autocomplete')?.querySelector('.category-suggestions');
+            if (menu && !menu.hidden) renderCategoryMenu(input);
+        });
+    }
     const definitions = {
         categories: [['Title','نام دسته','text'],['ParentPath','والد / مسیر والد','category'],['SortOrder','ترتیب','number'],['ImagePath','مسیر عکس','image'],['IsActive','فعال','boolean']],
-        items: [['Name','عنوان','text'],['CategoryPath','دسته','category'],['Price','قیمت','number'],['Description','توضیحات','text'],['SortOrder','ترتیب','number'],['ImagePath','مسیر عکس','image'],['Tag','تگ','text'],['CalorieCount','کالری','text'],['EvaporationDurationMinutes','زمان دقیقه','number'],['IsAvailable','موجود','boolean'],['IsActive','فعال','boolean']]
+        items: [['Name','عنوان','text'],['CategoryPath','دسته','category'],['Price','قیمت','number'],['Description','توضیحات','text'],['Ingredients','مواد تشکیل‌دهنده','ingredients'],['SortOrder','ترتیب','number'],['ImagePath','مسیر عکس','image'],['Tag','تگ','text'],['CalorieCount','کالری','text'],['EvaporationDurationMinutes','زمان دقیقه','number'],['IsAvailable','موجود','boolean'],['IsActive','فعال','boolean']]
     };
     function makeCell(kind, field, label, index) {
         const prefix = kind === 'categories' ? 'Categories' : 'Items';
         const name = `Input.${prefix}[${index}].${field}`;
         if (field === 'ImagePath') return `<td class="image-cell"><div class="image-controls"><input class="form-control form-control-sm" data-cell data-property="${field}" name="${name}" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="${kind === 'categories' ? 'category' : 'item'}" hidden /></label></div><div class="image-status small text-muted">حداکثر ۵ مگابایت</div></td>`;
         if (field === 'IsActive' || field === 'IsAvailable') return `<td><select class="form-select form-select-sm" data-cell data-property="${field}" name="${name}"><option value="بله">بله</option><option value="خیر">خیر</option></select></td>`;
-        const list = field === 'CategoryPath' ? ' list="category-paths"' : field === 'ParentPath' ? ' list="parent-paths"' : '';
+        if (field === 'CategoryPath') return `<td><div class="category-autocomplete"><input class="form-control form-control-sm" type="text" data-cell data-property="${field}" data-category-input autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" name="${name}" aria-label="${label}" placeholder="جست‌وجو یا انتخاب دسته" /><div class="category-suggestions" role="listbox" hidden></div></div></td>`;
+        if (field === 'Ingredients') return `<td><div class="ingredient-editor"><input class="form-control form-control-sm" type="text" data-cell data-property="${field}" data-ingredient-input list="ingredient-names" name="${name}" aria-label="${label}" placeholder="پنیر، قارچ، سس" /><div class="ingredient-tokens" data-ingredient-preview aria-live="polite"></div></div></td>`;
+        const list = field === 'CategoryPath' ? ' list="category-paths"' : field === 'ParentPath' ? ' list="parent-paths"' : field === 'Ingredients' ? ' list="ingredient-names"' : '';
         const type = field === 'Price' || field === 'SortOrder' || field === 'EvaporationDurationMinutes' ? ' type="number" min="0"' : ' type="text"';
         return `<td><input class="form-control form-control-sm"${type} data-cell data-property="${field}" name="${name}" aria-label="${label}"${list} /></td>`;
     }
@@ -165,23 +333,82 @@
         row.dataset.rowKind = kind === 'categories' ? 'category' : 'item';
         row.innerHTML = definitions[kind].map(([field,label]) => makeCell(kind, field, label, body.rows.length)).join('') + '<td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="حذف ردیف">×</button></td>';
         body.appendChild(row);
+        row.querySelectorAll('[data-ingredient-input]').forEach(renderIngredientPreview);
+        if (kind === 'categories') refreshCategorySuggestions();
         return row;
+    }
+    function focusAndReveal(cell) {
+        if (!cell) return;
+        requestAnimationFrame(() => {
+            cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            cell.focus({ preventScroll: true });
+            cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
     }
     function reindex(body) {
         const kind = body.id === 'categories-grid' ? 'Categories' : 'Items';
         [...body.rows].forEach((row,index) => row.querySelectorAll('[data-cell]').forEach(cell => cell.name = `Input.${kind}[${index}].${cell.dataset.property}`));
     }
+    document.getElementById('categories-grid').addEventListener('input', refreshCategorySuggestions);
+    refreshCategorySuggestions();
+    document.querySelectorAll('[data-ingredient-input]').forEach(renderIngredientPreview);
+    document.addEventListener('focusin', event => {
+        const input = event.target.closest('[data-category-input]');
+        if (input) renderCategoryMenu(input);
+    });
+    document.addEventListener('focusout', event => {
+        const input = event.target.closest('[data-category-input]');
+        if (input) setTimeout(() => closeCategoryMenu(input), 120);
+    });
+    document.addEventListener('input', event => {
+        const categoryInput = event.target.closest('[data-category-input]');
+        if (categoryInput) renderCategoryMenu(categoryInput);
+        const ingredientInput = event.target.closest('[data-ingredient-input]');
+        if (ingredientInput) renderIngredientPreview(ingredientInput);
+    });
+    document.addEventListener('scroll', () => {
+        const input = document.activeElement?.closest?.('[data-category-input]');
+        const menu = input && getCategoryMenu(input);
+        if (menu && !menu.hidden) positionCategoryMenu(input, menu);
+    }, true);
+    window.addEventListener('resize', () => {
+        const input = document.activeElement?.closest?.('[data-category-input]');
+        const menu = input && getCategoryMenu(input);
+        if (menu && !menu.hidden) positionCategoryMenu(input, menu);
+    });
     document.addEventListener('click', event => {
         const add = event.target.closest('[data-add]');
-        if (add) { const row = addRow(add.dataset.add); row.querySelector('[data-cell]').focus(); return; }
+        if (add) { const row = addRow(add.dataset.add); focusAndReveal(row.querySelector('[data-cell]')); return; }
         const remove = event.target.closest('[data-remove-row]');
-        if (remove) { const body = remove.closest('tbody'); remove.closest('tr').remove(); reindex(body); }
+        if (remove) {
+            const row = remove.closest('tr'), body = row.closest('tbody');
+            row.querySelectorAll('[data-category-input]').forEach(input => input._categoryMenu?.remove());
+            row.remove(); reindex(body);
+            if (body.id === 'categories-grid') refreshCategorySuggestions();
+        }
     });
     document.addEventListener('keydown', event => {
         const cell = event.target;
+        const categoryInput = cell.closest?.('[data-category-input]');
+        if (categoryInput && event.key === 'ArrowDown') { event.preventDefault(); moveCategorySelection(categoryInput, 1); return; }
+        if (categoryInput && event.key === 'ArrowUp') { event.preventDefault(); moveCategorySelection(categoryInput, -1); return; }
+        if (categoryInput && event.key === 'Enter') {
+            event.preventDefault();
+            const menu = getCategoryMenu(categoryInput);
+            const active = menu?.querySelector('.category-suggestion.active');
+            const options = [...(menu?.querySelectorAll('.category-suggestion') ?? [])];
+            const exact = options.find(option => normalizedPath(option.textContent) === normalizedPath(categoryInput.value));
+            (active ?? exact ?? options[0])?.click();
+            return;
+        }
+        if (categoryInput && event.key === 'Escape') { closeCategoryMenu(categoryInput); return; }
         if (event.key !== 'Tab' || event.shiftKey || !cell.matches('[data-cell]')) return;
         const row = cell.closest('tr'), body = row.parentElement, cells = row.querySelectorAll('[data-cell]');
-        if (row === body.lastElementChild && cell === cells[cells.length - 1]) { event.preventDefault(); addRow(body.id === 'categories-grid' ? 'categories' : 'items').querySelector('[data-cell]').focus(); }
+        if (row === body.lastElementChild && cell === cells[cells.length - 1]) {
+            event.preventDefault();
+            const newRow = addRow(body.id === 'categories-grid' ? 'categories' : 'items');
+            focusAndReveal(newRow.querySelector('[data-cell]'));
+        }
     });
     document.addEventListener('change', async event => {
         const fileInput = event.target.closest('[data-image-upload]');
@@ -212,6 +439,8 @@
             let row = body.rows[rowIndex + offset]; if (!row) row = addRow(body.id === 'categories-grid' ? 'categories' : 'items');
             const cells = [...row.querySelectorAll('[data-cell]')]; values.forEach((value, i) => { if (cells[colIndex + i] && cells[colIndex + i].tagName !== 'SELECT') cells[colIndex + i].value = value; });
         });
+        if (body.id === 'categories-grid') refreshCategorySuggestions();
+        body.querySelectorAll('[data-ingredient-input]').forEach(renderIngredientPreview);
     });
     document.getElementById('preview-button').addEventListener('click', () => {
         const rows = [...document.querySelectorAll('#items-grid tr')].map(row => Object.fromEntries([...row.querySelectorAll('[data-cell]')].map(input => [input.dataset.property, input.value]))).filter(row => row.Name?.trim());
