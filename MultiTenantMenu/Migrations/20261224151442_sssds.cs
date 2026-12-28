@@ -12,95 +12,60 @@ namespace MultiTenantMenu.Migrations
         {
             migrationBuilder.DropIndex(
                 name: "IX_MenuItems_TenantId",
+                schema: "dbo",
                 table: "MenuItems");
 
             migrationBuilder.DropIndex(
                 name: "IX_MenuCategories_TenantId",
+                schema: "dbo",
                 table: "MenuCategories");
 
             migrationBuilder.RenameTable(
-                name: "Themes",
-                newName: "Themes",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
-                name: "ThemeDefaultSettings",
-                newName: "ThemeDefaultSettings",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
-                name: "TenantUsers",
-                newName: "TenantUsers",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
-                name: "TenantThemeSettings",
-                newName: "TenantThemeSettings",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
-                name: "Tenants",
-                newName: "Tenants",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
                 name: "TenantOrderSettings",
+                schema: "m.astaraki",
                 newName: "TenantOrderSettings",
                 newSchema: "dbo");
 
             migrationBuilder.RenameTable(
                 name: "Plans",
+                schema: "m.astaraki",
                 newName: "Plans",
                 newSchema: "dbo");
 
             migrationBuilder.RenameTable(
                 name: "PlanFeatures",
+                schema: "m.astaraki",
                 newName: "PlanFeatures",
                 newSchema: "dbo");
 
             migrationBuilder.RenameTable(
                 name: "Orders",
+                schema: "m.astaraki",
                 newName: "Orders",
                 newSchema: "dbo");
 
             migrationBuilder.RenameTable(
                 name: "OrderItems",
+                schema: "m.astaraki",
                 newName: "OrderItems",
                 newSchema: "dbo");
 
             migrationBuilder.RenameTable(
-                name: "MenuViewLogs",
-                newName: "MenuViewLogs",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
-                name: "MenuItems",
-                newName: "MenuItems",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
                 name: "MenuItemIngredients",
+                schema: "m.astaraki",
                 newName: "MenuItemIngredients",
                 newSchema: "dbo");
 
             migrationBuilder.RenameTable(
-                name: "MenuCategories",
-                newName: "MenuCategories",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
                 name: "Ingredients",
+                schema: "m.astaraki",
                 newName: "Ingredients",
                 newSchema: "dbo");
 
             migrationBuilder.RenameTable(
                 name: "Features",
+                schema: "m.astaraki",
                 newName: "Features",
-                newSchema: "dbo");
-
-            migrationBuilder.RenameTable(
-                name: "AdminUsers",
-                newName: "AdminUsers",
                 newSchema: "dbo");
 
             migrationBuilder.RenameIndex(

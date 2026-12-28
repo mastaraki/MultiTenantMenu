@@ -9,6 +9,7 @@ namespace MultiTenantMenu.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.UpdateData(
+                schema: "dbo",
                 table: "ThemeDefaultSettings",
                 keyColumn: "Id",
                 keyValue: 5,
@@ -41,6 +42,7 @@ namespace MultiTenantMenu.Migrations
                 """);
 
             migrationBuilder.UpdateData(
+                schema: "dbo",
                 table: "ThemeDefaultSettings",
                 keyColumn: "Id",
                 keyValue: 5,
