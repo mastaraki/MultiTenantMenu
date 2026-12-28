@@ -85,6 +85,7 @@
                                     else
                                     {
                                         <li><a class="dropdown-item text-success" asp-page="./QrCode" asp-page-handler="Image" asp-route-tenantId="@item.Id" target="_blank">مشاهده QR</a></li>
+                                        <li><a class="dropdown-item text-primary" asp-page="./QrCode" asp-page-handler="Generate" asp-route-tenantId="@item.Id">بازسازی QR پایدار</a></li>
                                         <li><a class="dropdown-item text-danger" asp-page="./QrCode" asp-page-handler="Delete" asp-route-tenantId="@item.Id" onclick="return confirm('آیا از حذف کد QR مطمئن هستید؟');">حذف QR</a></li>
                                     }
 

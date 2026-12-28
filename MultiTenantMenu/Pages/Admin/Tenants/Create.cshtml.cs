@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.Tanents;
+using MultiTenantMenu.Services;
 
 namespace MultiTenantMenu.Pages.Admin.Tenants;
 
@@ -56,6 +57,13 @@ public class CreateModel : PageModel
             return Page();
         }
 
+        if (!await ValidateRouteValuesAsync())
+        {
+            await LoadLookupsAsync();
+            TempData["Error"] = "یکی از آدرس‌ها قبلاً برای Tenant دیگری استفاده شده است.";
+            return Page();
+        }
+
         // اعتبارسنجی پلن
         var planExists = await _db.Plans.AnyAsync(p => p.Id == TenantDto.PlanId);
         if (!planExists)
@@ -86,9 +94,13 @@ public class CreateModel : PageModel
         var tenant = new Data.Entities.Tenant
         {
             Name = TenantDto.Name,
-            Subdomain = TenantDto.Subdomain,
-            CustomDomain = TenantDto.CustomDomain,
-            Slug = TenantDto.Slug,
+            Subdomain = string.IsNullOrWhiteSpace(TenantDto.Subdomain)
+                ? null
+                : TenantRouteNormalizer.NormalizeSubdomain(TenantDto.Subdomain),
+            CustomDomain = string.IsNullOrWhiteSpace(TenantDto.CustomDomain)
+                ? null
+                : TenantRouteNormalizer.NormalizeCustomDomain(TenantDto.CustomDomain),
+            Slug = TenantRouteNormalizer.NormalizeSlug(TenantDto.Slug),
             Phone = TenantDto.Phone,
             Address = TenantDto.Address,
             Instagram = TenantDto.Instagram,
@@ -204,6 +216,67 @@ public class CreateModel : PageModel
 
             throw;
         }
+    }
+
+    private async Task<bool> ValidateRouteValuesAsync()
+    {
+        var isValid = true;
+
+        var slug = TenantRouteNormalizer.NormalizeSlug(TenantDto.Slug);
+        if (string.IsNullOrWhiteSpace(slug) || await IsRouteTakenAsync(
+                Data.Entities.TenantRouteType.Slug, slug))
+        {
+            ModelState.AddModelError("TenantDto.Slug", "این اسلاگ قبلاً استفاده شده است.");
+            isValid = false;
+        }
+
+        var subdomain = string.IsNullOrWhiteSpace(TenantDto.Subdomain)
+            ? null
+            : TenantRouteNormalizer.NormalizeSubdomain(TenantDto.Subdomain);
+        if (!string.IsNullOrWhiteSpace(subdomain) && await IsRouteTakenAsync(
+                Data.Entities.TenantRouteType.Subdomain, subdomain))
+        {
+            ModelState.AddModelError("TenantDto.Subdomain", "این ساب‌دامین قبلاً استفاده شده است.");
+            isValid = false;
+        }
+
+        var customDomain = string.IsNullOrWhiteSpace(TenantDto.CustomDomain)
+            ? null
+            : TenantRouteNormalizer.NormalizeCustomDomain(TenantDto.CustomDomain);
+        if (!string.IsNullOrWhiteSpace(customDomain) && await IsRouteTakenAsync(
+                Data.Entities.TenantRouteType.CustomDomain, customDomain))
+        {
+            ModelState.AddModelError("TenantDto.CustomDomain", "این دامنه قبلاً استفاده شده است.");
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    private async Task<bool> IsRouteTakenAsync(
+        Data.Entities.TenantRouteType routeType,
+        string value)
+    {
+        var currentRouteTaken = routeType switch
+        {
+            Data.Entities.TenantRouteType.Slug => await _db.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.Slug == value),
+            Data.Entities.TenantRouteType.Subdomain => await _db.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.Subdomain == value),
+            Data.Entities.TenantRouteType.CustomDomain => await _db.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.CustomDomain == value),
+            _ => false
+        };
+
+        if (currentRouteTaken)
+            return true;
+
+        return await _db.TenantRouteAliases.AnyAsync(a =>
+            a.RouteType == routeType &&
+            a.Value == value);
     }
 }
 

@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
+using MultiTenantMenu.Services;
 using MultiTenantMenu.Tenant;
-using QRCoder;
 
 namespace MultiTenantMenu.Pages.Panel.Settings;
 
@@ -10,45 +11,66 @@ public class QRCodeModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly TenantContext _tenant;
-    private readonly IWebHostEnvironment _env;
+    private readonly ITenantQrCodeService _qrCodeService;
 
-    public string QRPath { get; set; }
+    public string? QRPath { get; private set; }
+    public bool HasQrCode { get; private set; }
 
-    public QRCodeModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env)
+    public QRCodeModel(
+        AppDbContext db,
+        TenantContext tenant,
+        ITenantQrCodeService qrCodeService)
     {
         _db = db;
         _tenant = tenant;
-        _env = env;
+        _qrCodeService = qrCodeService;
     }
 
-    public void OnGet()
+    public async Task OnGetAsync()
     {
-        var tanantId = _tenant.CurrentTenant.Id;
-        QRPath = $"/qrcodes/tenant_{tanantId}/menu.png";
+        var tenantId = _tenant.CurrentTenant?.Id;
+        if (tenantId == null)
+            return;
+
+        HasQrCode = await _db.Tenants
+            .Where(t => t.Id == tenantId.Value)
+            .Select(t => t.QrCodeImage != null)
+            .FirstOrDefaultAsync();
+
+        if (HasQrCode)
+            QRPath = Url.Page("/Panel/Settings/QRCode", "Image");
     }
 
-    public async Task<IActionResult> OnPost()
+    public async Task<IActionResult> OnGetImageAsync()
     {
-        var tanant = await _db.Tenants.FindAsync(_tenant.CurrentTenant.Id);
+        var tenantId = _tenant.CurrentTenant?.Id;
+        if (tenantId == null)
+            return NotFound();
 
-        string menuUrl = tanant.CustomDomain ?? $"https://{tanant.Subdomain}.yourdomain.com";
+        var qrImage = await _db.Tenants
+            .Where(t => t.Id == tenantId.Value)
+            .Select(t => t.QrCodeImage)
+            .FirstOrDefaultAsync();
 
-        var qrGenerator = new QRCodeGenerator();
-        var qrCodeData = qrGenerator.CreateQrCode(menuUrl, QRCodeGenerator.ECCLevel.Q);
+        return qrImage is { Length: > 0 }
+            ? File(qrImage, "image/png")
+            : NotFound();
+    }
 
-        var qrCode = new QRCode(qrCodeData);
-        using var bitmap = qrCode.GetGraphic(20);
+    public async Task<IActionResult> OnPostAsync()
+    {
+        var tenantId = _tenant.CurrentTenant?.Id;
+        if (tenantId == null)
+            return NotFound();
 
-        var folder = $"/qrcodes/tenant_{tanant.Id}/";
-        var serverFolder = Path.Combine(_env.WebRootPath, folder.Trim('/'));
+        var tenant = await _db.Tenants.FindAsync(tenantId.Value);
+        if (tenant == null)
+            return NotFound();
 
-        if (!Directory.Exists(serverFolder))
-            Directory.CreateDirectory(serverFolder);
+        // تولید دوباره فقط تصویر را عوض می‌کند؛ کلید ثابت Tenant تغییر نمی‌کند.
+        tenant.QrCodeImage = _qrCodeService.GeneratePng(tenant);
+        await _db.SaveChangesAsync();
 
-        var savePath = Path.Combine(serverFolder, "menu.png");
-
-        bitmap.Save(savePath);
-
-        return RedirectToPage("QRCode");
+        return RedirectToPage();
     }
 }

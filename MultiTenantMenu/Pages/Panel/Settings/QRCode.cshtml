@@ -5,9 +5,13 @@
 
 <p>بارکد زیر مشتری را به منوی آنلاین هدایت می‌کند:</p>
 
-@if (!string.IsNullOrEmpty(Model.QRPath))
+@if (Model.HasQrCode && !string.IsNullOrEmpty(Model.QRPath))
 {
     <img src="@Model.QRPath" width="250" />
+}
+else
+{
+    <p>QR هنوز ساخته نشده است.</p>
 }
 
 <form method="post">

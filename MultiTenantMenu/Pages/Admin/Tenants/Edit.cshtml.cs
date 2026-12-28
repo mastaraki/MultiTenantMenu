@@ -94,6 +94,13 @@ public class EditModel : PageModel
             return RedirectToPage("./Index");
         }
 
+        if (!await ValidateRouteValuesAsync(tenant))
+        {
+            TempData["Error"] = "آدرس واردشده قبلاً برای Tenant دیگری استفاده شده است.";
+            await LoadLookupsAsync();
+            return Page();
+        }
+
         // ۲. اعتبارسنجی تنظیمات سفارش بر اساس قابلیتهای پلن انتخابشده
         EnsureThreeRows();
         await LoadFeatureFlagsAsync(TenantDto.PlanId);
@@ -192,6 +199,9 @@ public class EditModel : PageModel
             await LoadLookupsAsync();
             return Page();
         }
+
+        // مسیرهای قبلی را قبل از تغییر نگه می‌داریم تا لینک‌ها و QRهای قدیمی معتبر بمانند.
+        await PreservePreviousRoutesAsync(tenant);
 
         // ۴. بهروزرسانی مشخصات متنی + پلن
         UpdateEntity(tenant);
@@ -385,9 +395,13 @@ public class EditModel : PageModel
     private void UpdateEntity(Data.Entities.Tenant tenant)
     {
         tenant.Name = TenantDto.Name;
-        tenant.Slug = TenantDto.Slug;
-        tenant.Subdomain = TenantDto.Subdomain;
-        tenant.CustomDomain = TenantDto.CustomDomain;
+        tenant.Slug = TenantRouteNormalizer.NormalizeSlug(TenantDto.Slug);
+        tenant.Subdomain = string.IsNullOrWhiteSpace(TenantDto.Subdomain)
+            ? null
+            : TenantRouteNormalizer.NormalizeSubdomain(TenantDto.Subdomain);
+        tenant.CustomDomain = string.IsNullOrWhiteSpace(TenantDto.CustomDomain)
+            ? null
+            : TenantRouteNormalizer.NormalizeCustomDomain(TenantDto.CustomDomain);
         tenant.WebSite = TenantDto.Website;
         tenant.Instagram = TenantDto.Instagram;
         tenant.Telegram = TenantDto.Telegram;
@@ -399,6 +413,124 @@ public class EditModel : PageModel
         tenant.IsActive = TenantDto.IsActive;
         // ThemeId در خود متد OnPost مدیریت شد تا تغییرات تم بررسی شود
         // PlanId هم در OnPost ست شد
+    }
+
+    private async Task<bool> ValidateRouteValuesAsync(Data.Entities.Tenant tenant)
+    {
+        var isValid = true;
+
+        var slug = TenantRouteNormalizer.NormalizeSlug(TenantDto.Slug);
+        if (string.IsNullOrWhiteSpace(slug) || await IsRouteTakenAsync(
+                Data.Entities.TenantRouteType.Slug, slug, tenant.Id))
+        {
+            ModelState.AddModelError("TenantDto.Slug", "این اسلاگ قبلاً استفاده شده است.");
+            isValid = false;
+        }
+
+        var subdomain = string.IsNullOrWhiteSpace(TenantDto.Subdomain)
+            ? null
+            : TenantRouteNormalizer.NormalizeSubdomain(TenantDto.Subdomain);
+        if (!string.IsNullOrWhiteSpace(subdomain) && await IsRouteTakenAsync(
+                Data.Entities.TenantRouteType.Subdomain, subdomain, tenant.Id))
+        {
+            ModelState.AddModelError("TenantDto.Subdomain", "این ساب‌دامین قبلاً استفاده شده است.");
+            isValid = false;
+        }
+
+        var customDomain = string.IsNullOrWhiteSpace(TenantDto.CustomDomain)
+            ? null
+            : TenantRouteNormalizer.NormalizeCustomDomain(TenantDto.CustomDomain);
+        if (!string.IsNullOrWhiteSpace(customDomain) && await IsRouteTakenAsync(
+                Data.Entities.TenantRouteType.CustomDomain, customDomain, tenant.Id))
+        {
+            ModelState.AddModelError("TenantDto.CustomDomain", "این دامنه قبلاً استفاده شده است.");
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    private async Task<bool> IsRouteTakenAsync(
+        Data.Entities.TenantRouteType routeType,
+        string value,
+        int tenantId)
+    {
+        var currentRouteTaken = routeType switch
+        {
+            Data.Entities.TenantRouteType.Slug => await _db.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.Id != tenantId && t.Slug == value),
+            Data.Entities.TenantRouteType.Subdomain => await _db.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.Id != tenantId && t.Subdomain == value),
+            Data.Entities.TenantRouteType.CustomDomain => await _db.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.Id != tenantId && t.CustomDomain == value),
+            _ => false
+        };
+
+        if (currentRouteTaken)
+            return true;
+
+        return await _db.TenantRouteAliases.AnyAsync(a =>
+            a.TenantId != tenantId &&
+            a.RouteType == routeType &&
+            a.Value == value);
+    }
+
+    private async Task PreservePreviousRoutesAsync(Data.Entities.Tenant tenant)
+    {
+        await PreserveRouteAliasAsync(
+            tenant.Id,
+            Data.Entities.TenantRouteType.Slug,
+            tenant.Slug,
+            TenantDto.Slug);
+
+        await PreserveRouteAliasAsync(
+            tenant.Id,
+            Data.Entities.TenantRouteType.Subdomain,
+            tenant.Subdomain,
+            TenantDto.Subdomain);
+
+        await PreserveRouteAliasAsync(
+            tenant.Id,
+            Data.Entities.TenantRouteType.CustomDomain,
+            tenant.CustomDomain,
+            TenantDto.CustomDomain);
+    }
+
+    private async Task PreserveRouteAliasAsync(
+        int tenantId,
+        Data.Entities.TenantRouteType routeType,
+        string? previousValue,
+        string? nextValue)
+    {
+        if (string.IsNullOrWhiteSpace(previousValue))
+            return;
+
+        var previous = TenantRouteNormalizer.Normalize(routeType, previousValue);
+        var next = string.IsNullOrWhiteSpace(nextValue)
+            ? string.Empty
+            : TenantRouteNormalizer.Normalize(routeType, nextValue);
+
+        if (previous.Length == 0 || string.Equals(previous, next, StringComparison.Ordinal))
+            return;
+
+        var alreadySaved = await _db.TenantRouteAliases.AnyAsync(a =>
+            a.TenantId == tenantId &&
+            a.RouteType == routeType &&
+            a.Value == previous);
+
+        if (!alreadySaved)
+        {
+            _db.TenantRouteAliases.Add(new Data.Entities.TenantRouteAlias
+            {
+                TenantId = tenantId,
+                RouteType = routeType,
+                Value = previous,
+                CreatedAtUtc = DateTime.UtcNow
+            });
+        }
     }
 }
 

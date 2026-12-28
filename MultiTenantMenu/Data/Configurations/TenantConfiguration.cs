@@ -15,6 +15,14 @@ public class TenantConfiguration : IEntityTypeConfiguration<Entities.Tenant>
         // پیش‌فرض PlanId = 1 (Bronze)
         b.Property(t => t.PlanId).HasDefaultValue(1);
 
+        // QR باید همیشه با یک کلید یکتا و مستقل از آدرس‌های قابل ویرایش Tenant شناخته شود.
+        b.Property(t => t.QrPublicKey)
+            .HasDefaultValueSql("NEWID()");
+
+        b.HasIndex(t => t.QrPublicKey)
+            .IsUnique()
+            .HasDatabaseName("IX_Tenants_QrPublicKey");
+
         // Tenant → Theme
         b.HasOne(t => t.Theme)
             .WithMany(th => th.Tenants)

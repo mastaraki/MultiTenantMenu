@@ -100,21 +100,26 @@
                 {
                     <div class="py-5">
                         <p class="text-muted mb-3">QR Code هنوز ساخته نشده است</p>
-                        <a asp-page="./GenerateQr" asp-route-tenantId="@Model.Tenant.Id" class="btn btn-primary btn-modern">
+                        <a asp-page="./QrCode" asp-page-handler="Generate" asp-route-tenantId="@Model.Tenant.Id" class="btn btn-primary btn-modern">
                             ساخت QR Code
                         </a>
                     </div>
                 }
                 else
                 {
-                    <img src="/Admin/Tenants/QrImage?id=@Model.Tenant.Id"
+                    <img src="@Url.Page("./QrCode", "Image", new { tenantId = Model.Tenant.Id })"
                          class="img-fluid rounded-4 border p-2 mb-3 shadow-sm"
                          style="max-width:220px;" />
 
                     <div class="d-flex justify-content-center gap-3 flex-wrap">
-                        <a asp-page-handler="DownloadQr" asp-route-tenentId="@Model.Tenant.Id"
+                        <a asp-page-handler="DownloadQr" asp-route-tenantId="@Model.Tenant.Id"
                            class="btn btn-success btn-modern px-4">
                             <i class="bi bi-download ms-1"></i> دانلود QR
+                        </a>
+
+                        <a asp-page="./QrCode" asp-page-handler="Generate" asp-route-tenantId="@Model.Tenant.Id"
+                           class="btn btn-outline-secondary btn-modern px-4">
+                            بازسازی QR پایدار
                         </a>
 
                         <a href="@Model.MenuUrl" target="_blank" class="btn btn-outline-primary btn-modern px-4">

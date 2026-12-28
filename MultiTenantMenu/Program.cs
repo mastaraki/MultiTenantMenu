@@ -45,6 +45,7 @@ try
     builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
     builder.Services.AddScoped<ITenantAuthService, TenantAuthService>();
     builder.Services.AddScoped<ITenantUrlBuilder, TenantUrlBuilder>();
+    builder.Services.AddScoped<ITenantQrCodeService, TenantQrCodeService>();
     builder.Services.AddScoped<ITenantUsageTracker, TenantUsageTracker>();
     builder.Services.AddScoped<ITenantFeatureService, TenantFeatureService>();
     builder.Services.AddScoped<FeatureService>();

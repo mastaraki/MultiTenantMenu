@@ -2,19 +2,18 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Services;
-using QRCoder;
 
 namespace MultiTenantMenu.Pages.Admin.Tenants
 {
     public class QrCodeModel : PageModel
     {
         private readonly AppDbContext _context;
-        private readonly ITenantUrlBuilder _urlBuilder;
+        private readonly ITenantQrCodeService _qrCodeService;
 
-        public QrCodeModel(AppDbContext context, ITenantUrlBuilder urlBuilder)
+        public QrCodeModel(AppDbContext context, ITenantQrCodeService qrCodeService)
         {
             _context = context;
-            _urlBuilder = urlBuilder;
+            _qrCodeService = qrCodeService;
         }
 
         // ۱. مشاهده تصویر QR (به عنوان عکس)
@@ -37,22 +36,11 @@ namespace MultiTenantMenu.Pages.Admin.Tenants
             if (tenant == null)
                 return NotFound();
 
-            if (tenant.QrCodeImage != null)
-            {
-                TempData["Error"] = "کد کیوآر قبلاً ایجاد شده است.";
-                return RedirectToPage("/Admin/Tenants/Index");
-            }
-
-            var menuUrl = _urlBuilder.BuildMenuUrl(tenant);
-
-            using var qrGenerator = new QRCodeGenerator();
-            using var qrData = qrGenerator.CreateQrCode(menuUrl, QRCodeGenerator.ECCLevel.Q);
-            var qrCode = new PngByteQRCode(qrData);
-
-            tenant.QrCodeImage = qrCode.GetGraphic(10);
+            // تولید مجدد فقط تصویر را عوض می‌کند؛ QrPublicKey ثابت می‌ماند.
+            tenant.QrCodeImage = _qrCodeService.GeneratePng(tenant);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "کد QR با موفقیت ایجاد شد.";
+            TempData["Success"] = "کد QR پایدار با موفقیت ایجاد یا بروزرسانی شد.";
             return RedirectToPage("/Admin/Tenants/Index");
         }
 

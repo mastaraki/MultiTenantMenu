@@ -9,5 +9,7 @@
     string? subdomain,
     string? customDomain);
 
+        Task<Data.Entities.Tenant?> ResolveByQrKeyAsync(Guid qrPublicKey);
+
     }
 }

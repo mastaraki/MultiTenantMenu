@@ -39,6 +39,9 @@ namespace MultiTenantMenu.Data.Entities
 
         public string DefaultLanguage { get; set; } = "fa";
 
+        // این کلید هویت ثابت QR است و به نام، اسلاگ، ساب‌دامین یا دامنه وابسته نیست.
+        public Guid QrPublicKey { get; set; } = Guid.NewGuid();
+
         public byte[]? QrCodeImage { get; set; }
 
         public int PlanId { get; set; } = 1;          // جدید

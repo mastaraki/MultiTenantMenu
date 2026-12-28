@@ -59,9 +59,9 @@ public class DetailsModel : PageModel
 
 
 
-    public IActionResult OnGetDownloadQr(int tenentId)
+    public IActionResult OnGetDownloadQr(int tenantId)
     {
-        var tenant = _context.Tenants.Find(tenentId);
+        var tenant = _context.Tenants.Find(tenantId);
         if (tenant == null || tenant.QrCodeImage == null)
         {
             TempData["Error"] = "اطلاعات یافت نشد.";

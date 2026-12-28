@@ -552,6 +552,11 @@ namespace MultiTenantMenu.Migrations
                     b.Property<byte[]>("QrCodeImage")
                         .HasColumnType("varbinary(max)");
 
+                    b.Property<Guid>("QrPublicKey")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -577,6 +582,10 @@ namespace MultiTenantMenu.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PlanId");
+
+                    b.HasIndex("QrPublicKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Tenants_QrPublicKey");
 
                     b.HasIndex("ThemeId");
 
@@ -653,6 +662,42 @@ namespace MultiTenantMenu.Migrations
                         .IsUnique();
 
                     b.ToTable("TenantPaymentMethods", "dbo");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantRouteAlias", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("RouteType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RouteType", "Value")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantRouteAliases_RouteType_Value");
+
+                    b.HasIndex("TenantId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_TenantRouteAliases_TenantId_CreatedAtUtc");
+
+                    b.ToTable("TenantRouteAliases", "dbo");
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantThemeSetting", b =>
@@ -1079,6 +1124,17 @@ namespace MultiTenantMenu.Migrations
                 });
 
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantPaymentMethod", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.TenantRouteAlias", b =>
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
                         .WithMany()

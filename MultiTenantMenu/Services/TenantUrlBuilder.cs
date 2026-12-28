@@ -1,16 +1,12 @@
-﻿namespace MultiTenantMenu.Services
+namespace MultiTenantMenu.Services
 {
     public class TenantUrlBuilder : ITenantUrlBuilder
     {
-        private readonly IWebHostEnvironment _env;
-        private readonly IHttpContextAccessor _httpContextAccessor; // اضافه کردن این
+        private readonly IConfiguration _configuration;
 
-        private const string BaseDomain = "kafenu.ir";
-
-        public TenantUrlBuilder(IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor)
+        public TenantUrlBuilder(IConfiguration configuration)
         {
-            _env = env;
-            _httpContextAccessor = httpContextAccessor;
+            _configuration = configuration;
         }
 
         public string BuildMenuUrl(Data.Entities.Tenant tenant)
@@ -18,33 +14,54 @@
             if (tenant == null)
                 throw new ArgumentNullException(nameof(tenant));
 
-            // ✅ حالت Development: آدرس را داینامیک از Request بگیر
-            if (_env.IsDevelopment())
-            {
-                var request = _httpContextAccessor.HttpContext?.Request;
-
-                // اگر به هر دلیلی Context در دسترس نبود، برو سراغ پیش‌فرض
-                var baseUrl = request != null
-                    ? $"{request.Scheme}://{request.Host}"
-                    : "http://localhost:5019";
-
-                if (!string.IsNullOrWhiteSpace(tenant.Slug))
-                    return $"{baseUrl}/menu/{tenant.Slug}";
-
-                return $"{baseUrl}/menu";
-            }
-
-            // ✅ حالت Production (بدون تغییر)
             if (!string.IsNullOrWhiteSpace(tenant.CustomDomain))
-                return $"https://{tenant.CustomDomain}/menu";
+                return $"https://{TenantRouteNormalizer.NormalizeCustomDomain(tenant.CustomDomain)}/menu";
 
             if (!string.IsNullOrWhiteSpace(tenant.Subdomain))
-                return $"https://{tenant.Subdomain}.{BaseDomain}/menu";
+            {
+                var subdomain = TenantRouteNormalizer.NormalizeSubdomain(tenant.Subdomain);
+                return $"{PlatformBaseUri.Scheme}://{subdomain}.{PlatformBaseUri.Host}{PortSuffix}/menu";
+            }
 
             if (!string.IsNullOrWhiteSpace(tenant.Slug))
-                return $"https://{BaseDomain}/menu/{tenant.Slug}";
+                return $"{PlatformBaseUrl}/menu/{Uri.EscapeDataString(TenantRouteNormalizer.NormalizeSlug(tenant.Slug))}";
 
             throw new InvalidOperationException($"Tenant ({tenant.Id}) configuration is invalid.");
         }
+
+        public string BuildQrUrl(Data.Entities.Tenant tenant)
+        {
+            if (tenant == null)
+                throw new ArgumentNullException(nameof(tenant));
+
+            if (tenant.QrPublicKey == Guid.Empty)
+                throw new InvalidOperationException($"Tenant ({tenant.Id}) does not have a QR public key.");
+
+            return $"{QrBaseUrl}/q/{tenant.QrPublicKey:N}";
+        }
+
+        private string PlatformBaseUrl =>
+            GetBaseUrl("TenantRouting:PlatformBaseUrl", "https://kafenu.ir");
+
+        private string QrBaseUrl =>
+            GetBaseUrl("TenantRouting:QrBaseUrl", PlatformBaseUrl);
+
+        private Uri PlatformBaseUri => new(PlatformBaseUrl);
+
+        private string PortSuffix =>
+            PlatformBaseUri.IsDefaultPort ? string.Empty : $":{PlatformBaseUri.Port}";
+
+        private string GetBaseUrl(string key, string fallback)
+        {
+            var value = _configuration[key];
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                uri = new Uri(fallback);
+            }
+
+            return uri.GetLeftPart(UriPartial.Authority).TrimEnd('/');
+        }
+
     }
 }

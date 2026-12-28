@@ -18,6 +18,7 @@ namespace MultiTenantMenu.Data
         public int CurrentTenantId => _tenant.CurrentTenant?.Id ?? 0;
 
         public DbSet<Entities.Tenant> Tenants { get; set; }
+        public DbSet<TenantRouteAlias> TenantRouteAliases { get; set; }
         public DbSet<TenantUser> TenantUsers { get; set; }
         public DbSet<Customer> Customers { get; set; }
 
