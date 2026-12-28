@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace MultiTenantMenu.Data.Entities
 {
@@ -16,7 +17,11 @@ namespace MultiTenantMenu.Data.Entities
 
 
 
+
     }
 
 
-}
+}    
+
+
+

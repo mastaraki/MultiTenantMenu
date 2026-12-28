@@ -19,6 +19,8 @@ namespace MultiTenantMenu.Data
 
         public DbSet<Entities.Tenant> Tenants { get; set; }
         public DbSet<TenantUser> TenantUsers { get; set; }
+        public DbSet<Customer> Customers { get; set; }
+
         public DbSet<TenantThemeSetting> TenantThemeSettings { get; set; }
         public DbSet<TenantUsageStat> TenantUsageStats { get; set; }
         public DbSet<TenantOrderSetting> TenantOrderSettings { get; set; }

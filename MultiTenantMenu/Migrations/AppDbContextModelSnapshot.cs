@@ -89,6 +89,38 @@ namespace MultiTenantMenu.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Customer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "PhoneNumber")
+                        .IsUnique();
+
+                    b.ToTable("Customers", "dbo");
+                });
+
             modelBuilder.Entity("MultiTenantMenu.Data.Entities.Feature", b =>
                 {
                     b.Property<int>("Id")
@@ -883,6 +915,17 @@ namespace MultiTenantMenu.Migrations
                 {
                     b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
                         .WithMany("MenuViewLogs")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("MultiTenantMenu.Data.Entities.Customer", b =>
+                {
+                    b.HasOne("MultiTenantMenu.Data.Entities.Tenant", "Tenant")
+                        .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
