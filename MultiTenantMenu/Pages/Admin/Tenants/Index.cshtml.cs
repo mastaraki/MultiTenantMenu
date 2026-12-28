@@ -4,14 +4,20 @@ using Microsoft.EntityFrameworkCore;
 using MultiTenantMenu.Data;
 using MultiTenantMenu.Data.Dtos.Tanents;
 using MultiTenantMenu.Helpers;
+using MultiTenantMenu.Services;
 
 namespace MultiTenantMenu.Pages.Admin.Tenants;
 
 public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
+    private readonly ITenantUrlBuilder _urlBuilder;
 
-    public IndexModel(AppDbContext db) => _db = db;
+    public IndexModel(AppDbContext db, ITenantUrlBuilder urlBuilder)
+    {
+        _db = db;
+        _urlBuilder = urlBuilder;
+    }
 
     public PaginatedList<TenantDto> TenantDto { get; set; }
 
@@ -33,7 +39,9 @@ public class IndexModel : PageModel
             {
                 Id = t.Id,
                 Name = t.Name,
-                Subdomain = t.Subdomain,
+                Subdomain = t.Subdomain ?? string.Empty,
+                Slug = t.Slug,
+                CustomDomain = t.CustomDomain,
                 Theme = t.Theme.Name,
                 IsActive = t.IsActive,
                 ImagePath = t.ImagePath, // <--- اضافه کردن این خط (مطمئن شوید در TenantDto وجود دارد)
@@ -43,6 +51,25 @@ public class IndexModel : PageModel
 
         // از PageIndex کلاس استفاده می‌کنیم
         TenantDto = await PaginatedList<TenantDto>.CreateAsync(query, PageIndex, pageSize);
+
+        foreach (var tenant in TenantDto)
+        {
+            if (string.IsNullOrWhiteSpace(tenant.CustomDomain) &&
+                string.IsNullOrWhiteSpace(tenant.Subdomain) &&
+                string.IsNullOrWhiteSpace(tenant.Slug))
+            {
+                continue;
+            }
+
+            tenant.MenuUrl = _urlBuilder.BuildMenuUrl(new Data.Entities.Tenant
+            {
+                Id = tenant.Id,
+                Name = tenant.Name,
+                Slug = tenant.Slug,
+                Subdomain = tenant.Subdomain,
+                CustomDomain = tenant.CustomDomain
+            });
+        }
     }
 
 }

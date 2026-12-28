@@ -69,14 +69,17 @@
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" asp-page="./Details" asp-route-id="@item.Id">جزئیات</a></li>
                                     <li><a class="dropdown-item" asp-page="./Edit" asp-route-id="@item.Id">ویرایش</a></li>
+                                    <li><hr class="dropdown-divider"></li>                                   
+                                    <li><a class="dropdown-item" asp-page="/Admin/MenuCategories/Index" asp-route-tenantId="@item.Id">مدیریت منوها</a></li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item" asp-page="/Admin/MenuCategories/Index" asp-route-tenantId="@item.Id">دسته‌بندی‌ها</a></li>
-                                    <li><a class="dropdown-item" asp-page="/Admin/MenuItems/Index" asp-route-tenantId="@item.Id">آیتم‌ها</a></li>
-                                    <li><a class="dropdown-item" asp-page="/Admin/BulkMenuImport" asp-route-tenantId="@item.Id"><i class="bi bi-upload me-1"></i> ورود گروهی منو</a></li>
-                                    <li><a class="dropdown-item" asp-page="/Admin/BulkMenuEdit" asp-route-tenantId="@item.Id"><i class="bi bi-pencil-square me-1"></i> ویرایش گروهی منو</a></li>
-                                    <li><a class="dropdown-item" asp-page="/Admin/TenantThemeSettings/Index" asp-route-tenantId="@item.Id">تنظیمات تم</a></li>
-                                    <a asp-page="./Payments" asp-route-id="@item.Id" class="btn btn-sm btn-outline-success"> تنظیمات پرداخت</a>
-                                    <li><hr class="dropdown-divider"></li>
+                                    @if (!string.IsNullOrWhiteSpace(item.MenuUrl))
+                                    {
+                                        <li>
+                                            <a class="dropdown-item text-primary" href="@item.MenuUrl" target="_blank" rel="noopener">
+                                                <i class="bi bi-eye me-1"></i> مشاهده منو
+                                            </a>
+                                        </li>
+                                    }
 
                                     @if (!item.HasQrCode)
                                     {
@@ -90,6 +93,14 @@
                                     }
 
                                     <li><hr class="dropdown-divider"></li>
+
+                                    <li><a class="dropdown-item" asp-page="/Admin/TenantThemeSettings/Index" asp-route-tenantId="@item.Id">تنظیمات تم</a></li>
+                                  
+                                    <li><a class="dropdown-item text-success" asp-page="./Payments" asp-route-id="@item.Id">
+                                        <i class="bi bi-credit-card me-1"></i> تنظیمات پرداخت
+                                    </a></li>
+
+                                   
 
                                    
                                 </ul>

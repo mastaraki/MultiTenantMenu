@@ -5,6 +5,9 @@
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Subdomain { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
+        public string? CustomDomain { get; set; }
+        public string MenuUrl { get; set; } = string.Empty;
         public string Theme { get; set; } = string.Empty;
         public bool IsActive { get; set; }
         public string? ImagePath  { get; set; }

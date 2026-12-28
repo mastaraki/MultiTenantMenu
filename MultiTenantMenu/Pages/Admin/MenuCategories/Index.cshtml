@@ -2,20 +2,39 @@
 @model MultiTenantMenu.Pages.Admin.MenuCategories.IndexModel
 
 @{
-    ViewData["Title"] = "مدیریت دسته‌بندی منو";
+    ViewData["Title"] = "مدیریت منوها";
 }
 
 <div class="admin-card">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="mb-0">دسته‌بندی‌های منو</h4>
+    <div class="menu-management-toolbar mb-4">
+        <div>
+            <h4 class="mb-1">مدیریت منوها</h4>
+            <p class="text-muted mb-0 small">دسته‌بندی‌ها و آیتم‌های منوی این رستوران را مدیریت کنید.</p>
+        </div>
 
-        <a asp-page="./Create"
-           asp-route-tenantId="@Model.TenantId"
-           class="btn btn-primary btn-modern">
-            <i class="bi bi-plus-lg"></i>
-            ایجاد دسته جدید
-        </a>
+        <div class="menu-management-actions">
+            <a asp-page="./Create"
+               asp-route-tenantId="@Model.TenantId"
+               class="btn btn-primary btn-modern">
+                <i class="bi bi-plus-lg me-1"></i>
+                افزودن دسته
+            </a>
+
+            <a asp-page="/Admin/BulkMenuImport"
+               asp-route-tenantId="@Model.TenantId"
+               class="btn btn-outline-primary btn-modern">
+                <i class="bi bi-upload me-1"></i>
+                ورود گروهی منو
+            </a>
+
+            <a asp-page="/Admin/BulkMenuEdit"
+               asp-route-tenantId="@Model.TenantId"
+               class="btn btn-outline-secondary btn-modern">
+                <i class="bi bi-pencil-square me-1"></i>
+                ویرایش گروهی منو
+            </a>
+        </div>
     </div>
 
     <form method="get" asp-page="./Index" asp-route-tenantId="@Model.TenantId" class="row g-2 align-items-center mb-3">

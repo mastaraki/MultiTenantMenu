@@ -20,27 +20,26 @@
 
 <body>
 
-    <button class="mobile-menu-btn d-md-none" id="menuToggle">
-        ☰
-    </button>
-
     <div class="admin-wrapper">
 
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
-            <div class="brand">
-                ☕ مدیریت منو
+            <div class="brand" title="مدیریت منو">
+                <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                <span class="brand-label">مدیریت منو</span>
             </div>
 
             <nav class="menu">
 
                 <a href="/Admin">
-                    داشبورد
+                    <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                    <span class="menu-label">داشبورد</span>
                 </a>
 
                 <a href="/Admin/Tenants">
-                    مدیریت مشتریان
+                    <i class="bi bi-shop" aria-hidden="true"></i>
+                    <span class="menu-label">مدیریت مشتریان</span>
                 </a>
                 @*  <a href="/Admin/Themes">
                     تم ها
@@ -49,14 +48,17 @@
                     تنظیمات تم
                 </a> *@
                 <a href="/Admin/Users">
-                    مدیریت کاربران
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                    <span class="menu-label">مدیریت کاربران</span>
                 </a>
                 <a href="/Admin/Themes">
-                    مدیریت تم ها
+                    <i class="bi bi-palette" aria-hidden="true"></i>
+                    <span class="menu-label">مدیریت تم‌ها</span>
                 </a>
 
                 <a href="/Admin/Plans">
-                    مدیریت پلن ها
+                    <i class="bi bi-layers" aria-hidden="true"></i>
+                    <span class="menu-label">مدیریت پلن‌ها</span>
                 </a>
 
                 @* <a href="/Admin/MenuCategories">
@@ -68,11 +70,13 @@
                 </a> *@
 
                 <a href="/Admin/Settings">
-                    تنظیمات
+                    <i class="bi bi-gear" aria-hidden="true"></i>
+                    <span class="menu-label">تنظیمات</span>
                 </a>
 
                 <a href="/Admin/Logout" class="text-danger">
-                    خروج
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span class="menu-label">خروج</span>
                 </a>
 
             </nav>
@@ -84,7 +88,12 @@
 
             <div class="topbar">
 
-                <div>
+                <div class="topbar-leading">
+                    <button class="sidebar-toggle" id="sidebarToggle" type="button"
+                            aria-controls="sidebar" aria-expanded="true" title="باز و بسته کردن منوی کناری">
+                        <i class="bi bi-list fs-4" aria-hidden="true"></i>
+                        <span class="visually-hidden">باز و بسته کردن منوی کناری</span>
+                    </button>
                     <h5 class="page-title mb-0">
                         @ViewData["Title"]
                     </h5>

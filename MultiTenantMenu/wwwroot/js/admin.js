@@ -124,5 +124,81 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
+// =============================
+// Responsive Sidebar (current layout)
+// =============================
+
+(function () {
+    const sidebarToggleButton = document.getElementById("sidebarToggle");
+    const adminSidebar = document.getElementById("sidebar");
+    const adminOverlay = document.getElementById("sidebarOverlay");
+    const desktopBreakpoint = 992;
+    const storageKey = "admin-sidebar-collapsed";
+
+    if (!sidebarToggleButton || !adminSidebar || !adminOverlay) return;
+
+    const isDesktop = () => window.innerWidth >= desktopBreakpoint;
+
+    const setMobileSidebarState = (isOpen) => {
+        adminSidebar.classList.toggle("active", isOpen);
+        adminOverlay.classList.toggle("active", isOpen);
+    };
+
+    const updateSidebarAria = () => {
+        const isOpen = isDesktop()
+            ? !document.body.classList.contains("sidebar-collapsed")
+            : adminSidebar.classList.contains("active");
+
+        sidebarToggleButton.setAttribute("aria-expanded", String(isOpen));
+    };
+
+    const restoreSidebarState = () => {
+        if (isDesktop()) {
+            let isCollapsed = false;
+            try {
+                isCollapsed = window.localStorage.getItem(storageKey) === "true";
+            } catch {
+                isCollapsed = false;
+            }
+
+            document.body.classList.toggle("sidebar-collapsed", isCollapsed);
+            setMobileSidebarState(false);
+        } else {
+            document.body.classList.remove("sidebar-collapsed");
+        }
+
+        updateSidebarAria();
+    };
+
+    sidebarToggleButton.addEventListener("click", function () {
+        if (isDesktop()) {
+            const isCollapsed = document.body.classList.toggle("sidebar-collapsed");
+            try {
+                window.localStorage.setItem(storageKey, String(isCollapsed));
+            } catch {
+                // در صورت نبودن storage، تغییر وضعیت همین نشست همچنان فعال می‌ماند.
+            }
+        } else {
+            setMobileSidebarState(!adminSidebar.classList.contains("active"));
+        }
+
+        updateSidebarAria();
+    });
+
+    adminOverlay.addEventListener("click", function () {
+        setMobileSidebarState(false);
+        updateSidebarAria();
+    });
+
+    adminSidebar.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", function () {
+            if (!isDesktop()) setMobileSidebarState(false);
+        });
+    });
+
+    window.addEventListener("resize", restoreSidebarState);
+    restoreSidebarState();
+})();
+
 
 
