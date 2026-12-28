@@ -47,13 +47,47 @@ namespace MultiTenantMenu.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // همه‌ی جدول‌های این DbContext باید در schema استاندارد SQL Server باشند.
+            // این مقدار پایه است و نگاشت‌های صریح پایین از تغییر ناخواسته‌ی schema
+            // در Configurationهای آینده جلوگیری می‌کنند.
             modelBuilder.HasDefaultSchema("dbo");
 
             // تنظیمات جدول‌ها از کلاس‌های Configuration
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
+            ConfigureDboTables(modelBuilder);
+
             // فیلترهای جداسازی تننت‌ها
             ApplyQueryFilters(modelBuilder);
+        }
+
+        private static void ConfigureDboTables(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Entities.Tenant>().ToTable("Tenants", "dbo");
+            modelBuilder.Entity<TenantRouteAlias>().ToTable("TenantRouteAliases", "dbo");
+            modelBuilder.Entity<TenantUser>().ToTable("TenantUsers", "dbo");
+            modelBuilder.Entity<Customer>().ToTable("Customers", "dbo");
+            modelBuilder.Entity<TenantThemeSetting>().ToTable("TenantThemeSettings", "dbo");
+            modelBuilder.Entity<TenantUsageStat>().ToTable("TenantUsageStats", "dbo");
+            modelBuilder.Entity<TenantOrderSetting>().ToTable("TenantOrderSettings", "dbo");
+
+            modelBuilder.Entity<MenuCategory>().ToTable("MenuCategories", "dbo");
+            modelBuilder.Entity<MenuItem>().ToTable("MenuItems", "dbo");
+            modelBuilder.Entity<Ingredient>().ToTable("Ingredients", "dbo");
+            modelBuilder.Entity<MenuItemIngredient>().ToTable("MenuItemIngredients", "dbo");
+            modelBuilder.Entity<MenuViewLog>().ToTable("MenuViewLogs", "dbo");
+
+            modelBuilder.Entity<Order>().ToTable("Orders", "dbo");
+            modelBuilder.Entity<OrderItem>().ToTable("OrderItems", "dbo");
+
+            modelBuilder.Entity<Plan>().ToTable("Plans", "dbo");
+            modelBuilder.Entity<Feature>().ToTable("Features", "dbo");
+            modelBuilder.Entity<PlanFeature>().ToTable("PlanFeatures", "dbo");
+
+            modelBuilder.Entity<AdminUser>().ToTable("AdminUsers", "dbo");
+            modelBuilder.Entity<Theme>().ToTable("Themes", "dbo");
+            modelBuilder.Entity<ThemeDefaultSetting>().ToTable("ThemeDefaultSettings", "dbo");
+            modelBuilder.Entity<TenantPaymentMethod>().ToTable("TenantPaymentMethods", "dbo");
         }
 
         private void ApplyQueryFilters(ModelBuilder m)
