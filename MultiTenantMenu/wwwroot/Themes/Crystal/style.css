@@ -438,10 +438,11 @@ mark {
     width: 100%;
     height: 100%;
     display: block;
-    border-radius: 50%;
-    object-fit: cover;
-    background: #f4ecdc;
-}
+/*    border-radius: 50%;
+*/    
+object-fit: cover;
+/*    background: #f4ecdc;
+*/}
 
 /* ---------- کارت غذا ---------- */
 #grid > [class*="col-"] {
