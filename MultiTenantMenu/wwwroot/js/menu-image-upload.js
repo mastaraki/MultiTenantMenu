@@ -190,6 +190,7 @@
     async function openEditor(state, file) {
         if (!file) return;
         state.sourceFile = file;
+        state.applied = false;
         state.image = await loadImage(file);
         state.zoom = 1;
         state.rotation = 0;
@@ -236,6 +237,44 @@
         if (!response.ok) throw new Error("دریافت تصویر فعلی برای ویرایش ناموفق بود.");
         const blob = await response.blob();
         return new File([blob], "current-menu-image", { type: blob.type || "image/*", lastModified: Date.now() });
+    }
+
+    async function fetchImageFromUrl(url, fileName) {
+        if (!url) throw new Error("برای این آیتم تصویری ثبت نشده است.");
+
+        const response = await fetch(url, { credentials: "same-origin" });
+        if (!response.ok) throw new Error("دریافت تصویر آیتم انتخاب‌شده ناموفق بود.");
+
+        const blob = await response.blob();
+        if (!blob.type || !blob.type.startsWith("image/"))
+            throw new Error("فایل تصویر آیتم انتخاب‌شده معتبر نیست.");
+
+        return new File([blob], fileName || "menu-item-source", {
+            type: blob.type,
+            lastModified: Date.now()
+        });
+    }
+
+    async function setImageFromUrl(state, url, fileName) {
+        if (state.busy) return;
+
+        setBusy(state, true);
+        try {
+            const file = await fetchImageFromUrl(url, fileName);
+            replaceInputFile(state, file);
+            showPreview(state, URL.createObjectURL(file), file.name, file.size);
+            await openEditor(state, file);
+        } catch (error) {
+            state.input.value = "";
+            state.sourceFile = null;
+            state.image = null;
+            state.applied = false;
+            state.removeInput.value = "false";
+            showCurrentImage(state);
+            setStatus(state, error?.message || "دریافت تصویر آیتم انتخاب‌شده ناموفق بود.", "error");
+        } finally {
+            setBusy(state, false);
+        }
     }
 
     function clearSelection(state) {
@@ -315,6 +354,14 @@
 
         if (!state.input || !state.dropzone || !state.editor || !state.canvas || !state.status) return;
         showCurrentImage(state);
+
+        state.setImageFromUrl = (url, fileName) => setImageFromUrl(state, url, fileName);
+        root._menuImageUploader = {
+            setImageFromUrl: state.setImageFromUrl
+        };
+        root.dispatchEvent(new CustomEvent("menu-image-uploader-ready", {
+            detail: root._menuImageUploader
+        }));
 
         state.dropzone.addEventListener("click", () => {
             if (!state.busy) state.input.click();
@@ -410,6 +457,30 @@
     function initializeAll() {
         document.querySelectorAll(selector).forEach(initialize);
     }
+
+    window.MenuImageUpload = window.MenuImageUpload || {};
+    window.MenuImageUpload.setImageFromUrl = async function (inputId, url, fileName) {
+        const input = document.getElementById(inputId);
+        const root = input?.closest(selector);
+        if (!root) throw new Error("ویرایشگر تصویر پیدا نشد.");
+
+        if (root._menuImageUploader?.setImageFromUrl)
+            return root._menuImageUploader.setImageFromUrl(url, fileName);
+
+        await new Promise((resolve, reject) => {
+            const timeout = window.setTimeout(() => {
+                root.removeEventListener("menu-image-uploader-ready", onReady);
+                reject(new Error("ویرایشگر تصویر هنوز آماده نشده است."));
+            }, 5000);
+            const onReady = () => {
+                window.clearTimeout(timeout);
+                resolve();
+            };
+            root.addEventListener("menu-image-uploader-ready", onReady, { once: true });
+        });
+
+        return root._menuImageUploader.setImageFromUrl(url, fileName);
+    };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeAll);
     else initializeAll();

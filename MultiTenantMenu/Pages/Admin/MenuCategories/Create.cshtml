@@ -2,6 +2,8 @@
 
 @model MultiTenantMenu.Pages.Admin.MenuCategories.CreateModel
 
+<link rel="stylesheet" href="~/css/menu-item-suggestions.css" asp-append-version="true" />
+
 <h2>ایجاد دسته‌منوی جدید</h2>
 
 
@@ -9,10 +11,15 @@
 
     <input type="hidden" asp-for="CreateMenuCategoryDto.TenantId" />
 
-    <div class="form-group">
-        <label>نام دسته</label>
-        <input asp-for="CreateMenuCategoryDto.Title" class="form-control" />
+    <div class="form-group menu-item-suggestions" data-menu-item-suggestions
+         data-suggestion-kind="category"
+         data-suggestions-url="@Url.Page("./Create", "CategorySuggestions", new { tenantId = Model.CreateMenuCategoryDto.TenantId })"
+         data-image-input-id="create-category-image">
+        <label asp-for="CreateMenuCategoryDto.Title">نام دسته</label>
+        <input asp-for="CreateMenuCategoryDto.Title" class="form-control" autocomplete="off" data-menu-item-name-input />
         <span asp-validation-for="CreateMenuCategoryDto.Title" class="text-danger"></span>
+        <small class="text-muted">می‌توانی از دسته‌بندی‌های تنانت‌های دیگر عنوان و تصویر پیشنهادشده را انتخاب کنی یا اطلاعات را دستی وارد کنی.</small>
+        <div class="menu-item-suggestion-list" data-suggestion-list hidden role="listbox" aria-label="پیشنهاد دسته‌بندی‌های منو"></div>
     </div>
 
     
@@ -49,3 +56,8 @@
 
     <button class="btn btn-success">ثبت</button>
 </form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/menu-item-suggestions.js" asp-append-version="true" defer></script>
+}

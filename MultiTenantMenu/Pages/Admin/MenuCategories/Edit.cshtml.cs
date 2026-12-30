@@ -57,6 +57,44 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
             return Page();
         }
 
+        public async Task<IActionResult> OnGetCategorySuggestionsAsync(int tenantId, string? q, int? excludeId)
+        {
+            var query = q?.Trim();
+            if (string.IsNullOrWhiteSpace(query) || query.Length < 2)
+                return new JsonResult(Array.Empty<object>());
+
+            var targetTenantExists = await _db.Tenants
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .AnyAsync(x => x.Id == tenantId && x.IsActive, HttpContext.RequestAborted);
+
+            if (!targetTenantExists)
+                return NotFound();
+
+            var suggestions = await _db.MenuCategories
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(x => x.IsActive
+                    && x.Tenant.IsActive
+                    && (!excludeId.HasValue || x.Id != excludeId.Value)
+                    && x.Title.Contains(query))
+                .OrderBy(x => x.Title)
+                .ThenBy(x => x.Tenant.Name)
+                .Take(20)
+                .Select(x => new
+                {
+                    id = x.Id,
+                    name = x.Title,
+                    imagePath = x.ImagePath,
+                    tenantId = x.TenantId,
+                    tenantName = x.Tenant.Name,
+                    categoryName = x.Parent == null ? "ریشه" : x.Parent.Title
+                })
+                .ToListAsync(HttpContext.RequestAborted);
+
+            return new JsonResult(suggestions);
+        }
+
         private async Task LoadPageDataAsync(MenuCategory category)
         {
             Tenants = await _db.Tenants.IgnoreQueryFilters().ToListAsync();

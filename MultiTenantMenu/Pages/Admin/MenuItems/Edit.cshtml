@@ -9,6 +9,7 @@
 
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css"
       rel="stylesheet" />
+<link rel="stylesheet" href="~/css/menu-item-suggestions.css" asp-append-version="true" />
 
 <style>
     .ts-wrapper {
@@ -83,9 +84,15 @@
             </div>
 
             <div class="col-md-6 mb-3">
-                <label asp-for="Input.Name" class="form-label">عنوان</label>
-                <input asp-for="Input.Name" class="form-control" />
-                <span asp-validation-for="Input.Name" class="text-danger"></span>
+                <div class="menu-item-suggestions" data-menu-item-suggestions
+                     data-suggestions-url="@Url.Page("./Edit", "ItemSuggestions", new { tenantId = Model.Input.TenantId, id = Model.Input.Id, excludeId = Model.Input.Id, categoryId = Model.CategoryId })"
+                     data-image-input-id="edit-menu-item-image">
+                    <label asp-for="Input.Name" class="form-label">عنوان</label>
+                    <input asp-for="Input.Name" class="form-control" autocomplete="off" data-menu-item-name-input />
+                    <span asp-validation-for="Input.Name" class="text-danger"></span>
+                    <small class="text-muted">می‌توانی از آیتم‌های تنانت‌های دیگر نام و تصویر را پیشنهاد بگیری یا اطلاعات را دستی ویرایش کنی.</small>
+                    <div class="menu-item-suggestion-list" data-suggestion-list hidden role="listbox" aria-label="پیشنهاد آیتم‌های منو"></div>
+                </div>
             </div>
 
             <div class="col-12 mb-3">
@@ -204,6 +211,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/menu-item-suggestions.js" asp-append-version="true" defer></script>
 
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>

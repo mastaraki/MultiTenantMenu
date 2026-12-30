@@ -7,6 +7,7 @@
 
 <!-- CDN استایل Tom Select سازگار با Bootstrap 5 -->
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+<link rel="stylesheet" href="~/css/menu-item-suggestions.css" asp-append-version="true" />
 <style>
     .ts-wrapper {
         direction: rtl;
@@ -87,10 +88,14 @@
 
             <!-- عنوان -->
             <div class="col-md-6">
-                <div class="form-group mb-3">
+                <div class="form-group mb-3 menu-item-suggestions" data-menu-item-suggestions
+                     data-suggestions-url="@Url.Page("./Create", "ItemSuggestions", new { tenantId = Model.Input.TenantId })"
+                     data-image-input-id="create-menu-item-image">
                     <label asp-for="Input.Name">عنوان</label>
-                    <input class="form-control" asp-for="Input.Name" />
+                    <input class="form-control" asp-for="Input.Name" autocomplete="off" data-menu-item-name-input />
                     <span asp-validation-for="Input.Name" class="text-danger"></span>
+                    <small class="text-muted">می‌توانی از آیتم‌های تنانت‌های دیگر نام و تصویر پیشنهادشده را انتخاب کنی یا عنوان و تصویر را دستی وارد کنی.</small>
+                    <div class="menu-item-suggestion-list" data-suggestion-list hidden role="listbox" aria-label="پیشنهاد آیتم‌های منو"></div>
                 </div>
             </div>
 
@@ -226,6 +231,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/menu-item-suggestions.js" asp-append-version="true" defer></script>
 
     <!-- اسکریپت Tom Select بدون هیچ بایندینگ ایجکسی و با ممانعت از تکرار -->
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>

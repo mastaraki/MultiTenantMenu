@@ -1,6 +1,8 @@
 ﻿@page "{id:int}"
 @model MultiTenantMenu.Pages.Admin.MenuCategories.EditModel
 
+<link rel="stylesheet" href="~/css/menu-item-suggestions.css" asp-append-version="true" />
+
 <div class="admin-card">
 
     <h4 class="mb-1">ویرایش دسته‌بندی منو</h4>
@@ -13,14 +15,21 @@
         <div class="row">
 
             <div class="col-md-6">
-                <div class="form-group">
+                <div class="form-group menu-item-suggestions" data-menu-item-suggestions
+                     data-suggestion-kind="category"
+                     data-suggestions-url="@Url.Page("./Edit", "CategorySuggestions", new { id = Model.EditMenuCategoryDto.Id, tenantId = Model.EditMenuCategoryDto.TenantId, excludeId = Model.EditMenuCategoryDto.Id })"
+                     data-image-input-id="edit-category-image">
 
                     <label asp-for="EditMenuCategoryDto.Title">نام دسته</label>
 
                     <input asp-for="EditMenuCategoryDto.Title"
-                           class="form-control" />
+                           class="form-control"
+                           autocomplete="off"
+                           data-menu-item-name-input />
 
                     <span asp-validation-for="EditMenuCategoryDto.Title"></span>
+                    <small class="text-muted">می‌توانی از دسته‌بندی‌های تنانت‌های دیگر عنوان و تصویر را پیشنهاد بگیری یا اطلاعات را دستی ویرایش کنی.</small>
+                    <div class="menu-item-suggestion-list" data-suggestion-list hidden role="listbox" aria-label="پیشنهاد دسته‌بندی‌های منو"></div>
 
                 </div>
             </div>
@@ -145,4 +154,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/menu-item-suggestions.js" asp-append-version="true" defer></script>
 }
