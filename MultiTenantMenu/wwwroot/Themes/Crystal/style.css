@@ -479,8 +479,8 @@ mark {
     }
 
 .plate {
-    width: 145px;
-    height: 145px;
+    width: 135px;
+    height: 135px;
     margin: -52px auto 8px;
     filter: drop-shadow(0 6px 8px rgba(0,0,0,.3));
 }
