@@ -28,6 +28,13 @@
         if (state.editCurrentButton) state.editCurrentButton.disabled = busy;
         if (state.zoomInput) state.zoomInput.disabled = busy;
         if (state.actionButtons) state.actionButtons.forEach(button => button.disabled = busy);
+        if (state.editorCloseButtons) state.editorCloseButtons.forEach(button => button.disabled = busy);
+    }
+
+    function setEditorModal(state, open) {
+        state.editor.hidden = !open;
+        state.editor.setAttribute("aria-hidden", open ? "false" : "true");
+        document.body.classList.toggle("menu-image-editor-open", open);
     }
 
     function revokePreview(state) {
@@ -189,7 +196,7 @@
         state.flipX = false;
         state.flipY = false;
         syncZoomControls(state);
-        state.editor.hidden = false;
+        setEditorModal(state, true);
         state.removeInput.value = "false";
         renderEditor(state);
         setStatus(state, "تصویر را ویرایش کنید و سپس «ذخیره عکس» را بزنید.");
@@ -204,7 +211,7 @@
             replaceInputFile(state, file);
             state.applied = true;
             state.removeInput.value = "false";
-            state.editor.hidden = true;
+            setEditorModal(state, false);
             showPreview(state, URL.createObjectURL(result.blob), file.name, result.blob.size);
             if (state.clearButton) state.clearButton.textContent = "لغو تصویر آماده‌شده";
             if (state.sizeSuggestion) {
@@ -244,7 +251,7 @@
         state.sourceFile = null;
         state.image = null;
         state.applied = false;
-        state.editor.hidden = true;
+        setEditorModal(state, false);
         if (hasNewSelection) {
             state.removeInput.value = "false";
             showCurrentImage(state);
@@ -259,7 +266,7 @@
     }
 
     function cancelEditor(state) {
-        state.editor.hidden = true;
+        setEditorModal(state, false);
         state.sourceFile = null;
         state.image = null;
         state.applied = false;
@@ -283,6 +290,7 @@
             zoomInput: root.querySelector("[data-image-zoom]"),
             zoomValue: root.querySelector("[data-image-zoom-value]"),
             actionButtons: Array.from(root.querySelectorAll("[data-image-action]")),
+            editorCloseButtons: Array.from(root.querySelectorAll("[data-image-editor-close]")),
             applyButton: root.querySelector("[data-image-apply]"),
             cancelEditorButton: root.querySelector("[data-image-editor-cancel]"),
             editCurrentButton: root.querySelector("[data-image-edit-current]"),
@@ -354,6 +362,15 @@
                 if (action === "flip") state.flipX = !state.flipX;
                 renderEditor(state);
             });
+        });
+        state.editorCloseButtons.forEach(button => {
+            button.addEventListener("click", () => {
+                if (!state.busy) cancelEditor(state);
+            });
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !state.editor.hidden && !state.busy)
+                cancelEditor(state);
         });
         if (state.zoomInput) {
             state.zoomInput.addEventListener("input", () => {

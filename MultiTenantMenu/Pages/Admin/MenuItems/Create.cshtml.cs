@@ -156,7 +156,12 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                     var isNewIngredientName = rawValue.StartsWith("new-ingredient:", StringComparison.Ordinal);
                     if (!isNewIngredientName && int.TryParse(rawValue, out int existingId))
                     {
-                        finalIngredientIds.Add(existingId);
+                        var belongsToTenant = await _db.Ingredients
+                            .IgnoreQueryFilters()
+                            .AnyAsync(x => x.Id == existingId && x.TenantId == Input.TenantId);
+
+                        if (belongsToTenant)
+                            finalIngredientIds.Add(existingId);
                     }
                     else
                     {

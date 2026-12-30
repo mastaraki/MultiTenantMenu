@@ -50,7 +50,7 @@
     place-items: center;
     color: #1d4ed8;
     background: #dbeafe;
-    font-size: 1.4rem;
+    font-size: 1.2rem;
     line-height: 1;
 }
 .menu-image-dropzone-title { font-weight: 700; margin-top: .2rem; }
@@ -61,16 +61,57 @@
 .menu-image-dropzone-types { margin-top: .2rem; }
 
 .menu-image-editor {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    overflow: auto;
+    background: rgba(15, 23, 42, .62);
+}
+.menu-image-editor[hidden] { display: none; }
+.menu-image-editor-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: default;
+}
+.menu-image-editor-dialog {
+    position: relative;
+    z-index: 1;
     display: grid;
     gap: .65rem;
+    width: min(100%, 640px);
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
     border: 1px solid #bfdbfe;
     border-radius: 14px;
     background: #eff6ff;
-    padding: .75rem;
+    padding: .9rem;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .3);
 }
-.menu-image-editor[hidden] { display: none; }
-.menu-image-editor-head { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.menu-image-editor-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; flex-wrap: wrap; }
+.menu-image-editor-head > div { display: grid; gap: .2rem; }
 .menu-image-editor-head span { color: #64748b; font-size: .78rem; }
+.menu-image-editor-close {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #1e3a8a;
+    font-size: 1.45rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.menu-image-editor-close:hover { background: #bfdbfe; }
 .menu-image-editor-canvas-wrap {
     width: min(100%, 360px);
     aspect-ratio: 1;
@@ -128,8 +169,12 @@
 .menu-image-status.is-error { color: #b91c1c; }
 .menu-image-status.is-success { color: #15803d; }
 
+body.menu-image-editor-open { overflow: hidden; }
+
 @media (max-width: 575px) {
     .menu-image-dropzone { min-height: 120px; }
     .menu-image-editor-toolbar { align-items: flex-start; }
     .menu-image-actions { align-items: flex-start; flex-direction: column; }
+    .menu-image-editor { padding: .5rem; }
+    .menu-image-editor-dialog { max-height: calc(100vh - 1rem); padding: .7rem; }
 }

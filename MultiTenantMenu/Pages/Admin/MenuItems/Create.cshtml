@@ -181,11 +181,12 @@
                             placeholder="یک نام تایپ کنید و Enter بزنید...">
                         @foreach (var ing in Model.AvailableIngredients)
                         {
-                            <option value="@ing.Id">@ing.Name</option>
+                            var isSelected = Model.SelectedIngredients.Contains(ing.Id.ToString());
+                            <option value="@ing.Id" selected="@(isSelected ? "selected" : null)">@ing.Name</option>
                         }
                     </select>
                     <small class="text-muted d-block mt-1">
-                        از لیست موجود انتخاب کن یا هر مادهٔ تازه را تایپ کن و Enter بزن. چند نام با کاما یا سمی‌کالن بعد از Enter به چیپ‌های جدا تبدیل می‌شوند.
+                        ابتدا از لیست موجود انتخاب کن؛ اگر ماده‌ای در لیست نبود، نام آن را تایپ کن و گزینهٔ افزودن یا Enter را بزن. چند ماده را می‌توانی هم‌زمان انتخاب کنی.
                     </small>
                 </div>
             </div>

@@ -115,8 +115,8 @@
                 </select>
 
                 <small class="form-text text-muted">
-                    برای افزودن ماده جدید، نام آن را تایپ کنید و گزینه «افزودن» یا Enter را بزنید.
-                    برای حذف ماده انتخاب‌شده، علامت × کنار آن را بزنید.
+                    ابتدا از لیست موجود انتخاب کنید؛ اگر ماده‌ای در لیست نبود، نام آن را تایپ کنید و گزینهٔ افزودن یا Enter را بزنید.
+                    برای حذف مادهٔ انتخاب‌شده، علامت × کنار آن را بزنید.
                 </small>
             </div>
 
@@ -216,13 +216,17 @@
 
             new TomSelect(selectElement, {
                 plugins: ["remove_button"],
-                create: true,
-                createOnBlur: true,
+                create: function (input) {
+                    const name = String(input || "").trim();
+                    return name ? { value: "new-ingredient:" + name, text: name } : false;
+                },
+                createOnBlur: false,
                 persist: false,
                 duplicates: false,
                 openOnFocus: true,
+                delimiter: ",",
                 dropdownParent: "body",
-                placeholder: "نام ماده را تایپ کنید...",
+                placeholder: "انتخاب از لیست یا افزودن ماده جدید...",
                 render: {
                     option_create: function (data, escape) {
                         return '<div class="create">➕ افزودن «<strong>'

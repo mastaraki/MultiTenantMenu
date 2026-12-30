@@ -33,33 +33,39 @@
             type="button"
             data-image-dropzone
             aria-label="انتخاب یا کشیدن تصویر به این کادر">
-        <span class="menu-image-dropzone-icon" aria-hidden="true">↥</span>
+        <span class="menu-image-dropzone-icon" aria-hidden="true">📎</span>
         <span class="menu-image-dropzone-title">تصویر را اینجا رها کنید</span>
         <span class="menu-image-dropzone-copy">یا برای انتخاب فایل کلیک کنید</span>
         <span class="menu-image-dropzone-types">فرمت ورودی آزاد است؛ خروجی نهایی WebP مربعی ذخیره می‌شود</span>
     </button>
 
-    <div class="menu-image-editor" data-image-editor hidden>
-        <div class="menu-image-editor-head">
-            <strong>ویرایش تصویر قبل از ذخیره</strong>
-            <span>کادر خروجی مربع است؛ عکس مستطیلی را با زوم تنظیم کنید</span>
-        </div>
-        <div class="menu-image-editor-canvas-wrap">
-            <canvas class="menu-image-editor-canvas" data-image-canvas width="640" height="640"></canvas>
-        </div>
-        <div class="menu-image-editor-toolbar" role="toolbar" aria-label="ابزارهای ویرایش تصویر">
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="rotate-left" aria-label="چرخش به چپ" title="چرخش به چپ">↶</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="rotate-right" aria-label="چرخش به راست" title="چرخش به راست">↷</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="flip">قرینه</button>
-            <label class="menu-image-zoom-control">
-                <span>زوم</span>
-                <input type="range" min="0.5" max="4" step="0.05" value="1" data-image-zoom />
-                <output data-image-zoom-value>۱۰۰٪</output>
-            </label>
-        </div>
-        <div class="menu-image-editor-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-image-apply>ذخیره عکس</button>
-            <button type="button" class="btn btn-light btn-sm" data-image-editor-cancel>لغو ویرایش</button>
+    <div class="menu-image-editor" data-image-editor hidden aria-hidden="true">
+        <button type="button" class="menu-image-editor-backdrop" data-image-editor-close aria-label="بستن ویرایش تصویر"></button>
+        <div class="menu-image-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="@(Model.InputId)-editor-title">
+            <div class="menu-image-editor-head">
+                <div>
+                    <strong id="@(Model.InputId)-editor-title">ویرایش تصویر قبل از ذخیره</strong>
+                    <span>کادر خروجی مربع است؛ عکس مستطیلی را با زوم تنظیم کنید</span>
+                </div>
+                <button type="button" class="menu-image-editor-close" data-image-editor-close aria-label="بستن ویرایش تصویر" title="بستن">×</button>
+            </div>
+            <div class="menu-image-editor-canvas-wrap">
+                <canvas class="menu-image-editor-canvas" data-image-canvas width="640" height="640"></canvas>
+            </div>
+            <div class="menu-image-editor-toolbar" role="toolbar" aria-label="ابزارهای ویرایش تصویر">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="rotate-left" aria-label="چرخش به چپ" title="چرخش به چپ">↶</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="rotate-right" aria-label="چرخش به راست" title="چرخش به راست">↷</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="flip">قرینه</button>
+                <label class="menu-image-zoom-control">
+                    <span>زوم</span>
+                    <input type="range" min="0.5" max="4" step="0.05" value="1" data-image-zoom />
+                    <output data-image-zoom-value>۱۰۰٪</output>
+                </label>
+            </div>
+            <div class="menu-image-editor-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-image-apply>ذخیره عکس</button>
+                <button type="button" class="btn btn-light btn-sm" data-image-editor-cancel>لغو ویرایش</button>
+            </div>
         </div>
     </div>
 
