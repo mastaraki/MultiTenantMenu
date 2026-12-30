@@ -13,6 +13,7 @@ public sealed record CrystalThemeStyle(
     string CardColor,
     string FontFamily,
     string BackgroundImageCss,
+    string SplashBackgroundImageCss,
     string CustomCss,
     bool IsDark);
 
@@ -46,10 +47,19 @@ public static class CrystalThemeStyleResolver
             fontFamily = DefaultFont;
         }
 
+        var configuredBackgroundImage = FirstSet(
+            tenantSettings?.BackgroundImage,
+            defaults?.BackgroundImage,
+            "");
+
         var backgroundImageCss = CssUrl(FirstSet(
             tenantSettings?.BackgroundImage,
             defaults?.BackgroundImage,
             "/Themes/Crystal/image/bg-leaves.webp"));
+
+        var splashBackgroundImageCss = string.IsNullOrWhiteSpace(configuredBackgroundImage)
+            ? "none"
+            : CssUrl(configuredBackgroundImage);
 
         var customCss = FirstSet(tenantSettings?.CustomCss, defaults?.CustomCss, "");
 
@@ -63,6 +73,7 @@ public static class CrystalThemeStyleResolver
             cardColor,
             fontFamily,
             backgroundImageCss,
+            splashBackgroundImageCss,
             customCss,
             isDark);
     }

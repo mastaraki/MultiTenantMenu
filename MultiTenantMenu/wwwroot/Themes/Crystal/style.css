@@ -922,7 +922,11 @@ mark {
     position: fixed;
     inset: 0;
     z-index: 3000;
-    background: var(--card-background);
+    background-color: var(--page-background);
+    background-image: var(--splash-bg-image);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
     color: var(--ink);
     display: flex;
     flex-direction: column;
