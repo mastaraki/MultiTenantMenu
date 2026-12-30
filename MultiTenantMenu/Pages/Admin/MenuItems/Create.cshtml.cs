@@ -12,13 +12,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
     public class CreateModel : PageModel
     {
         private readonly AppDbContext _db;
-        private readonly IWebHostEnvironment _env;
+        private readonly MenuImageStorageService _imageStorage;
         private readonly TenantMenuCache _menuCache;
 
-        public CreateModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
+        public CreateModel(AppDbContext db, MenuImageStorageService imageStorage, TenantMenuCache menuCache)
         {
             _db = db;
-            _env = env;
+            _imageStorage = imageStorage;
             _menuCache = menuCache;
         }
 
@@ -101,25 +101,23 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
 
             string? imagePath = null;
 
-            if (Input.Image != null)
+            try
             {
-                string folder = Path.Combine(
-                    _env.WebRootPath,
-                    "uploads",
-                    "menuitems",
-                    Input.TenantId.ToString()
-                );
-
-                if (!Directory.Exists(folder))
-                    Directory.CreateDirectory(folder);
-
-                string fileName = Guid.NewGuid() + Path.GetExtension(Input.Image.FileName);
-                string filePath = Path.Combine(folder, fileName);
-
-                using var stream = new FileStream(filePath, FileMode.Create);
-                await Input.Image.CopyToAsync(stream);
-
-                imagePath = $"/uploads/menuitems/{Input.TenantId}/{fileName}";
+                if (Input.Image is { Length: > 0 })
+                {
+                    imagePath = await _imageStorage.SaveWebpAsync(
+                        Input.Image,
+                        $"uploads/menuitems/{Input.TenantId}",
+                        $"uploads/menuitems/{Input.TenantId}",
+                        Input.Name,
+                        HttpContext.RequestAborted);
+                }
+            }
+            catch (InvalidDataException ex)
+            {
+                ModelState.AddModelError("Input.Image", ex.Message);
+                await LoadData(Input.TenantId);
+                return Page();
             }
 
             var entity = new MenuItem
@@ -200,8 +198,16 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 }
             }
 
-            _db.MenuItems.Add(entity);
-            await _db.SaveChangesAsync();
+            try
+            {
+                _db.MenuItems.Add(entity);
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                _imageStorage.DeleteLocalImage(imagePath);
+                throw;
+            }
 
             _menuCache.Invalidate(entity.TenantId.ToString());
 

@@ -46,6 +46,7 @@ try
     builder.Services.AddScoped<ITenantAuthService, TenantAuthService>();
     builder.Services.AddScoped<ITenantUrlBuilder, TenantUrlBuilder>();
     builder.Services.AddScoped<ITenantQrCodeService, TenantQrCodeService>();
+    builder.Services.AddScoped<MenuImageStorageService>();
     builder.Services.AddScoped<ITenantUsageTracker, TenantUsageTracker>();
     builder.Services.AddScoped<ITenantFeatureService, TenantFeatureService>();
     builder.Services.AddScoped<FeatureService>();
@@ -55,7 +56,12 @@ try
                                MultiTenantMenu.Services.ZarinpalGateway>();
     builder.Services.AddScoped<MultiTenantMenu.Services.PaymentService>();
 
-    builder.Services.AddSession();
+    builder.Services.AddSession(options =>
+    {
+        options.IdleTimeout = TimeSpan.FromHours(1);
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+    });
 
     // کش منو (هر تننت جدا)
     builder.Services.AddMemoryCache();
@@ -156,3 +162,4 @@ finally
 {
     Log.CloseAndFlush();
 }
+

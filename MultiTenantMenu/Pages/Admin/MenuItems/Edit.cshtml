@@ -152,20 +152,19 @@
                 <span asp-validation-for="Input.Tag" class="text-danger"></span>
             </div>
 
-            <div class="col-md-6 mb-3">
-                <label asp-for="Input.Image" class="form-label">تصویر جدید (اختیاری)</label>
-                <input asp-for="Input.Image" type="file" class="form-control" accept="image/*" />
-                <span asp-validation-for="Input.Image" class="text-danger"></span>
-
-                @if (!string.IsNullOrWhiteSpace(Model.Input.CurrentImage))
-                {
-                    <div class="mt-2">
-                        <span class="small text-muted d-block mb-1">تصویر فعلی:</span>
-                        <img src="@Model.Input.CurrentImage"
-                             alt="تصویر فعلی"
-                             style="width:80px;height:80px;object-fit:cover;border-radius:8px;" />
-                    </div>
+            <div class="col-12 mb-3">
+                @{
+                    var menuImageField = new MultiTenantMenu.ViewModels.MenuImageUploadFieldViewModel
+                    {
+                        InputId = "edit-menu-item-image",
+                        InputName = "Input.Image",
+                        RemoveInputName = "Input.RemoveImage",
+                        CurrentImageUrl = Model.Input.CurrentImage,
+                        Label = "تصویر آیتم منو"
+                    };
                 }
+                <partial name="~/Pages/Shared/_MenuImageUpload.cshtml" model="menuImageField" />
+                <span asp-validation-for="Input.Image" class="text-danger"></span>
             </div>
 
             <div class="col-md-6">

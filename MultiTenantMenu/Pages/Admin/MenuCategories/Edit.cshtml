@@ -107,48 +107,18 @@
 
         <h6 class="mb-3">تصویر دسته</h6>
 
-        <div class="row">
-
-            @if (!string.IsNullOrEmpty(Model.EditMenuCategoryDto.CurrentImagePath))
+        @{
+            var categoryImageField = new MultiTenantMenu.ViewModels.MenuImageUploadFieldViewModel
             {
-                <div class="col-md-3">
-
-                    <div class="mb-3">
-
-                        <label class="form-label">تصویر فعلی</label>
-
-                        <div>
-                            <img src="@Model.EditMenuCategoryDto.CurrentImagePath"
-                                 class="img-thumbnail"
-                                 style="max-height:120px" />
-                        </div>
-
-                    </div>
-
-                </div>
-            }
-
-            <div class="col-md-6">
-
-                <div class="form-group">
-
-                    <label asp-for="EditMenuCategoryDto.Image">
-                        تغییر تصویر
-                    </label>
-
-                    <input type="file"
-                           asp-for="EditMenuCategoryDto.Image"
-                           class="form-control" />
-
-                    <small class="text-muted">
-                        در صورت انتخاب تصویر جدید، تصویر قبلی جایگزین می‌شود
-                    </small>
-
-                </div>
-
-            </div>
-
-        </div>
+                InputId = "edit-category-image",
+                InputName = "EditMenuCategoryDto.Image",
+                RemoveInputName = "EditMenuCategoryDto.RemoveImage",
+                CurrentImageUrl = Model.EditMenuCategoryDto.CurrentImagePath,
+                Label = "تصویر دسته"
+            };
+        }
+        <partial name="~/Pages/Shared/_MenuImageUpload.cshtml" model="categoryImageField" />
+        <span asp-validation-for="EditMenuCategoryDto.Image" class="text-danger"></span>
 
         <div class="mt-4 d-flex gap-2">
 

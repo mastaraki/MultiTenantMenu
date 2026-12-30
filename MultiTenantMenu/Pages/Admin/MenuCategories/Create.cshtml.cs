@@ -12,13 +12,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
     public class CreateModel : PageModel
     {
         private readonly AppDbContext _db;
-        private readonly IWebHostEnvironment _env;
+        private readonly MenuImageStorageService _imageStorage;
         private readonly TenantMenuCache _menuCache;
 
-        public CreateModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
+        public CreateModel(AppDbContext db, MenuImageStorageService imageStorage, TenantMenuCache menuCache)
         {
             _db = db;
-            _env = env;
+            _imageStorage = imageStorage;
             _menuCache = menuCache;
         }
 
@@ -53,26 +53,23 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
 
             string? imagePath = null;
 
-            if (CreateMenuCategoryDto.Image != null)
+            try
             {
-                string folder = Path.Combine(
-                    _env.WebRootPath,
-                    "uploads",
-                    "menucategories",
-                    CreateMenuCategoryDto.TenantId.ToString()
-                );
-
-                if (!Directory.Exists(folder))
-                    Directory.CreateDirectory(folder);
-
-                string fileName = Guid.NewGuid() + Path.GetExtension(CreateMenuCategoryDto.Image.FileName);
-
-                string filePath = Path.Combine(folder, fileName);
-
-                using var stream = new FileStream(filePath, FileMode.Create);
-                await CreateMenuCategoryDto.Image.CopyToAsync(stream);
-
-                imagePath = $"/uploads/menucategories/{CreateMenuCategoryDto.TenantId}/{fileName}";
+                if (CreateMenuCategoryDto.Image is { Length: > 0 })
+                {
+                    imagePath = await _imageStorage.SaveWebpAsync(
+                        CreateMenuCategoryDto.Image,
+                        $"uploads/menucategories/{CreateMenuCategoryDto.TenantId}",
+                        $"uploads/menucategories/{CreateMenuCategoryDto.TenantId}",
+                        CreateMenuCategoryDto.Title,
+                        HttpContext.RequestAborted);
+                }
+            }
+            catch (InvalidDataException ex)
+            {
+                ModelState.AddModelError("CreateMenuCategoryDto.Image", ex.Message);
+                await LoadParentOptionsAsync(CreateMenuCategoryDto.TenantId);
+                return Page();
             }
 
             var category = new MenuCategory
@@ -85,8 +82,16 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
                 ImagePath = imagePath
             };
 
-            _db.MenuCategories.Add(category);
-            await _db.SaveChangesAsync();
+            try
+            {
+                _db.MenuCategories.Add(category);
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                _imageStorage.DeleteLocalImage(imagePath);
+                throw;
+            }
 
             // پاک کردن کش فقط همین تننت (بعد از ثبت موفق در دیتابیس)
             _menuCache.Invalidate(category.TenantId.ToString());

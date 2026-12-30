@@ -15,6 +15,7 @@ public class CreateModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly IWebHostEnvironment _env;
+    private readonly MenuImageStorageService _imageStorage;
 
     [BindProperty]
     public TenantCreateDto TenantDto { get; set; } = new();
@@ -22,10 +23,11 @@ public class CreateModel : PageModel
     public SelectList ThemeList { get; set; } = null!;
     public SelectList PlanList { get; set; } = null!;
 
-    public CreateModel(AppDbContext db, IWebHostEnvironment env)
+    public CreateModel(AppDbContext db, IWebHostEnvironment env, MenuImageStorageService imageStorage)
     {
         _db = db;
         _env = env;
+        _imageStorage = imageStorage;
     }
 
     private async Task LoadLookupsAsync()
@@ -89,6 +91,17 @@ public class CreateModel : PageModel
         }
 
         var defaultSetting = theme.DefaultSetting;
+
+        try
+        {
+            _imageStorage.ValidateMaximumSize(TenantDto.Image);
+        }
+        catch (InvalidDataException ex)
+        {
+            ModelState.AddModelError("TenantDto.Image", ex.Message);
+            await LoadLookupsAsync();
+            return Page();
+        }
 
         // ۲) ساخت موجودیت تننت
         var tenant = new Data.Entities.Tenant

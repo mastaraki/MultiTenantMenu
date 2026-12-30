@@ -94,7 +94,7 @@
                                     {
                                         <img src="@Model.Input.Items[i].ImagePath" alt="" />
                                     }
-                                    حداکثر ۵ مگابایت
+                                    حداکثر ۴۰ کیلوبایت
                                 </div>
                             </td>
                             <td><input asp-for="Input.Items[i].Tag" class="form-control form-control-sm" data-cell data-property="Tag" /></td>
@@ -192,7 +192,7 @@
         const fileInput = event.target.closest('[data-image-upload]');
         if (!fileInput || !fileInput.files[0]) return;
         const file = fileInput.files[0], row = fileInput.closest('tr'), status = row.querySelector('.image-status'), pathInput = row.querySelector('[data-property="ImagePath"]');
-        if (file.size > 5 * 1024 * 1024) { status.textContent = 'حجم تصویر از ۵ مگابایت بیشتر است.'; fileInput.value = ''; return; }
+        if (file.size > 40 * 1024) { status.textContent = 'حجم عکس نباید بیشتر از ۴۰ کیلوبایت باشد.'; fileInput.value = ''; return; }
         const localUrl = URL.createObjectURL(file);
         status.innerHTML = `<img src="${localUrl}" alt="پیش‌نمایش"> در حال بارگذاری ${esc(file.name)}...`;
         const body = new FormData(); body.append('image', file); body.append('__RequestVerificationToken', token);

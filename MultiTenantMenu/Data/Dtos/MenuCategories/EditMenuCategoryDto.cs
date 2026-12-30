@@ -10,5 +10,6 @@
         public bool IsActive { get; set; }
         public IFormFile? Image { get; set; }
         public string? CurrentImagePath { get; set; }
+        public bool RemoveImage { get; set; }
     }
 }

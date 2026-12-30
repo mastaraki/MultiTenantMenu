@@ -15,12 +15,18 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
         private readonly AppDbContext _db;
         private readonly IWebHostEnvironment _env;
         private readonly TenantMenuCache _menuCache;
+        private readonly MenuImageStorageService _imageStorage;
 
-        public EditModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
+        public EditModel(
+            AppDbContext db,
+            IWebHostEnvironment env,
+            TenantMenuCache menuCache,
+            MenuImageStorageService imageStorage)
         {
             _db = db;
             _env = env;
             _menuCache = menuCache;
+            _imageStorage = imageStorage;
         }
 
         [BindProperty]
@@ -68,6 +74,26 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
         {
             if (!ModelState.IsValid)
             {
+                var tenants = await _db.Tenants.ToListAsync();
+                TenantList = new SelectList(tenants, "Id", "Name", Input.TenantId);
+                ThemeName = await _db.Tenants
+                    .Where(x => x.Id == Input.TenantId)
+                    .Select(x => x.Theme.Name)
+                    .FirstOrDefaultAsync();
+                TenantSlug = await _db.Tenants
+                    .Where(x => x.Id == Input.TenantId)
+                    .Select(x => x.Slug)
+                    .FirstOrDefaultAsync();
+                return Page();
+            }
+
+            try
+            {
+                _imageStorage.ValidateMaximumSize(Input.BackgroundImageFile);
+            }
+            catch (InvalidDataException ex)
+            {
+                ModelState.AddModelError("Input.BackgroundImageFile", ex.Message);
                 var tenants = await _db.Tenants.ToListAsync();
                 TenantList = new SelectList(tenants, "Id", "Name", Input.TenantId);
                 ThemeName = await _db.Tenants

@@ -11,13 +11,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
     public class EditModel : PageModel
     {
         private readonly AppDbContext _db;
-        private readonly IWebHostEnvironment _env;
+        private readonly MenuImageStorageService _imageStorage;
         private readonly TenantMenuCache _menuCache;
 
-        public EditModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
+        public EditModel(AppDbContext db, MenuImageStorageService imageStorage, TenantMenuCache menuCache)
         {
             _db = db;
-            _env = env;
+            _imageStorage = imageStorage;
             _menuCache = menuCache;
         }
 
@@ -59,8 +59,8 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 CurrentImage = entity.ImagePath,
                 IsAvalable = entity.IsAvalable,
                 Tag = entity.Tag,
-                CalorieCount = Input.CalorieCount,
-                EvaporationDurationMinutes = Input.EvaporationDurationMinutes
+                CalorieCount = entity.CalorieCount,
+                EvaporationDurationMinutes = entity.EvaporationDurationMinutes
             };
 
             SelectedIngredients = entity.MenuItemIngredients
@@ -85,6 +85,11 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
             if (!ModelState.IsValid)
             {
                 await LoadDataAsync(Input.TenantId);
+                Input.CurrentImage = await _db.MenuItems
+                    .IgnoreQueryFilters()
+                    .Where(x => x.Id == Input.Id && x.TenantId == Input.TenantId)
+                    .Select(x => x.ImagePath)
+                    .FirstOrDefaultAsync();
                 return Page();
             }
 
@@ -110,34 +115,38 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
             entity.CalorieCount = Input.CalorieCount;
             entity.EvaporationDurationMinutes = Input.EvaporationDurationMinutes;
 
-            // تصویر قبلی را از دیتابیس حفظ می‌کنیم؛ برای حفظ آن به مقدار hidden فرم اعتماد نمی‌کنیم.
-            if (Input.Image != null && Input.Image.Length > 0)
+            var oldImagePath = entity.ImagePath;
+            string? newImagePath = null;
+
+            try
             {
-                var folder = Path.Combine(
-                    _env.WebRootPath,
-                    "uploads",
-                    "menuitems",
-                    Input.TenantId.ToString());
-
-                Directory.CreateDirectory(folder);
-
-                var extension = Path.GetExtension(Input.Image.FileName);
-                var fileName = $"{Guid.NewGuid()}{extension}";
-                var physicalPath = Path.Combine(folder, fileName);
-
-                await using (var stream = new FileStream(physicalPath, FileMode.Create))
+                if (Input.Image is { Length: > 0 })
                 {
-                    await Input.Image.CopyToAsync(stream);
+                    newImagePath = await _imageStorage.SaveWebpAsync(
+                        Input.Image,
+                        $"uploads/menuitems/{Input.TenantId}",
+                        $"uploads/menuitems/{Input.TenantId}",
+                        Input.Name,
+                        HttpContext.RequestAborted);
+                    entity.ImagePath = newImagePath;
                 }
-
-                var oldImagePath = entity.ImagePath;
-                entity.ImagePath =
-                    $"/uploads/menuitems/{Input.TenantId}/{fileName}";
-
-                // پس از ذخیره موفق، فایل قبلی را پاک می‌کنیم.
-                await _db.SaveChangesAsync();
-
-                DeleteOldImage(oldImagePath);
+                else if (Input.RemoveImage)
+                {
+                    entity.ImagePath = null;
+                }
+            }
+            catch (InvalidDataException ex)
+            {
+                _imageStorage.DeleteLocalImage(newImagePath);
+                ModelState.AddModelError("Input.Image", ex.Message);
+                Input.CurrentImage = oldImagePath;
+                await LoadDataAsync(Input.TenantId);
+                return Page();
+            }
+            catch
+            {
+                _imageStorage.DeleteLocalImage(newImagePath);
+                throw;
             }
 
             var selectedValues = (SelectedIngredients ?? new List<string>())
@@ -190,7 +199,15 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                     };
 
                     _db.Ingredients.Add(newIngredient);
-                    await _db.SaveChangesAsync();
+                    try
+                    {
+                        await _db.SaveChangesAsync();
+                    }
+                    catch
+                    {
+                        _imageStorage.DeleteLocalImage(newImagePath);
+                        throw;
+                    }
 
                     finalIngredientIds.Add(newIngredient.Id);
                 }
@@ -221,7 +238,18 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 }
             }
 
-            await _db.SaveChangesAsync();
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                _imageStorage.DeleteLocalImage(newImagePath);
+                throw;
+            }
+
+            if (!string.Equals(oldImagePath, entity.ImagePath, StringComparison.OrdinalIgnoreCase))
+                _imageStorage.DeleteLocalImage(oldImagePath);
 
             _menuCache.Invalidate(entity.TenantId.ToString());
 
@@ -248,19 +276,5 @@ namespace MultiTenantMenu.Pages.Admin.MenuItems
                 .ToListAsync();
         }
 
-        private void DeleteOldImage(string? imagePath)
-        {
-            if (string.IsNullOrWhiteSpace(imagePath))
-                return;
-
-            var relativePath = imagePath
-                .TrimStart('/')
-                .Replace('/', Path.DirectorySeparatorChar);
-
-            var physicalPath = Path.Combine(_env.WebRootPath, relativePath);
-
-            if (System.IO.File.Exists(physicalPath))
-                System.IO.File.Delete(physicalPath);
-        }
     }
 }

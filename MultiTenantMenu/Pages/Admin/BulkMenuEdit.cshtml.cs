@@ -12,16 +12,21 @@ namespace MultiTenantMenu.Pages.Admin;
 public sealed class BulkMenuEditModel : PageModel
 {
     private const int MaxItemRows = 5000;
-    private const long MaxImageBytes = 5 * 1024 * 1024;
     private readonly AppDbContext _db;
     private readonly IWebHostEnvironment _environment;
     private readonly TenantMenuCache _menuCache;
+    private readonly MenuImageStorageService _imageStorage;
 
-    public BulkMenuEditModel(AppDbContext db, IWebHostEnvironment environment, TenantMenuCache menuCache)
+    public BulkMenuEditModel(
+        AppDbContext db,
+        IWebHostEnvironment environment,
+        TenantMenuCache menuCache,
+        MenuImageStorageService imageStorage)
     {
         _db = db;
         _environment = environment;
         _menuCache = menuCache;
+        _imageStorage = imageStorage;
     }
 
     [BindProperty]
@@ -242,7 +247,14 @@ public sealed class BulkMenuEditModel : PageModel
     {
         if (!await LoadPageDataAsync(tenantId, cancellationToken)) return NotFound();
         if (image == null || image.Length == 0) return BadRequest(new { error = "فایل تصویر انتخاب نشده است." });
-        if (image.Length > MaxImageBytes) return BadRequest(new { error = "حجم هر تصویر حداکثر ۵ مگابایت است." });
+        try
+        {
+            _imageStorage.ValidateMaximumSize(image);
+        }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
 
         var extension = Path.GetExtension(image.FileName).ToLowerInvariant();
         if (extension is not (".jpg" or ".jpeg" or ".png" or ".webp" or ".gif"))

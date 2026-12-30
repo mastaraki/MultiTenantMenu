@@ -1,0 +1,104 @@
+﻿@model MultiTenantMenu.ViewModels.MenuImageUploadFieldViewModel
+@{
+    var hasCurrentImage = !string.IsNullOrWhiteSpace(Model.CurrentImageUrl);
+    var minimumTarget = Math.Max(1, Model.MinimumTargetKilobytes);
+    var maximumTarget = Math.Max(minimumTarget, Model.MaximumTargetKilobytes);
+    var preferredTarget = Math.Clamp(Model.PreferredTargetKilobytes, minimumTarget, maximumTarget);
+}
+
+<link rel="stylesheet" href="~/css/menu-image-upload.css" asp-append-version="true" />
+
+<div class="menu-image-uploader"
+     data-menu-image-uploader
+     data-current-image="@(Model.CurrentImageUrl ?? string.Empty)"
+     data-min-bytes="@(minimumTarget * 1024)"
+     data-max-bytes="@(maximumTarget * 1024)"
+     data-preferred-bytes="@(preferredTarget * 1024)">
+    <label class="menu-image-label" for="@Model.InputId">@Model.Label</label>
+
+    <input class="menu-image-input"
+           id="@Model.InputId"
+           name="@Model.InputName"
+           type="file"
+           accept="image/*"
+           data-image-input
+           aria-describedby="@(Model.InputId)-help" />
+
+    @if (!string.IsNullOrWhiteSpace(Model.RemoveInputName))
+    {
+        <input type="hidden" name="@Model.RemoveInputName" value="false" data-image-remove-input />
+    }
+
+    <button class="menu-image-dropzone"
+            type="button"
+            data-image-dropzone
+            aria-label="انتخاب یا کشیدن تصویر به این کادر">
+        <span class="menu-image-dropzone-icon" aria-hidden="true">↥</span>
+        <span class="menu-image-dropzone-title">تصویر را اینجا رها کنید</span>
+        <span class="menu-image-dropzone-copy">یا برای انتخاب فایل کلیک کنید</span>
+        <span class="menu-image-dropzone-types">فرمت ورودی آزاد است؛ خروجی نهایی WebP مربعی ذخیره می‌شود</span>
+    </button>
+
+    <div class="menu-image-editor" data-image-editor hidden>
+        <div class="menu-image-editor-head">
+            <strong>ویرایش تصویر قبل از ذخیره</strong>
+            <span>کادر خروجی مربع است؛ عکس مستطیلی را با زوم تنظیم کنید</span>
+        </div>
+        <div class="menu-image-editor-canvas-wrap">
+            <canvas class="menu-image-editor-canvas" data-image-canvas width="640" height="640"></canvas>
+        </div>
+        <div class="menu-image-editor-toolbar" role="toolbar" aria-label="ابزارهای ویرایش تصویر">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="rotate-left" aria-label="چرخش به چپ" title="چرخش به چپ">↶</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="rotate-right" aria-label="چرخش به راست" title="چرخش به راست">↷</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-image-action="flip">قرینه</button>
+            <label class="menu-image-zoom-control">
+                <span>زوم</span>
+                <input type="range" min="0.5" max="4" step="0.05" value="1" data-image-zoom />
+                <output data-image-zoom-value>۱۰۰٪</output>
+            </label>
+        </div>
+        <div class="menu-image-editor-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-image-apply>ذخیره عکس</button>
+            <button type="button" class="btn btn-light btn-sm" data-image-editor-cancel>لغو ویرایش</button>
+        </div>
+    </div>
+
+    <div class="menu-image-preview-wrap @(hasCurrentImage ? "is-visible" : string.Empty)"
+         data-image-preview-wrap
+         @(hasCurrentImage ? null : "hidden")>
+        <div class="menu-image-preview-checker">
+            <img class="menu-image-preview"
+                 src="@(Model.CurrentImageUrl ?? string.Empty)"
+                 alt="پیش‌نمایش تصویر"
+                 data-image-preview />
+        </div>
+        <div class="menu-image-preview-meta">
+            <span class="menu-image-file-name" data-image-file-name>
+                @(hasCurrentImage ? "تصویر فعلی" : string.Empty)
+            </span>
+            <span class="menu-image-file-size" data-image-file-size></span>
+        </div>
+    </div>
+
+    <div class="menu-image-actions">
+        @if (hasCurrentImage)
+        {
+            <button class="menu-image-edit-current" type="button" data-image-edit-current>
+                ویرایش تصویر فعلی
+            </button>
+        }
+        <button class="menu-image-clear" type="button" data-image-clear @(hasCurrentImage ? null : "hidden")>
+            @(hasCurrentImage ? "حذف تصویر فعلی" : "لغو انتخاب تصویر")
+        </button>
+    </div>
+
+    <div class="menu-image-status" data-image-status aria-live="polite"></div>
+    <div class="menu-image-size-suggestion" data-image-size-suggestion>
+        پیشنهاد ذخیره: @(minimumTarget) تا @(maximumTarget) کیلوبایت؛ هدف تقریبی @(preferredTarget) کیلوبایت، بدون افت شدید وضوح.
+    </div>
+    <small class="menu-image-help" id="@(Model.InputId)-help">
+        تصویر قبل از ارسال در مرورگر مربع می‌شود، به WebP تبدیل و برای حجم ۱۰ تا ۱۵ کیلوبایت فشرده می‌شود. اگر تصویر با این محدوده آماده نشود، قبل از ارسال پیام خطا نمایش داده می‌شود.
+    </small>
+</div>
+
+<script src="~/js/menu-image-upload.js" asp-append-version="true" defer></script>

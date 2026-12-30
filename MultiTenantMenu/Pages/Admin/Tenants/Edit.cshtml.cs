@@ -13,12 +13,18 @@ public class EditModel : PageModel
     private readonly AppDbContext _db;
     private readonly IWebHostEnvironment _env;
     private readonly TenantMenuCache _menuCache;
+    private readonly MenuImageStorageService _imageStorage;
 
-    public EditModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
+    public EditModel(
+        AppDbContext db,
+        IWebHostEnvironment env,
+        TenantMenuCache menuCache,
+        MenuImageStorageService imageStorage)
     {
         _db = db;
         _env = env;
         _menuCache = menuCache;
+        _imageStorage = imageStorage;
     }
 
     [BindProperty]
@@ -66,6 +72,17 @@ public class EditModel : PageModel
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "لطفاً خطاهای فرم را بررسی کنید.";
+            await LoadLookupsAsync();
+            return Page();
+        }
+
+        try
+        {
+            _imageStorage.ValidateMaximumSize(TenantDto.Image);
+        }
+        catch (InvalidDataException ex)
+        {
+            ModelState.AddModelError("TenantDto.Image", ex.Message);
             await LoadLookupsAsync();
             return Page();
         }

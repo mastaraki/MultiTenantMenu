@@ -439,7 +439,7 @@ mark {
     height: 100%;
     display: block;
     border-radius: 50%;    
-    object-fit: cover;
+    object-fit: contain;
 /*    background: #f4ecdc;
 */}
 
@@ -479,8 +479,8 @@ mark {
     }
 
 .plate {
-    width: 104px;
-    height: 104px;
+    width: 145px;
+    height: 145px;
     margin: -52px auto 8px;
     filter: drop-shadow(0 6px 8px rgba(0,0,0,.3));
 }
@@ -626,7 +626,7 @@ mark {
 
 /* ---------- صفحهٔ جزئیات ---------- */
 .big-plate {
-    width: 270px;
+    width: 290px;
     max-width: 70%;
     aspect-ratio: 1;
     margin: 0 auto 6px;

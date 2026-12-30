@@ -13,13 +13,13 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
        
 
         private readonly AppDbContext _db;
-        private readonly IWebHostEnvironment _env;
+        private readonly MenuImageStorageService _imageStorage;
         private readonly TenantMenuCache _menuCache;
 
-        public EditModel(AppDbContext db, IWebHostEnvironment env, TenantMenuCache menuCache)
+        public EditModel(AppDbContext db, MenuImageStorageService imageStorage, TenantMenuCache menuCache)
         {
             _db = db;
-            _env = env;
+            _imageStorage = imageStorage;
             _menuCache = menuCache;          
         }
 
@@ -103,6 +103,10 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
                     .Include(x => x.Children)
                     .FirstOrDefaultAsync(x => x.Id == EditMenuCategoryDto.Id);
 
+                if (current == null)
+                    return NotFound();
+
+                EditMenuCategoryDto.CurrentImagePath = current?.ImagePath;
                 await LoadPageDataAsync(current);
                 TempData["Error"] = "لطفاً خطاهای فرم را بررسی کنید";
 
@@ -117,49 +121,50 @@ namespace MultiTenantMenu.Pages.Admin.MenuCategories
             if (entity == null)
                 return NotFound();
 
-            // اگر تصویر جدید آپلود شده باشد
-            if (EditMenuCategoryDto.Image != null)
-            {
-                // حذف تصویر قبلی (اگر وجود دارد)
-                if (!string.IsNullOrEmpty(entity.ImagePath))
-                {
-                    string oldPhysicalPath = Path.Combine(
-                        _env.WebRootPath,
-                        entity.ImagePath.TrimStart('/')
-                    );
+            var oldImagePath = entity.ImagePath;
+            string? newImagePath = null;
 
-                    if (System.IO.File.Exists(oldPhysicalPath))
-                        System.IO.File.Delete(oldPhysicalPath);
+            try
+            {
+                if (EditMenuCategoryDto.Image is { Length: > 0 })
+                {
+                    newImagePath = await _imageStorage.SaveWebpAsync(
+                        EditMenuCategoryDto.Image,
+                        $"uploads/menucategories/{entity.TenantId}",
+                        $"uploads/menucategories/{entity.TenantId}",
+                        EditMenuCategoryDto.Title,
+                        HttpContext.RequestAborted);
+                    entity.ImagePath = newImagePath;
+                }
+                else if (EditMenuCategoryDto.RemoveImage)
+                {
+                    entity.ImagePath = null;
                 }
 
-                // تعیین مسیر ذخیره
-                string folder = Path.Combine(_env.WebRootPath,
-                    "uploads",
-                    "menucategories",
-                    entity.TenantId.ToString());
+                // بروزرسانی سایر فیلدها
+                entity.Title = EditMenuCategoryDto.Title?.Trim();
+                entity.ParentId = EditMenuCategoryDto.ParentId;
+                entity.SortOrder = EditMenuCategoryDto.SortOrder;
+                entity.IsActive = EditMenuCategoryDto.IsActive;
 
-                if (!Directory.Exists(folder))
-                    Directory.CreateDirectory(folder);
-
-                // نام جدید یکتا
-                string fileName = Guid.NewGuid() + Path.GetExtension(EditMenuCategoryDto.Image.FileName);
-                string filePath = Path.Combine(folder, fileName);
-
-                // ذخیره فایل
-                using var stream = new FileStream(filePath, FileMode.Create);
-                await EditMenuCategoryDto.Image.CopyToAsync(stream);
-
-                // آدرس نسبی برای ذخیره در دیتابیس
-                entity.ImagePath = $"/uploads/menucategories/{entity.TenantId}/{fileName}";
+                await _db.SaveChangesAsync();
+            }
+            catch (InvalidDataException ex)
+            {
+                _imageStorage.DeleteLocalImage(newImagePath);
+                ModelState.AddModelError("EditMenuCategoryDto.Image", ex.Message);
+                EditMenuCategoryDto.CurrentImagePath = oldImagePath;
+                await LoadPageDataAsync(entity);
+                return Page();
+            }
+            catch
+            {
+                _imageStorage.DeleteLocalImage(newImagePath);
+                throw;
             }
 
-            // بروزرسانی سایر فیلدها
-            entity.Title = EditMenuCategoryDto.Title?.Trim();
-            entity.ParentId = EditMenuCategoryDto.ParentId;
-            entity.SortOrder = EditMenuCategoryDto.SortOrder;
-            entity.IsActive = EditMenuCategoryDto.IsActive;
-
-            await _db.SaveChangesAsync();
+            if (!string.Equals(oldImagePath, entity.ImagePath, StringComparison.OrdinalIgnoreCase))
+                _imageStorage.DeleteLocalImage(oldImagePath);
 
             // پاک کردن کش فقط همین تننت (بعد از ثبت موفق در دیتابیس)
             _menuCache.Invalidate(entity.TenantId.ToString());

@@ -91,7 +91,7 @@
                         <td><input asp-for="Input.Categories[i].SortOrder" type="number" min="0" class="form-control form-control-sm" data-cell data-property="SortOrder" /></td>
                         <td class="image-cell">
                             <div class="image-controls"><input asp-for="Input.Categories[i].ImagePath" class="form-control form-control-sm" data-cell data-property="ImagePath" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="category" hidden /></label></div>
-                            <div class="image-status small text-muted">حداکثر ۵ مگابایت</div>
+                            <div class="image-status small text-muted">حداکثر ۴۰ کیلوبایت</div>
                         </td>
                         <td><select asp-for="Input.Categories[i].IsActive" class="form-select form-select-sm" data-cell data-property="IsActive"><option value="بله">بله</option><option value="خیر">خیر</option></select></td>
                         <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="حذف ردیف">×</button></td>
@@ -132,7 +132,7 @@
                         <td><input asp-for="Input.Items[i].SortOrder" type="number" min="0" class="form-control form-control-sm" data-cell data-property="SortOrder" /></td>
                         <td class="image-cell">
                             <div class="image-controls"><input asp-for="Input.Items[i].ImagePath" class="form-control form-control-sm" data-cell data-property="ImagePath" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="item" hidden /></label></div>
-                            <div class="image-status small text-muted">حداکثر ۵ مگابایت</div>
+                            <div class="image-status small text-muted">حداکثر ۴۰ کیلوبایت</div>
                         </td>
                         <td><input asp-for="Input.Items[i].Tag" class="form-control form-control-sm" data-cell data-property="Tag" /></td>
                         <td><input asp-for="Input.Items[i].CalorieCount" class="form-control form-control-sm" data-cell data-property="CalorieCount" /></td>
@@ -319,7 +319,7 @@
     function makeCell(kind, field, label, index) {
         const prefix = kind === 'categories' ? 'Categories' : 'Items';
         const name = `Input.${prefix}[${index}].${field}`;
-        if (field === 'ImagePath') return `<td class="image-cell"><div class="image-controls"><input class="form-control form-control-sm" data-cell data-property="${field}" name="${name}" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="${kind === 'categories' ? 'category' : 'item'}" hidden /></label></div><div class="image-status small text-muted">حداکثر ۵ مگابایت</div></td>`;
+        if (field === 'ImagePath') return `<td class="image-cell"><div class="image-controls"><input class="form-control form-control-sm" data-cell data-property="${field}" name="${name}" placeholder="/uploads/..." /><label class="btn btn-light btn-sm mb-0">انتخاب عکس<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-upload="${kind === 'categories' ? 'category' : 'item'}" hidden /></label></div><div class="image-status small text-muted">حداکثر ۴۰ کیلوبایت</div></td>`;
         if (field === 'IsActive' || field === 'IsAvailable') return `<td><select class="form-select form-select-sm" data-cell data-property="${field}" name="${name}"><option value="بله">بله</option><option value="خیر">خیر</option></select></td>`;
         if (field === 'CategoryPath') return `<td><div class="category-autocomplete"><input class="form-control form-control-sm" type="text" data-cell data-property="${field}" data-category-input autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" name="${name}" aria-label="${label}" placeholder="جست‌وجو یا انتخاب دسته" /><div class="category-suggestions" role="listbox" hidden></div></div></td>`;
         if (field === 'Ingredients') return `<td><div class="ingredient-editor"><input class="form-control form-control-sm" type="text" data-cell data-property="${field}" data-ingredient-input list="ingredient-names" name="${name}" aria-label="${label}" placeholder="پنیر، قارچ، سس" /><div class="ingredient-tokens" data-ingredient-preview aria-live="polite"></div></div></td>`;
@@ -414,7 +414,7 @@
         const fileInput = event.target.closest('[data-image-upload]');
         if (!fileInput || !fileInput.files[0]) return;
         const file = fileInput.files[0], row = fileInput.closest('tr'), status = row.querySelector('.image-status'), pathInput = row.querySelector('[data-property="ImagePath"]');
-        if (file.size > 5 * 1024 * 1024) { status.textContent = 'حجم تصویر از ۵ مگابایت بیشتر است.'; fileInput.value = ''; return; }
+        if (file.size > 40 * 1024) { status.textContent = 'حجم عکس نباید بیشتر از ۴۰ کیلوبایت باشد.'; fileInput.value = ''; return; }
         const localUrl = URL.createObjectURL(file);
         status.innerHTML = `<img src="${localUrl}" alt="پیش‌نمایش"> در حال بارگذاری ${esc(file.name)}...`;
         const body = new FormData(); body.append('image', file); body.append('kind', fileInput.dataset.imageUpload); body.append('__RequestVerificationToken', token);

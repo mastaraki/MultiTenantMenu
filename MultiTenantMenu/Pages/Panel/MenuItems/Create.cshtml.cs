@@ -16,16 +16,24 @@ public class CreateModel : PageModel
     private readonly IWebHostEnvironment _env;
     private readonly IMemoryCache _cache;
     private readonly TenantMenuCache _menuCache;
+    private readonly MenuImageStorageService _imageStorage;
 
     public List<MenuCategory> Categories { get; set; }
 
-    public CreateModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env, IMemoryCache cache, TenantMenuCache menuCache)
+    public CreateModel(
+        AppDbContext db,
+        TenantContext tenant,
+        IWebHostEnvironment env,
+        IMemoryCache cache,
+        TenantMenuCache menuCache,
+        MenuImageStorageService imageStorage)
     {
         _db = db;
         _tenant = tenant;
         _env = env;
         _cache = cache;
         _menuCache = menuCache;
+        _imageStorage = imageStorage;
     }
 
     public async Task OnGet()
@@ -44,6 +52,19 @@ public class CreateModel : PageModel
         IFormFile ImageFile)
     {
         var tanantId = _tenant.CurrentTenant.Id;
+
+        try
+        {
+            _imageStorage.ValidateMaximumSize(ImageFile);
+        }
+        catch (InvalidDataException ex)
+        {
+            Categories = await _db.MenuCategories
+                .Where(c => c.TenantId == tanantId)
+                .ToListAsync();
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return Page();
+        }
 
         string imagePath = null;
 

@@ -16,18 +16,26 @@ public class EditModel : PageModel
     private readonly IWebHostEnvironment _env;
     private readonly IMemoryCache _cache;
     private readonly TenantMenuCache _menuCache;
+    private readonly MenuImageStorageService _imageStorage;
 
 
     public MenuItem Item { get; set; }
     public List<MenuCategory> Categories { get; set; }
 
-    public EditModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env, IMemoryCache cache, TenantMenuCache menuCache)
+    public EditModel(
+        AppDbContext db,
+        TenantContext tenant,
+        IWebHostEnvironment env,
+        IMemoryCache cache,
+        TenantMenuCache menuCache,
+        MenuImageStorageService imageStorage)
     {
         _db = db;
         _tenant = tenant;
         _env = env;
         _cache = cache;
         _menuCache = menuCache;
+        _imageStorage = imageStorage;
 
     }
 
@@ -65,6 +73,20 @@ public class EditModel : PageModel
 
         if (item == null)
             return RedirectToPage("Index");
+
+        try
+        {
+            _imageStorage.ValidateMaximumSize(ImageFile);
+        }
+        catch (InvalidDataException ex)
+        {
+            Categories = await _db.MenuCategories
+                .Where(c => c.TenantId == tenantId)
+                .ToListAsync();
+            Item = item;
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return Page();
+        }
 
         item.Name = name;
         item.Description = description;

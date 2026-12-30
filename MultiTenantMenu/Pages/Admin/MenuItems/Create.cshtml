@@ -158,14 +158,17 @@
             </div>
 
             <!-- تصویر -->
-            <div class="col-md-6">
-                <div class="form-group mb-3">
-                    <label asp-for="Input.Image">تصویر</label>
-                    <input type="file"
-                           class="form-control"
-                           asp-for="Input.Image" />
-                    <span asp-validation-for="Input.Image" class="text-danger"></span>
-                </div>
+            <div class="col-12 mb-3">
+                @{
+                    var menuImageField = new MultiTenantMenu.ViewModels.MenuImageUploadFieldViewModel
+                    {
+                        InputId = "create-menu-item-image",
+                        InputName = "Input.Image",
+                        Label = "تصویر آیتم منو"
+                    };
+                }
+                <partial name="~/Pages/Shared/_MenuImageUpload.cshtml" model="menuImageField" />
+                <span asp-validation-for="Input.Image" class="text-danger"></span>
             </div>
 
             <!-- مواد تشکیل‌دهنده (Ingredients) -->

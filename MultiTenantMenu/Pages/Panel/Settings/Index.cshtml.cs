@@ -12,15 +12,22 @@ public class IndexModel : PageModel
     private readonly TenantContext _tenant;
     private readonly IWebHostEnvironment _env;
     private readonly TenantMenuCache _menuCache;
+    private readonly MenuImageStorageService _imageStorage;
 
     public MultiTenantMenu.Data.Entities.Tenant Tenant { get; set; }
 
-    public IndexModel(AppDbContext db, TenantContext tenant, IWebHostEnvironment env, TenantMenuCache menuCache)
+    public IndexModel(
+        AppDbContext db,
+        TenantContext tenant,
+        IWebHostEnvironment env,
+        TenantMenuCache menuCache,
+        MenuImageStorageService imageStorage)
     {
         _db = db;
         _tenant = tenant;
         _env = env;
         _menuCache = menuCache;
+        _imageStorage = imageStorage;
     }
 
     public void OnGet()
@@ -38,6 +45,19 @@ public class IndexModel : PageModel
         IFormFile Logo)
     {
         var tanant = await _db.Tenants.FindAsync(_tenant.CurrentTenant.Id);
+        if (tanant == null)
+            return NotFound();
+
+        try
+        {
+            _imageStorage.ValidateMaximumSize(Logo);
+        }
+        catch (InvalidDataException ex)
+        {
+            Tenant = tanant;
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return Page();
+        }
 
         tanant.Name = name;
         tanant.Phone = phone;
