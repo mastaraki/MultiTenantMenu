@@ -22,6 +22,8 @@ namespace MultiTenantMenu.Data.Dtos.TenantThemeSettings
         public IFormFile? BackgroundImageFile { get; set; }
 
         public string? ExistingBackgroundImage { get; set; }
+
+        public bool RemoveBackgroundImage { get; set; }
     }
 }
 

@@ -47,19 +47,21 @@ public static class CrystalThemeStyleResolver
             fontFamily = DefaultFont;
         }
 
-        var configuredBackgroundImage = FirstSet(
-            tenantSettings?.BackgroundImage,
-            defaults?.BackgroundImage,
-            "");
+        // A tenant setting is an explicit override. An empty value therefore
+        // means that the tenant has removed the background image.
+        var configuredBackgroundImage = tenantSettings is not null
+            ? tenantSettings.BackgroundImage
+            : defaults?.BackgroundImage;
 
-        var backgroundImageCss = CssUrl(FirstSet(
-            tenantSettings?.BackgroundImage,
-            defaults?.BackgroundImage,
-            "/Themes/Crystal/image/bg-leaves.webp"));
+        var backgroundImageCss = string.IsNullOrWhiteSpace(configuredBackgroundImage)
+            ? tenantSettings is null && string.IsNullOrWhiteSpace(defaults?.BackgroundImage)
+                ? CssUrl("/Themes/Crystal/image/bg-leaves.webp")
+                : "none"
+            : CssUrl(configuredBackgroundImage!);
 
         var splashBackgroundImageCss = string.IsNullOrWhiteSpace(configuredBackgroundImage)
             ? "none"
-            : CssUrl(configuredBackgroundImage);
+            : CssUrl(configuredBackgroundImage!);
 
         var customCss = FirstSet(tenantSettings?.CustomCss, defaults?.CustomCss, "");
 

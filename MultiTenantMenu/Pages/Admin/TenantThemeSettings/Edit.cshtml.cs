@@ -124,7 +124,7 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
             setting.DarkMode = Input.DarkMode;
 
             string? previousBackgroundImage = null;
-            if (Input.BackgroundImageFile != null)
+            if (Input.BackgroundImageFile is { Length: > 0 })
             {
                 string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "themes");
                 if (!Directory.Exists(uploadsFolder))
@@ -140,6 +140,11 @@ namespace MultiTenantMenu.Pages.Admin.TenantThemeSettings
                 }
 
                 setting.BackgroundImage = "/uploads/themes/" + fileName;
+            }
+            else if (Input.RemoveBackgroundImage && !string.IsNullOrWhiteSpace(setting.BackgroundImage))
+            {
+                previousBackgroundImage = setting.BackgroundImage;
+                setting.BackgroundImage = null;
             }
 
             await _db.SaveChangesAsync();
