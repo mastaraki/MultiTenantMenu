@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>دموی پروفایل مشتری — تم Crystal</title>
+
+    <link rel="stylesheet" href="../MultiTenantMenu/wwwroot/vendor/bootstrap-5.3.3/bootstrap.rtl.min.css" />
+    <link rel="stylesheet" href="../MultiTenantMenu/wwwroot/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="../MultiTenantMenu/wwwroot/themes/Crystal/style.css" />
+
+    <style>
+        /* فونت مسیر نسبی برای نمایش دمو از روی فایل */
+        @font-face {
+            font-family: 'Vazirmatn';
+            src: url('../MultiTenantMenu/wwwroot/fonts/Vazirmatn-variable.woff2') format('woff2');
+            font-weight: 100 900;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        /* ---------- نوار دمو ---------- */
+        .demo-ribbon {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1055;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #1f2a37;
+            color: #fff;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+            .demo-ribbon b {
+                color: #f3c53d;
+            }
+
+            .demo-ribbon .demo-nav {
+                display: inline-flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+
+            .demo-ribbon .demo-nav button {
+                border: 1px solid rgba(255,255,255,.25);
+                background: rgba(255,255,255,.08);
+                color: #fff;
+                border-radius: 8px;
+                padding: 4px 9px;
+                font: 11px 'Vazirmatn', Tahoma, sans-serif;
+                cursor: pointer;
+            }
+
+                .demo-ribbon .demo-nav button.on {
+                    background: #f3c53d;
+                    color: #2b2522;
+                    border-color: #f3c53d;
+                    font-weight: 700;
+                }
+
+        .wrap {
+            padding-top: 62px;
+        }
+
+        .phone {
+            height: min(790px, calc(100dvh - 76px));
+        }
+
+        @media (min-width: 768px) {
+            .wrap {
+                padding-top: 66px;
+            }
+
+            .phone {
+                height: min(880px, calc(100dvh - 92px));
+            }
+        }
+
+        /* ---------- اجزای دمو ---------- */
+        .demo-note {
+            font-size: .68rem;
+            color: #7c6218;
+            background: #fff7dd;
+            border: 1px solid #f1dfa4;
+            border-radius: 12px;
+            padding: 8px 10px;
+            line-height: 1.9;
+        }
+
+        .demo-hint {
+            display: block;
+            margin-top: 6px;
+            font-size: .58rem;
+            line-height: 1.9;
+            color: #8b8178;
+        }
+
+        .demo-desc {
+            font-size: .68rem;
+            line-height: 1.9;
+            color: #7a7068;
+            margin: 8px 0 12px;
+        }
+
+        .profile-card {
+            background: var(--card-background);
+            color: var(--ink);
+            border-radius: 20px;
+            padding: 16px;
+            margin-top: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,.15);
+        }
+
+        .profile-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--yellow);
+            color: var(--ink);
+            display: grid;
+            place-items: center;
+            font-size: 1.8rem;
+            margin: 0 auto;
+            flex: none;
+        }
+
+        .profile-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+            .profile-head .profile-avatar {
+                margin: 0;
+                width: 52px;
+                height: 52px;
+                font-size: 1.4rem;
+            }
+
+        .profile-phone {
+            font-size: .68rem;
+            color: #6b625a;
+            margin-top: 2px;
+        }
+
+        .profile-sec {
+            color: var(--font-secondary-color);
+            text-shadow: 0 1px 4px rgba(0,0,0,.55);
+            margin-top: 16px;
+        }
+
+        .order-card {
+            background: var(--card-background);
+            color: var(--ink);
+            border-radius: 18px;
+            padding: 12px 14px;
+            margin-top: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,.12);
+            cursor: pointer;
+            transition: transform .15s;
+        }
+
+            .order-card:active {
+                transform: scale(.98);
+            }
+
+        .order-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-id {
+            font-size: .8rem;
+            font-weight: 700;
+        }
+
+        .order-meta {
+            font-size: .6rem;
+            color: #7a7068;
+            margin-top: 3px;
+            line-height: 1.9;
+        }
+
+        .order-items-line {
+            font-size: .64rem;
+            color: #5f564e;
+            margin-top: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .order-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            font-size: .68rem;
+            font-weight: 700;
+        }
+
+        .badge-soft {
+            font-size: .55rem;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .st-pending { background: #fff3cd; color: #8a6d1f; }
+        .st-preparing { background: #e7f1ff; color: #2b5fa8; }
+        .st-ready, .st-completed { background: #e6f6ec; color: #1f7a45; }
+        .st-cancelled { background: #fdecea; color: #a33a2e; }
+
+        .type-badge {
+            background: #f1ebe4;
+            color: #5b4b3a;
+        }
+
+        .order-detail-card {
+            background: var(--card-background);
+            color: var(--ink);
+            border-radius: 20px;
+            padding: 16px;
+            margin-top: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,.15);
+        }
+
+        .od-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0ebe5;
+            font-size: .68rem;
+        }
+
+            .od-row:last-child {
+                border-bottom: 0;
+            }
+
+            .od-row .k {
+                color: #7a7068;
+            }
+
+        .od-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 0;
+            font-size: .68rem;
+            border-bottom: 1px dashed #eee5dc;
+        }
+
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            gap: 4px;
+            margin-top: 14px;
+        }
+
+        .tl-step {
+            flex: 1;
+            text-align: center;
+            font-size: .55rem;
+            color: #b1a79e;
+            line-height: 1.7;
+        }
+
+            .tl-step .dot {
+                width: 22px;
+                height: 22px;
+                margin: 0 auto 5px;
+                border-radius: 50%;
+                background: #eee6de;
+                color: #b1a79e;
+                display: grid;
+                place-items: center;
+                font-size: .65rem;
+            }
+
+            .tl-step.done {
+                color: #1f7a45;
+            }
+
+                .tl-step.done .dot {
+                    background: #1f7a45;
+                    color: #fff;
+                }
+
+            .tl-step.current {
+                color: var(--ink);
+                font-weight: 700;
+            }
+
+                .tl-step.current .dot {
+                    background: var(--yellow);
+                    color: var(--ink);
+                    box-shadow: 0 0 0 4px rgba(243,197,61,.25);
+                }
+
+        .otp-box {
+            border-radius: 16px;
+            background: #faf6f1;
+            padding: 10px;
+            margin-top: 8px;
+        }
+
+        .verified-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #e6f6ec;
+            color: #1f7a45;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: .66rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="theme-light">
+    <div class="bg-img" aria-hidden="true"></div>
+
+    <!-- نوار راهنمای دمو -->
+    <div class="demo-ribbon">
+        <span><b>دموی تعاملی</b> — پروفایل مشتری در تم Crystal · بدون اتصال به سرور</span>
+        <span class="demo-nav">
+            <button type="button" data-goto="home" class="on">منوی اصلی</button>
+            <button type="button" data-goto="cart">سبد خرید</button>
+            <button type="button" data-goto="profile">پروفایل من</button>
+        </span>
+    </div>
+
+    <main class="wrap">
+        <div class="container-fluid mx-auto" style="max-width:1400px">
+            <div class="row g-4 justify-content-center align-items-start">
+
+                <!-- ======================== صفحهٔ ۱: منو (خانه) ======================== -->
+                <section class="col-12 screen active" id="s-home">
+                    <div class="phone has-nav">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <div class="hello">سلام، دوست عزیز</div>
+                                <div class="title mt-1">به کافه‌نو خوش اومدی</div>
+                            </div>
+                            <div class="avatar">
+                                <svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#e8d8c8" /><ellipse cx="20" cy="42" rx="15" ry="12" fill="#d3262b" /><circle cx="20" cy="16" r="8" fill="#e0b090" /><path d="M12 15c0-8 16-9 16 0-4-4-12-4-16 0z" fill="#2b1a14" /></svg>
+                            </div>
+                        </div>
+
+                        <div class="chips mb-3" id="chips">
+                            <button type="button" class="chip on">همه</button>
+                            <button type="button" class="chip">برگر</button>
+                            <button type="button" class="chip">پیتزا</button>
+                            <button type="button" class="chip">نوشیدنی</button>
+                        </div>
+
+                        <div class="sec-label mb-0">پیشنهادها</div>
+                        <div class="scroll">
+                            <div class="row g-3" id="grid">
+                                <div class="col-6 col-md-4 col-xl-3">
+                                    <div class="dish-card">
+                                        <div class="plate"><img data-emoji="🍔" alt="برگر کلاسیک"></div>
+                                        <div class="dn">برگر کلاسیک</div>
+                                        <div class="d-flex justify-content-between align-items-center mt-2">
+                                            <span class="dp"><span class="dp-n">۲۸۵٬۰۰۰</span><small></small></span>
+                                            <div class="stepper sm">
+                                                <button type="button" data-cart-add="burger" aria-label="افزودن به سبد">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-xl-3">
+                                    <div class="dish-card">
+                                        <div class="plate"><img data-emoji="🍕" alt="پیتزا پپرونی"></div>
+                                        <div class="dn">پیتزا پپرونی</div>
+                                        <div class="d-flex justify-content-between align-items-center mt-2">
+                                            <span class="dp"><span class="dp-n">۳۲۰٬۰۰۰</span><small></small></span>
+                                            <div class="stepper sm">
+                                                <button type="button" data-cart-add="pizza" aria-label="افزودن به سبد">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-xl-3">
+                                    <div class="dish-card">
+                                        <div class="plate"><img data-emoji="🍟" alt="سیب‌زمینی سرخ‌کرده"></div>
+                                        <div class="dn">سیب‌زمینی</div>
+                                        <div class="d-flex justify-content-between align-items-center mt-2">
+                                            <span class="dp"><span class="dp-n">۹۵٬۰۰۰</span><small></small></span>
+                                            <div class="stepper sm">
+                                                <button type="button" data-cart-add="fries" aria-label="افزودن به سبد">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-xl-3">
+                                    <div class="dish-card">
+                                        <div class="plate"><img data-emoji="🥤" alt="نوشیدنی"></div>
+                                        <div class="dn">نوشیدنی</div>
+                                        <div class="d-flex justify-content-between align-items-center mt-2">
+                                            <span class="dp"><span class="dp-n">۴۵٬۰۰۰</span><small></small></span>
+                                            <div class="stepper sm">
+                                                <button type="button" data-cart-add="drink" aria-label="افزودن به سبد">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ناوبری پایین: دکمه Home با دکمه پروفایل جایگزین شده -->
+                        <nav class="bottom-nav" aria-label="ناوبری اصلی">
+                            <button type="button" class="nb" data-goto="profile" aria-label="پروفایل من" title="پروفایل من"><i class="bi bi-person"></i></button>
+                            <button type="button" class="nb" aria-label="جستجو" title="جستجو"><i class="bi bi-search"></i></button>
+                            <span class="gap"></span>
+                            <button type="button" class="nb" aria-label="درباره ما" title="درباره ما"><i class="bi bi-info-circle"></i></button>
+                            <button type="button" class="nb" aria-label="دسته‌بندی منو" title="دسته‌بندی منو"><i class="bi bi-list-ul"></i></button>
+                            <button type="button" class="fab" data-goto="cart" aria-label="باز کردن سبد خرید"><i class="bi bi-bag"></i><span class="badge rounded-pill text-bg-dark" id="cart-badge" hidden>۰</span></button>
+                        </nav>
+                    </div>
+                </section>
+
+                <!-- ======================== صفحهٔ ۲: سبد خرید و ثبت سفارش ======================== -->
+                <section class="col-12 screen" id="s-cart">
+                    <div class="phone">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <button type="button" class="round-btn" data-goto="home" aria-label="بازگشت"><i class="bi bi-chevron-right"></i></button>
+                            <span class="hello">سبد خرید</span>
+                            <span style="width:36px"></span>
+                        </div>
+                        <div class="scroll">
+                            <div id="cartList"></div>
+                            <div class="empty" id="cartEmpty">سبد خرید شما خالی است</div>
+
+                            <div class="summary">
+                                <div class="d-flex justify-content-between mb-1"><span>جمع جزء</span><span id="sumSub">۰</span></div>
+                                <div class="d-flex justify-content-between mb-1"><span>هزینهٔ ارسال</span><span>رایگان</span></div>
+                                <div class="d-flex justify-content-between tot mb-3"><span>مبلغ نهایی</span><span id="sumTot">۰</span></div>
+
+                                <div id="orderForm" class="d-grid gap-2 mb-3">
+                                    <div id="oTypes" class="d-flex gap-3 justify-content-center" role="radiogroup" aria-label="نوع سفارش">
+                                        <label class="form-check-label">
+                                            <input type="radio" class="form-check-input" name="oType" value="1"> سر میز
+                                        </label>
+                                        <label class="form-check-label">
+                                            <input type="radio" class="form-check-input" name="oType" value="2" checked> بیرون‌بر
+                                        </label>
+                                        <label class="form-check-label">
+                                            <input type="radio" class="form-check-input" name="oType" value="3"> ارسال
+                                        </label>
+                                    </div>
+
+                                    <div id="oDineNote" class="demo-note" hidden>
+                                        سفارش سر میز نیاز به حساب کاربری و کد تأیید ندارد؛ فقط شماره میز را وارد کنید.
+                                    </div>
+
+                                    <input id="oTable" class="form-control" type="number" min="1" inputmode="numeric" placeholder="شماره میز" aria-label="شماره میز" hidden>
+                                    <input id="oName" class="form-control" maxlength="100" placeholder="نام (اختیاری)" aria-label="نام">
+                                    <input id="oPhone" class="form-control" type="tel" maxlength="11" placeholder="شماره موبایل" aria-label="شماره موبایل">
+
+                                    <div id="oOtp" class="text-center otp-box">
+                                        <button type="button" id="oSend" class="btn-yellow">دریافت کد تأیید</button>
+                                        <div id="oOtpBox" hidden>
+                                            <input id="oCode" class="form-control my-2" inputmode="numeric" maxlength="5" autocomplete="one-time-code" placeholder="کد ۵ رقمی" aria-label="کد تأیید">
+                                            <button type="button" id="oCheck" class="btn-yellow">تأیید کد</button>
+                                        </div>
+                                        <div id="oVerified" class="verified-pill" hidden><i class="bi bi-check-circle-fill"></i> شماره تأیید شد</div>
+                                        <small id="oDev" class="d-block mt-1" style="font-size:.62rem;color:#1f7a45"></small>
+                                        <small class="demo-hint">با تأیید شماره، حساب مشتری در این رستوران ساخته می‌شود و سفارش در «پروفایل من» نمایش داده می‌شود.</small>
+                                    </div>
+
+                                    <input id="oAddress" class="form-control" maxlength="500" placeholder="آدرس" aria-label="آدرس" hidden>
+                                    <input id="oNote" class="form-control" maxlength="500" placeholder="توضیحات سفارش" aria-label="توضیحات">
+                                </div>
+
+                                <div class="text-center">
+                                    <button type="button" class="btn-yellow" id="checkout">ثبت سفارش</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================== صفحهٔ ۳: پروفایل من ======================== -->
+                <section class="col-12 screen" id="s-profile">
+                    <div class="phone">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <button type="button" class="round-btn" data-goto="home" aria-label="بازگشت"><i class="bi bi-chevron-right"></i></button>
+                            <span class="hello">پروفایل من</span>
+                            <span style="width:36px"></span>
+                        </div>
+
+                        <!-- حالت ورود نشده -->
+                        <div id="profileLogin" class="scroll">
+                            <div class="profile-card text-center">
+                                <div class="profile-avatar"><i class="bi bi-person"></i></div>
+                                <div class="d-name mt-2">ورود / ثبت‌نام</div>
+                                <p class="demo-desc">شماره موبایل خود را وارد کنید تا کد تأیید برایتان پیامک شود. اگر حساب ندارید، به‌صورت خودکار ساخته می‌شود.</p>
+
+                                <input id="pPhone" class="form-control" type="tel" maxlength="11" placeholder="شماره موبایل" aria-label="شماره موبایل" value="09123456789">
+                                <button type="button" id="pSend" class="btn-yellow mt-2 w-100">دریافت کد</button>
+
+                                <div id="pOtpBox" hidden>
+                                    <input id="pCode" class="form-control my-2" inputmode="numeric" maxlength="5" autocomplete="one-time-code" placeholder="کد ۵ رقمی" aria-label="کد تأیید">
+                                    <button type="button" id="pVerify" class="btn-yellow w-100">تأیید و ورود</button>
+                                </div>
+
+                                <small id="pDev" class="d-block mt-2" style="font-size:.62rem;color:#1f7a45"></small>
+                                <small class="demo-hint">در نسخهٔ واقعی کد از طریق پیامک ارسال می‌شود؛ در این دمو کد آزمایشی نمایش داده می‌شود. برای دیدن سفارش‌های نمونه با شمارهٔ ۰۹۱۲۳۴۵۶۷۸۹ وارد شوید.</small>
+                            </div>
+                        </div>
+
+                        <!-- حالت وارد شده -->
+                        <div id="profileContent" class="scroll" hidden>
+                            <div class="profile-card profile-head">
+                                <div class="profile-avatar"><i class="bi bi-person-check"></i></div>
+                                <div style="flex:1">
+                                    <div class="d-name" id="pName">مشتری</div>
+                                    <div class="profile-phone" id="pPhoneShow" dir="ltr"></div>
+                                </div>
+                                <button type="button" id="pLogout" class="round-btn" title="خروج" aria-label="خروج"><i class="bi bi-box-arrow-left"></i></button>
+                            </div>
+
+                            <div class="sec-label profile-sec">سفارش‌های من</div>
+                            <div id="ordersList"></div>
+                            <div class="empty" id="ordersEmpty" hidden>هنوز سفارشی ثبت نکرده‌اید.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================== صفحهٔ ۴: جزئیات سفارش ======================== -->
+                <section class="col-12 screen" id="s-order">
+                    <div class="phone">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <button type="button" class="round-btn" data-goto="profile" aria-label="بازگشت"><i class="bi bi-chevron-right"></i></button>
+                            <span class="hello">جزئیات سفارش</span>
+                            <span style="width:36px"></span>
+                        </div>
+                        <div class="scroll" id="orderDetail"></div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast -->
+    <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3" style="z-index:1090">
+        <div id="toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" data-bs-delay="2200">
+            <div class="d-flex"><div class="toast-body" id="toast-msg"></div></div>
+        </div>
+    </div>
+
+    <!-- مودال موفقیت سفارش -->
+    <div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content text-center border-0" style="border-radius:24px;color:var(--ink)">
+                <div class="modal-body p-4">
+                    <div class="display-4" style="color:var(--yellow)"><i class="bi bi-check-circle-fill"></i></div>
+                    <h5 class="fw-bold mt-2">سفارش ثبت شد!</h5>
+                    <p class="small text-secondary mb-3" id="order-sum"></p>
+                    <p class="demo-hint" id="order-modal-note" hidden></p>
+                    <button type="button" class="btn-yellow w-100" id="modalGoProfile" hidden>مشاهده در پروفایل من</button>
+                    <button type="button" class="btn-yellow w-100 mt-2" data-bs-dismiss="modal">تأیید</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../MultiTenantMenu/wwwroot/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
+    <script>
+        (() => {
+            /* ---------- ابزارها ---------- */
+            const $ = s => document.querySelector(s);
+            const $$ = s => [...document.querySelectorAll(s)];
+            const faNum = n => Number(n).toLocaleString('fa-IR', { maximumFractionDigits: 2 });
+            const money = n => faNum(n) + ' تومان';
+            const toEn = v => String(v ?? '')
+                .replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
+                .replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+            const normalizePhone = v => {
+                let p = toEn(v).replace(/\D/g, '');
+                if (p.startsWith('98')) p = '0' + p.slice(2);
+                return /^09[0-9]{9}$/.test(p) ? p : null;
+            };
+            const faDate = d => new Intl.DateTimeFormat('fa-IR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            const toastEl = $('#toast');
+            function toast(m) {
+                $('#toast-msg').textContent = m;
+                bootstrap.Toast.getOrCreateInstance(toastEl).show();
+            }
+
+            /* ---------- تصاویر نمونهٔ غذا (SVG درون‌خطی) ---------- */
+            const foodSvg = emoji =>
+                'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+                    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+                    `<circle cx="50" cy="50" r="48" fill="#f4ecdc" stroke="#e3d5c2" stroke-width="2"/>` +
+                    `<text x="50" y="66" font-size="50" text-anchor="middle">${emoji}</text></svg>`);
+            $$('img[data-emoji]').forEach(img => img.src = foodSvg(img.dataset.emoji));
+
+            /* ---------- داده‌های نمونه ---------- */
+            const MENU = {
+                burger: { id: 'burger', name: 'برگر کلاسیک', price: 285000, emoji: '🍔' },
+                pizza: { id: 'pizza', name: 'پیتزا پپرونی', price: 320000, emoji: '🍕' },
+                fries: { id: 'fries', name: 'سیب‌زمینی', price: 95000, emoji: '🍟' },
+                drink: { id: 'drink', name: 'نوشیدنی', price: 45000, emoji: '🥤' }
+            };
+
+            const STATUS = {
+                Pending: { label: 'در انتظار تأیید', cls: 'st-pending' },
+                Confirmed: { label: 'تأیید شد', cls: 'st-preparing' },
+                Preparing: { label: 'در حال آماده‌سازی', cls: 'st-preparing' },
+                Ready: { label: 'آماده تحویل', cls: 'st-ready' },
+                Completed: { label: 'تحویل شده', cls: 'st-completed' },
+                Cancelled: { label: 'لغو شده', cls: 'st-cancelled' }
+            };
+            const PAYMENT = {
+                NotRequired: 'پرداخت در محل',
+                Pending: 'در انتظار پرداخت',
+                Paid: 'پرداخت شده',
+                Failed: 'ناموفق',
+                AwaitingConfirmation: 'منتظر تأیید واریز'
+            };
+            const TYPE_LABEL = { 1: 'سر میز', 2: 'بیرون‌بر', 3: 'ارسال' };
+            const TL = ['Pending', 'Confirmed', 'Preparing', 'Ready', 'Completed'];
+
+            const state = {
+                cart: [],
+                loggedInPhone: null,
+                verifiedPhone: '',
+                otpCode: '12345',
+                orders: [
+                    {
+                        id: 102,
+                        type: 2,
+                        items: [{ name: 'برگر کلاسیک', qty: 2, price: 285000 }, { name: 'نوشیدنی', qty: 1, price: 45000 }],
+                        total: 615000,
+                        status: 'Preparing',
+                        paymentStatus: 'Paid',
+                        createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000),
+                        phone: '09123456789',
+                        name: 'مهمان نمونه',
+                        address: '',
+                        tracking: 'KF-102-8F3A'
+                    },
+                    {
+                        id: 98,
+                        type: 3,
+                        items: [{ name: 'پیتزا پپرونی', qty: 1, price: 320000 }, { name: 'سیب‌زمینی', qty: 1, price: 95000 }],
+                        total: 415000,
+                        status: 'Completed',
+                        paymentStatus: 'Paid',
+                        createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+                        phone: '09123456789',
+                        name: 'مهمان نمونه',
+                        address: 'تهران، خیابان ولیعصر، کوچهٔ نمونه، پلاک ۱۲',
+                        tracking: 'KF-098-2C91'
+                    }
+                ]
+            };
+
+            /* ---------- ناوبری بین صفحه‌ها ---------- */
+            function showScreen(id) {
+                $$('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + id));
+                $$('.demo-ribbon .demo-nav button').forEach(b => b.classList.toggle('on', b.dataset.goto === id));
+                $$('.scroll').forEach(s => s.scrollTop = 0);
+                if (id === 'profile') renderProfile();
+            }
+            document.addEventListener('click', e => {
+                const go = e.target.closest('[data-goto]');
+                if (go) showScreen(go.dataset.goto);
+            });
+
+            /* ---------- سبد خرید ---------- */
+            function cartCount() { return state.cart.reduce((s, c) => s + c.qty, 0); }
+            function renderCart() {
+                const list = $('#cartList');
+                list.innerHTML = '';
+                state.cart.forEach((c, i) => {
+                    const m = MENU[c.id];
+                    const el = document.createElement('div');
+                    el.className = 'cart-item';
+                    el.innerHTML = `
+                        <div class="mini-plate"><img src="${foodSvg(m.emoji)}" alt=""></div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div><div class="ci-name">${esc(m.name)}</div></div>
+                            <button type="button" class="trash" data-cart-rm="${i}" aria-label="حذف"><i class="bi bi-trash3-fill"></i></button>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div class="stepper sm">
+                                <button type="button" data-cart-dec="${i}" aria-label="کم کردن">−</button>
+                                <span>${faNum(c.qty)}</span>
+                                <button type="button" data-cart-inc="${i}" aria-label="زیاد کردن">+</button>
+                            </div>
+                            <span class="ci-price">${money(m.price * c.qty)}</span>
+                        </div>`;
+                    list.appendChild(el);
+                });
+
+                const count = cartCount();
+                $('#cartEmpty').hidden = state.cart.length > 0;
+                $('#orderForm').classList.toggle('d-none', !state.cart.length);
+                $('#checkout').parentElement.classList.toggle('d-none', !state.cart.length);
+                const badge = $('#cart-badge');
+                badge.textContent = faNum(count);
+                badge.hidden = !count;
+
+                const sub = state.cart.reduce((s, c) => s + MENU[c.id].price * c.qty, 0);
+                $('#sumSub').textContent = money(sub);
+                $('#sumTot').textContent = money(sub);
+            }
+
+            document.addEventListener('click', e => {
+                const add = e.target.closest('[data-cart-add]');
+                if (add) {
+                    const id = add.dataset.cartAdd;
+                    const line = state.cart.find(c => c.id === id);
+                    if (line) line.qty++; else state.cart.push({ id, qty: 1 });
+                    renderCart();
+                    toast(MENU[id].name + ' به سبد اضافه شد');
+                    return;
+                }
+                const inc = e.target.closest('[data-cart-inc]');
+                if (inc) { state.cart[+inc.dataset.cartInc].qty++; renderCart(); return; }
+                const dec = e.target.closest('[data-cart-dec]');
+                if (dec) {
+                    const i = +dec.dataset.cartDec;
+                    if (--state.cart[i].qty < 1) state.cart.splice(i, 1);
+                    renderCart();
+                    return;
+                }
+                const rm = e.target.closest('[data-cart-rm]');
+                if (rm) { state.cart.splice(+rm.dataset.cartRm, 1); renderCart(); }
+            });
+
+            /* ---------- فرم نوع سفارش ---------- */
+            const selType = () => $('input[name="oType"]:checked');
+            function syncForm() {
+                const type = +selType().value;
+                const isDine = type === 1;
+                $('#oDineNote').hidden = !isDine;
+                $('#oTable').hidden = !isDine;
+                $('#oName').hidden = isDine;
+                $('#oPhone').hidden = isDine;
+                $('#oOtp').hidden = isDine;
+                $('#oAddress').hidden = type !== 3;
+                if (isDine) {
+                    state.verifiedPhone = '';
+                    $('#oVerified').hidden = true;
+                    $('#oOtpBox').hidden = true;
+                    $('#oDev').textContent = '';
+                }
+            }
+            $$('input[name="oType"]').forEach(r => r.addEventListener('change', syncForm));
+            syncForm();
+
+            /* ---------- OTP سبد خرید ---------- */
+            $('#oSend').addEventListener('click', () => {
+                const phone = normalizePhone($('#oPhone').value);
+                if (!phone) { toast('شماره موبایل معتبر نیست.'); return; }
+                $('#oPhone').value = phone;
+                $('#oOtpBox').hidden = false;
+                $('#oDev').textContent = 'کد آزمایشی: ۱۲۳۴۵';
+                toast('کد تأیید پیامک شد');
+            });
+            $('#oCheck').addEventListener('click', () => {
+                const phone = normalizePhone($('#oPhone').value);
+                if (!phone) { toast('شماره موبایل معتبر نیست.'); return; }
+                if (toEn($('#oCode').value).trim() !== state.otpCode) { toast('کد اشتباه یا منقضی شده است.'); return; }
+                state.verifiedPhone = phone;
+                $('#oOtpBox').hidden = true;
+                $('#oSend').hidden = true;
+                $('#oVerified').hidden = false;
+                $('#oDev').textContent = '';
+                toast('شماره تأیید شد');
+            });
+            $('#oPhone').addEventListener('input', () => {
+                if (state.verifiedPhone && normalizePhone($('#oPhone').value) !== state.verifiedPhone) {
+                    state.verifiedPhone = '';
+                    $('#oVerified').hidden = true;
+                    $('#oSend').hidden = false;
+                }
+            });
+
+            /* ---------- ثبت سفارش ---------- */
+            $('#checkout').addEventListener('click', () => {
+                if (!state.cart.length) { toast('سبد خرید شما خالی است'); return; }
+                const type = +selType().value;
+                const isDine = type === 1;
+                let phone = null, address = '';
+
+                if (!isDine) {
+                    phone = normalizePhone($('#oPhone').value);
+                    if (!phone) { toast('شماره موبایل معتبر است.'); return; }
+                    if (phone !== state.verifiedPhone) { toast('ابتدا شماره موبایل را تأیید کنید'); return; }
+                    if (type === 3) {
+                        address = $('#oAddress').value.trim();
+                        if (!address) { toast('آدرس لازم است.'); return; }
+                    }
+                } else {
+                    const table = $('#oTable').value.trim();
+                    if (!table) { toast('شماره میز لازم است.'); return; }
+                }
+
+                const items = state.cart.map(c => ({ name: MENU[c.id].name, qty: c.qty, price: MENU[c.id].price }));
+                const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+                const nextId = Math.max(...state.orders.map(o => o.id), 100) + 1;
+                const order = {
+                    id: nextId,
+                    type,
+                    items,
+                    total,
+                    status: 'Pending',
+                    paymentStatus: type === 1 ? 'NotRequired' : 'NotRequired',
+                    createdAt: new Date(),
+                    phone,
+                    name: $('#oName').value.trim() || (isDine ? '' : 'مشتری'),
+                    address,
+                    table: isDine ? $('#oTable').value.trim() : null,
+                    tracking: 'KF-' + nextId + '-DEMO'
+                };
+                state.orders.push(order);
+
+                // مودال موفقیت
+                const where = isDine ? `سر میز ${faNum(order.table)}` : 'با همین شماره تحویل بگیرید';
+                $('#order-sum').textContent = `شماره سفارش ${faNum(order.id)} — مبلغ ${money(order.total)} — ${where}`;
+                const goProfile = $('#modalGoProfile');
+                const note = $('#order-modal-note');
+                if (isDine) {
+                    goProfile.hidden = true;
+                    note.hidden = false;
+                    note.textContent = 'سفارش سر میز نیازی به حساب کاربری ندارد.';
+                } else {
+                    goProfile.hidden = false;
+                    note.hidden = false;
+                    note.textContent = 'حساب شما ساخته شد؛ برای پیگیری، وارد پروفایل شوید.';
+                }
+                bootstrap.Modal.getOrCreateInstance($('#orderModal')).show();
+
+                // خالی کردن سبد
+                state.cart = [];
+                renderCart();
+                $('#oNote').value = '';
+                $('#oCode').value = '';
+                $('#oOtpBox').hidden = true;
+                $('#oVerified').hidden = true;
+                $('#oSend').hidden = false;
+                $('#oDev').textContent = '';
+                state.verifiedPhone = '';
+            });
+
+            $('#modalGoProfile').addEventListener('click', () => {
+                bootstrap.Modal.getOrCreateInstance($('#orderModal')).hide();
+                const last = state.orders[state.orders.length - 1];
+                if (state.loggedInPhone) {
+                    showScreen('profile');
+                } else {
+                    // شمارهٔ سفارش را در فرم ورود پروفایل پر کن
+                    if (last?.phone) $('#pPhone').value = last.phone;
+                    showScreen('profile');
+                }
+            });
+
+            /* ---------- پروفایل ---------- */
+            function renderProfile() {
+                const loggedIn = !!state.loggedInPhone;
+                $('#profileLogin').hidden = loggedIn;
+                $('#profileContent').hidden = !loggedIn;
+                if (!loggedIn) return;
+
+                const phone = state.loggedInPhone;
+                const myOrders = state.orders.filter(o => o.phone === phone).sort((a, b) => b.createdAt - a.createdAt);
+                $('#pPhoneShow').textContent = phone;
+                $('#pName').textContent = myOrders.find(o => o.name)?.name || 'مشتری';
+
+                const list = $('#ordersList');
+                list.innerHTML = '';
+                $('#ordersEmpty').hidden = myOrders.length > 0;
+
+                myOrders.forEach(o => {
+                    const st = STATUS[o.status] || STATUS.Pending;
+                    const el = document.createElement('div');
+                    el.className = 'order-card';
+                    el.dataset.orderId = o.id;
+                    const itemsLine = o.items.map(i => `${i.name} ×${faNum(i.qty)}`).join('، ');
+                    el.innerHTML = `
+                        <div class="order-top">
+                            <div>
+                                <div class="order-id">سفارش #${faNum(o.id)}</div>
+                                <div class="order-meta">${faDate(o.createdAt)}</div>
+                            </div>
+                            <span class="badge-soft ${st.cls}">${st.label}</span>
+                        </div>
+                        <div class="order-items-line">${esc(itemsLine)}</div>
+                        <div class="order-bottom">
+                            <span class="badge-soft type-badge">${TYPE_LABEL[o.type]}</span>
+                            <span>${money(o.total)}</span>
+                        </div>`;
+                    el.addEventListener('click', () => openOrder(o.id));
+                    list.appendChild(el);
+                });
+            }
+
+            /* ---------- OTP پروفایل ---------- */
+            $('#pSend').addEventListener('click', () => {
+                const phone = normalizePhone($('#pPhone').value);
+                if (!phone) { toast('شماره موبایل معتبر نیست.'); return; }
+                $('#pPhone').value = phone;
+                $('#pOtpBox').hidden = false;
+                $('#pDev').textContent = 'کد آزمایشی: ۱۲۳۴۵';
+                toast('کد تأیید پیامک شد');
+            });
+
+            $('#pVerify').addEventListener('click', () => {
+                const phone = normalizePhone($('#pPhone').value);
+                if (!phone) { toast('شماره موبایل معتبر نیست.'); return; }
+                if (toEn($('#pCode').value).trim() !== state.otpCode) { toast('کد اشتباه یا منقضی شده است.'); return; }
+                state.loggedInPhone = phone;
+                $('#pOtpBox').hidden = true;
+                $('#pDev').textContent = '';
+                $('#pCode').value = '';
+                toast('خوش آمدید!');
+                renderProfile();
+            });
+
+            $('#pLogout').addEventListener('click', () => {
+                state.loggedInPhone = null;
+                renderProfile();
+                toast('از حساب خارج شدید');
+            });
+
+            /* ---------- جزئیات سفارش ---------- */
+            function openOrder(id) {
+                const o = state.orders.find(x => x.id === id);
+                if (!o) return;
+                const st = STATUS[o.status] || STATUS.Pending;
+                const tlIndex = TL.indexOf(o.status);
+                const timeline = TL.map((s, i) => {
+                    const done = tlIndex >= 0 && i < tlIndex;
+                    const current = i === tlIndex;
+                    return `<div class="tl-step ${done ? 'done' : ''} ${current ? 'current' : ''}">
+                                <div class="dot">${done ? '<i class="bi bi-check"></i>' : faNum(i + 1)}</div>
+                                ${STATUS[s].label}
+                            </div>`;
+                }).join('');
+
+                const itemsHtml = o.items.map(i => `
+                    <div class="od-item">
+                        <span>${esc(i.name)} ×${faNum(i.qty)}</span>
+                        <span>${money(i.price * i.qty)}</span>
+                    </div>`).join('');
+
+                $('#orderDetail').innerHTML = `
+                    <div class="order-detail-card">
+                        <div class="order-top">
+                            <div>
+                                <div class="order-id">سفارش #${faNum(o.id)}</div>
+                                <div class="order-meta">${faDate(o.createdAt)}</div>
+                            </div>
+                            <span class="badge-soft ${st.cls}">${st.label}</span>
+                        </div>
+                        <div class="timeline">${timeline}</div>
+                    </div>
+
+                    <div class="order-detail-card">
+                        <div class="od-row"><span class="k">نوع سفارش</span><span>${TYPE_LABEL[o.type]}${o.table ? ' — میز ' + faNum(o.table) : ''}</span></div>
+                        <div class="od-row"><span class="k">وضعیت پرداخت</span><span>${PAYMENT[o.paymentStatus] || o.paymentStatus}</span></div>
+                        ${o.address ? `<div class="od-row"><span class="k">آدرس</span><span style="text-align:left">${esc(o.address)}</span></div>` : ''}
+                        <div class="od-row"><span class="k">کد پیگیری</span><span dir="ltr">${esc(o.tracking)}</span></div>
+                    </div>
+
+                    <div class="order-detail-card">
+                        ${itemsHtml}
+                        <div class="od-row" style="border-top:1px solid #f0ebe5;margin-top:4px"><span class="k">مبلغ نهایی</span><span style="font-weight:700">${money(o.total)}</span></div>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <button type="button" class="btn-yellow" data-goto="profile">بازگشت به پروفایل</button>
+                    </div>`;
+                showScreen('order');
+            }
+
+            /* ---------- شروع ---------- */
+            renderCart();
+            renderProfile();
+        })();
+    </script>
+</body>
+</html>
